@@ -148,20 +148,23 @@ namespace Ratms.World
             return y <= 0 ? -1 : y;
         }
 
-        /// <summary>Como la arena: si al lado queda más bajo, resbala hacia allí.</summary>
+        /// <summary>
+        ///  Como la tierra suelta: el grano no se queda más de 1 píxel por encima
+        ///  de sus vecinos (talud de 45°); si no, resbala hacia el lado más bajo.
+        ///  Así se hacen montoncitos y no "torres" de 1 píxel (en las que se
+        ///  enganchaba la rata al salir del cráter).
+        /// </summary>
         private int Settle(ref int x, int startY, Dictionary<int, int> stack, int seedBits)
         {
             int y = LandY(x, startY, stack);
             if (y < 0) return -1;
-            for (int step = 0; step < 4; step++)
+            for (int step = 0; step < 12; step++)
             {
-                bool leftFirst = ((seedBits >> step) & 1) == 0;
-                int a = leftFirst ? x - 1 : x + 1, b = leftFirst ? x + 1 : x - 1;
-                int ya = LandY(a, y, stack), yb = LandY(b, y, stack);
-                // Talud empinado (como la tierra suelta, no como la arena fina): solo resbala si el escalón es de 3+
-                if (ya >= 0 && ya < y - 2) { x = a; y = ya; continue; }
-                if (yb >= 0 && yb < y - 2) { x = b; y = yb; continue; }
-                break;
+                int ya = LandY(x - 1, y, stack), yb = LandY(x + 1, y, stack);
+                bool canA = ya >= 0 && ya < y - 1, canB = yb >= 0 && yb < y - 1;
+                if (!canA && !canB) break;
+                bool goA = canA && (!canB || ya < yb || (ya == yb && ((seedBits >> (step % 24)) & 1) == 0));
+                if (goA) { x -= 1; y = ya; } else { x += 1; y = yb; }
             }
             return y;
         }

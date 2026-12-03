@@ -100,6 +100,8 @@ namespace Ratms.Testing
             // 0.70: la forma de mapa guardada en este PC (p. ej. "al azar") hacía que la prueba
             // general a veces empezara al borde de un precipicio. La forma clásica, salvo en su prueba.
             if (GetArg("-autoTestRole") != "shapes") MatchRules.OverrideMapShape = Ratms.World.MapShape.Normal;
+            // 0.80: en la prueba general, sin barriles (uno al lado del cráter de prueba lo agrandaba y la rata no salía)
+            if (string.IsNullOrEmpty(GetArg("-autoTestRole"))) MatchRules.OverrideBarrels = 0;
 
             Log($"Prueba automática iniciada. Salida: {outDir}");
             Log($"Escena: {gameScene} · Bioma: {(forcedBiome?.ToString() ?? "por defecto")} · Resolución: {Screen.width}x{Screen.height}");
@@ -2542,6 +2544,9 @@ namespace Ratms.Testing
 
             float x0 = gen.transform.position.x, w = terrain.WorldSize.x;
             float bestX = float.NaN, bestScore = float.MaxValue;
+            // 0.80: primero solo sitios con SUELO GORDO debajo (no una isla fina, que una
+            // bazuca parte en dos); si no hay ninguno, cualquiera llano como antes.
+            for (int pass = 0; pass < 2 && float.IsNaN(bestX); pass++)
             for (float x = x0 + w * fromFrac; x < x0 + w * toFrac; x += 0.25f)
             {
                 float? c = CurrentSurfaceY(gen, x);
@@ -2552,6 +2557,7 @@ namespace Ratms.Testing
                 {
                     float? s = CurrentSurfaceY(gen, x + dx);
                     if (s == null) { valid = false; break; }
+                    if (pass == 0 && !DestructibleTerrain.IsSolidAtWorld(new Vector2(x + dx, s.Value - 3f))) { valid = false; break; }
                     score += Mathf.Abs(s.Value - c.Value);
                 }
                 if (valid && score < bestScore) { bestScore = score; bestX = x; }

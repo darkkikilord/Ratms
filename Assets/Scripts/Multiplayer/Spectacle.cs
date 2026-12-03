@@ -303,6 +303,26 @@ namespace Ratms.Networking
             "Esto es más tóxico que un grupo de WhatsApp de padres.", "Menuda chapa me estás dando. Pum.",
             "Ratilla, no te ofendas, pero eres NPC.", "Te falta más aura que a un lunes.", "POV: estás a punto de palmar.",
             "Esto no es un ataque, es contenido.", "Le doy like a tu lápida.", "Cállate, que tú eres de los que ponen la piña en la pizza.",
+            "¡SIX SEVEEEN! Ni yo sé qué significa.",   // 0.50
+            "Six-seven, six-seven… ¡y tú al suelo!",   // 0.50
+            "Tienes menos puntería que un 6-7 explicado por tu tío.",   // 0.50
+            "¡Miau! Modo gatito leopardo: tierna por fuera, letal por dentro.",   // 0.50
+            "Hasta el gatito leopardo apunta mejor que tú.",   // 0.50
+            "Esto lo decide el recuento: gana el que más explote.",   // 0.50
+            "En esta trinchera hay más pactos que en el Congreso.",   // 0.50
+            "PSOE, PP, Vox, Sumar… me da igual: os reviento a todos por igual.",   // 0.50
+            "Moción de censura a tu puntería: aprobada por mayoría absoluta.",   // 0.50
+            "Tu estrategia tiene menos apoyos que un tránsfuga en un pleno.",   // 0.50
+            "Esto no es un debate electoral: aquí sí se responden las preguntas.",   // 0.50
+            "Vas a acabar como el que pierde unas elecciones: diciendo que has ganado.",   // 0.50
+            "Me presento a las elecciones de la alcantarilla: más queso, menos ratas vivas.",   // 0.50
+            "Ni con un pacto de gobierno te salvas de esta.",   // 0.50
+            "Tienes el aura en negativo, bro.",   // 0.50
+            "Skibidi rata, tralalero tralalá.",   // 0.50
+            "Bombardino crocodilo te manda saludos.",   // 0.50
+            "Me como tu turno como un Labubu en oferta.",   // 0.50
+            "Mewing activado: mandíbula afilada, puntería afilada.",   // 0.50
+            "¿Eso era tu ataque? Literalmente me río.",   // 0.50
         };
 
         public static readonly string[] MemeTurnStart =
@@ -317,6 +337,13 @@ namespace Ratms.Networking
             "Esto es una operación militar especial, no una guerra.", "Bienvenidos a mi TED Talk: cómo reventar ratas.",
             "Chat, ¿le disparo? Vale, le disparo.", "Main character energy.", "Vengo a cobrar el IVA en metralla.",
             "Hoy me toca hacer historia… o el ridículo.",
+            "Six seven, six seven… ¡me toca!",   // 0.50
+            "Se viene el gatito leopardo… ¡miau!",   // 0.50
+            "Turno nuevo, pacto nuevo, traición nueva.",   // 0.50
+            "Arranca la campaña: prometo cráteres para todos.",   // 0.50
+            "Hoy vengo con el aura al máximo.",   // 0.50
+            "Tralalero tralalá, empieza el show.",   // 0.50
+            "Me toca: paso al próximo presidente de la alcantarilla.",   // 0.50
         };
 
         public static readonly string[] MemeHurt =
@@ -325,6 +352,11 @@ namespace Ratms.Networking
             // 0.41
             "¡Pido una moción de censura!", "¡Esto lo denuncio en Twitter!", "¡Exijo hablar con el encargado!", "Bro, ¿en serio?",
             "¡Que alguien me grabe, que esto va a TikTok!", "¡Mi abogado se va a enterar!", "¡Esto es un ataque a la democracia ratuna!",
+            "¡Ay! Eso no estaba en el programa electoral.",   // 0.50
+            "¡Mi aura! ¡Me has bajado el aura!",   // 0.50
+            "¡Pido recuento!",   // 0.50
+            "¡Denuncio fraude en el bombardeo!",   // 0.50
+            "¡Seis, siete… puntos de daño como mínimo!",   // 0.50
         };
 
         public static readonly string[] MemeLaughs =
@@ -334,6 +366,10 @@ namespace Ratms.Networking
             // 0.41
             "¡Clip para el TikTok!", "¡Ratio!", "¡Le he hecho un speedrun!", "¡Eso va directo al vídeo de recopilación!",
             "¡Toma, papel mojado!", "¡Lo he votado y ha salido que revientes!", "¡Desmontado más rápido que un mueble de Ikea!",
+            "¡Six seveeen, ja ja ja!",   // 0.50
+            "¡Aura +1000!",   // 0.50
+            "¡Mayoría absoluta de risas!",   // 0.50
+            "¡Miau, miau, qué gustazo!",   // 0.50
         };
 
         public static readonly string[] MemeDeath =
@@ -344,12 +380,18 @@ namespace Ratms.Networking
             // 0.41
             "Hasta la vista, baby.", "Desconectada del servidor de la vida.", "Respawn en 3… 2… nunca.", "Ha sido un placer, de verdad que no.",
             "Ahora es contenido para el telediario.", "Puré de rata, receta de la abuela.", "La han dejado como un mapa de carreteras.",
+            "Se le acabó el aura.",   // 0.50
+            "Dimisión irrevocable… por explosión.",   // 0.50
+            "Ni en coalición sobrevivía.",   // 0.50
+            "Ha perdido las elecciones a la vida.",   // 0.50
         };
 
         public static readonly string[] MemeVictory =
         {
             "¡Make Ratms Great Again!", "¡Mayoría absoluta!", "¡Viva el vino y vivan las ratas!",
             "Ganamos. Los demás, al Senado.", "¡Exprópiese la victoria!", "Skill issue de los demás.",
+            "¡Mayoría absoluta! Sin pactos, sin rivales, sin ratas vivas.",   // 0.50
+            "¡SIX SEVEN! ¡Campeones!",   // 0.50
         };
 
         // ------------------------------------------------------------
@@ -367,6 +409,10 @@ namespace Ratms.Networking
             "Esto es un adiós, no un hasta luego. Dimito.", "F en el chat, chicos.", "Me piro, vampiro.", "Que me entierren con mi bazuca.",
             "Dadle like y suscribíos.", "Me tomo un descanso indefinido de la política.", "Antes de irme: era bulo.", "Siuuuuu… ¡BUM!",
             "Último decreto: ¡que exploten todos!", "Ha sido un placer haceros perder el tiempo.",
+            "Votadme en las próximas…",   // 0.50
+            "Six… seven… ¡adiós!",   // 0.50
+            "Decidle al gatito leopardo que lo quise.",   // 0.50
+            "Mi último deseo: un recuento.",   // 0.50
         };
 
         // ------------------------------------------------------------

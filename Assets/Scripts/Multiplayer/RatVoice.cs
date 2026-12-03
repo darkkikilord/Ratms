@@ -137,6 +137,11 @@ namespace Ratms.Networking
                 case RatLook.VoiceType.Tenor: p.vibDepth = 0.05f; p.vibRate = 6f; p.syllable *= 1.6f; p.rasp = 0f; p.buzz = 0.35f; break;
                 case RatLook.VoiceType.Pito: p.f0 *= 1.35f; p.nasal = 0.9f; p.throat *= 1.25f; break;
                 case RatLook.VoiceType.Borracha: p.wobble = 0.14f; p.syllable *= 1.35f; p.rasp += 0.1f; break;
+                // 0.50
+                case RatLook.VoiceType.Locutor: p.f0 *= 0.72f; p.throat *= 0.86f; p.sub = 0.3f; p.crush = 14; p.vibDepth = 0.004f; p.syllable *= 1.2f; p.rasp = 0.05f; break;   // radio de madrugada
+                case RatLook.VoiceType.Pato: p.f0 *= 1.15f; p.nasal = 1.4f; p.rasp = 0.3f; p.buzz = 0.1f; p.syllable *= 0.85f; break;
+                case RatLook.VoiceType.Mafioso: p.f0 *= 0.68f; p.throat *= 0.82f; p.rasp = 0.32f; p.drive = 1.6f; p.syllable *= 1.45f; p.vibDepth = 0.01f; break;
+                case RatLook.VoiceType.Helio: p.f0 *= 2.3f; p.throat *= 1.6f; p.syllable *= 0.62f; break;
             }
             return p;
         }

@@ -76,15 +76,16 @@
         }
 
         /// <summary>0.40 — tipos de voz para hablar el chat y las frases (<see cref="Ratms.Networking.RatVoice"/>).</summary>
-        public enum VoiceType : byte { Auto, Normal, Ardilla, Ogro, Robot, Abuela, Susurro, Demonio, Tenor, Pito, Borracha }
-        public const int Voices = 11;
+        public enum VoiceType : byte { Auto, Normal, Ardilla, Ogro, Robot, Abuela, Susurro, Demonio, Tenor, Pito, Borracha, Locutor, Pato, Mafioso, Helio }   // 0.50: +4
+        public const int Voices = 15;
 
         public static string VoiceName(VoiceType v) => v switch
         {
             VoiceType.Normal => "voz normal", VoiceType.Ardilla => "voz de ardilla", VoiceType.Ogro => "voz de ogro",
             VoiceType.Robot => "voz de robot", VoiceType.Abuela => "voz de abuela", VoiceType.Susurro => "voz susurrante",
             VoiceType.Demonio => "voz demoníaca", VoiceType.Tenor => "voz de tenor", VoiceType.Pito => "voz de pito",
-            VoiceType.Borracha => "voz de borracha", _ => "voz al azar",
+            VoiceType.Borracha => "voz de borracha",
+            VoiceType.Locutor => "voz de locutor", VoiceType.Pato => "voz de pato", VoiceType.Mafioso => "voz de mafioso", VoiceType.Helio => "voz de helio", _ => "voz al azar",
         };
 
         // ------------------------------------------------------------

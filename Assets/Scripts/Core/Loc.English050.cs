@@ -289,6 +289,17 @@ namespace Ratms.UI
             ("voz de pato", "duck voice"),
             ("voz de mafioso", "mobster voice"),
             ("voz de helio", "helium voice"),
+            ("Sobre esta partida van a rodar una serie… y se titulará… ¡ANOTOP AT!", "They'll film a series about this match… and it'll be called… ANOTOP AT!"),   // 0.51
+            ("Anatomía de un farsante… digo… ¡Anotop at! Tú ya me entiendes.", "Anatomy of a fraud… I mean… Anotop at! You get it."),   // 0.51
+            ("Tu puntería tiene menos guion que Anotop at.", "Your aim has less script than Anotop at."),   // 0.51
+            ("Diez segundos para apuntar y me pasa como en el Congreso: ¡Anotop at!", "Ten seconds to aim and it happens like in Congress: Anotop at!"),   // 0.51
+            ("Capítulo uno de Anotop at: la rata vuelve a la trinchera.", "Episode one of Anotop at: the rat returns to the trench."),   // 0.51
+            ("Me quedan diez segundos… ¡ANOTOP AT!", "Ten seconds left… ANOTOP AT!"),   // 0.51
+            ("¡Ay! Me he trabado… ¡Anoto… pat!", "Ow! I got tongue-tied… Anoto… pat!"),   // 0.51
+            ("¡Anotop at! ¡Anotop at!", "Anotop at! Anotop at!"),   // 0.51
+            ("Cancelada tras la primera temporada de Anotop at.", "Cancelled after season one of Anotop at."),   // 0.51
+            ("¡Se va a rodar una serie sobre esta victoria! Título: ¡ANOTOP AT!", "They'll film a series about this win! Title: ANOTOP AT!"),   // 0.51
+            ("No me dejéis sin ver… el final de… Anotop… at…", "Don't let me miss… the finale of… Anotop… at…"),   // 0.51
         };
     }
 }

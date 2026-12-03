@@ -99,4 +99,4 @@ Marca `[x]` lo terminado y apunta notas para seguir si se corta la sesión.
 - B10: iconos del TAB más grandes y propios (cambiar rata, lluvia de minas, estampida, pasarela), popups sin códigos raros.
 - B11: `MenuScene050` (trinchera al atardecer pixel-art: luna de queso, reflectores, biplano, pueblo en ruinas, bandera, pavesas, logo RATMS con plantilla).
 - B12: `ShootingCoach` (pasos con teclas grandes junto a la rata, flecha de apuntado, barra de fuerza, aro en armas de clic; cada tipo se deja de explicar a los 3 usos).
-- B13: +47 frases (6-7, gatito leopardo, aura, brainrot, elecciones/pactos/recuentos para todos) y 4 voces (locutor, pato, mafioso, helio). "anotopat" sin meter: no se sabe qué es.
+- B13: +47 frases (6-7, gatito leopardo, aura, brainrot, elecciones/pactos/recuentos para todos) y 4 voces (locutor, pato, mafioso, helio). "anotop at" metido después (11 frases, lapsus de Feijóo en el Congreso).

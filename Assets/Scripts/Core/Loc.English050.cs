@@ -225,6 +225,20 @@ namespace Ratms.UI
             ("¡Mira qué bíceps!", "Check out these guns!"),
             ("Siesta", "Nap"),
             ("Zzz… zzz…", "Zzz… zzz…"),
+            ("APUNTA (mira la flecha)", "AIM (watch the arrow)"),
+            ("MANTÉN para cargar fuerza", "HOLD to build up power"),
+            ("¡SUELTA para disparar!", "RELEASE to fire!"),
+            ("MANTÉN pulsado: sale sin parar", "HOLD it down: it keeps coming"),
+            ("RATÓN", "MOUSE"),
+            ("Mueve el ratón hasta el objetivo", "Move the mouse onto the target"),
+            ("CLIC", "CLICK"),
+            ("HAZ CLIC para lanzarlo ahí", "CLICK to send it there"),
+            ("CLIC DCHO", "RIGHT CLICK"),
+            ("arrastra para mirar lejos", "drag to look further"),
+            ("PULSA para usarla", "PRESS to use it"),
+            ("PULSA para soltarla", "PRESS to drop it"),
+            ("¡y CORRE a cubrirte!", "and RUN for cover!"),
+            ("cómo se usa", "how to use it"),
         };
     }
 }

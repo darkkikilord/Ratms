@@ -690,12 +690,34 @@ namespace Ratms.Testing
 
             var rng = new System.Random(1234);
             var root = new GameObject("Gallery");
-            for (int page = 0; page < 4; page++)
+            // 0.50: página 5 = novedades (cuerpos, pelajes, sombreros, patrones, colores y una rata dibujada a mano)
+            var news = new List<RatLook>();
+            {
+                RatLook B(int seed) { var l = RatLook.Random(new System.Random(seed)); l.oneArm = false; l.pegLeg = false; return l; }
+                var a = B(1); a.body = RatLook.BodyType.Bola; news.Add(a);
+                a = B(2); a.body = RatLook.BodyType.Patilarga; news.Add(a);
+                a = B(3); a.fur = RatLook.FurType.Leopardo; news.Add(a);
+                a = B(4); a.fur = RatLook.FurType.Cebra; news.Add(a);
+                for (int h = (int)RatLook.HatType.Fiesta; h <= (int)RatLook.HatType.Tiara; h++) { a = B(10 + h); a.hat = (RatLook.HatType)h; news.Add(a); }
+                for (int pt = 1; pt < RatLook.Patterns; pt++) { a = B(40 + pt); a.pattern = (RatLook.PatternType)pt; a.patHue = (byte)(pt * 2); news.Add(a); }
+                for (int hu = 1; hu < RatLook.FurHues; hu += 3) { a = B(70 + hu); a.furHue = (byte)hu; news.Add(a); }
+                var art = new byte[32 * 32];
+                for (int y = 1; y < 22; y++) for (int x = 6; x < 24; x++)
+                {
+                    float dx = (x - 15f) / 9f, dy = (y - 10f) / 9f;
+                    if (dx * dx + dy * dy < 1f) art[y * 32 + x] = (byte)(y < 6 ? 9 : 10);
+                }
+                art[14 * 32 + 12] = 1; art[14 * 32 + 18] = 1; for (int x = 12; x <= 18; x++) art[9 * 32 + x] = 8;   // cara
+                CustomRatArt.TestPut(31, art);
+                a = B(99); a.art = 31; news.Add(a);
+            }
+            for (int page = 0; page < 5; page++)
             {
                 foreach (Transform t in root.transform) Destroy(t.gameObject);
                 yield return null;
                 int cols = page == 2 ? 5 : 8, rows = page == 2 ? 4 : 5;
                 if (page == 3) { cols = 8; rows = 4; }
+                if (page == 4) { cols = 6; rows = (news.Count + 5) / 6; }
                 cam.orthographicSize = page >= 2 ? 3.2f : 3.4f;
                 float sp = page == 2 ? 1.55f : 1.5f;
                 // Página 4: LESIONES (columnas) en 4 ratas distintas (filas):
@@ -713,6 +735,7 @@ namespace Ratms.Testing
                             team = r;
                         }
                         else look = RatLook.Random(rng);
+                        if (page == 4) { int idx = r * cols + c; if (idx >= news.Count) continue; look = news[idx]; }
                         var go = new GameObject("rata");
                         go.transform.SetParent(root.transform);
                         go.transform.position = new Vector3(1000f + (c - (cols - 1) * 0.5f) * sp, 1000f + ((rows - 1) * 0.5f - r) * sp - 0.5f, 0f);

@@ -28,9 +28,13 @@ namespace Ratms.UI
             6 => RatLook.EarName(l.ear),
             7 => RatLook.MarkName(l.mark),
             9 => RatLook.VoiceName(l.voice),
+            10 => l.furHue == 0 ? "pelo natural" : "color del pelo",   // 0.50
+            11 => RatLook.PatternName(l.pattern),
+            12 => l.patHue == 0 ? "patrón oscuro" : "color del patrón",
             _ => RatLook.AccName(l.acc),
         };
-        private const int Parts = 10;   // 0.40: + voz
+        private const int Parts = 13;   // 0.40: + voz · 0.50: + color, patrón y su color
+        private const int PartCols = 7;
 
         private static GUIStyle partStyle;
 
@@ -56,6 +60,9 @@ namespace Ratms.UI
                 case 6: l.ear = (RatLook.EarType)Wrap((int)l.ear, dir, RatLook.Ears); break;
                 case 7: l.mark = (RatLook.MarkType)Wrap((int)l.mark, dir, RatLook.Marks); break;
                 case 9: l.voice = (RatLook.VoiceType)Wrap((int)l.voice, dir, RatLook.Voices); break;
+                case 10: l.furHue = (byte)Wrap(l.furHue, dir, RatLook.FurHues); break;
+                case 11: l.pattern = (RatLook.PatternType)Wrap((int)l.pattern, dir, RatLook.Patterns); break;
+                case 12: l.patHue = (byte)Wrap(l.patHue, dir, RatLook.PatHues); break;
                 default: l.acc = (RatLook.AccessoryType)Wrap((int)l.acc, dir, RatLook.Accessories); break;
             }
             return l;
@@ -99,7 +106,7 @@ namespace Ratms.UI
                 float fx = row.x + 136f;
                 TrenchGUI.Small(new Rect(fx, row.y + 2f, 300f, 26f), Loc.F("Rata {0}", i + 1));
                 string current = TeamProfile.RatName(i);
-                string edited = TrenchGUI.Field(new Rect(fx, row.y + 30f, 340f, 42f), current, 16, "Nombre al azar");
+                string edited = TrenchGUI.Field(new Rect(fx, row.y + 30f, 260f, 42f), current, 16, "Nombre al azar");
                 if (edited != current) TeamProfile.SetRatName(i, edited);
                 // 0.22: pieza a pieza. Clic = siguiente opción (clic derecho = anterior).
                 // Si estaba "al azar", se fija la rata que se ve y se cambia esa pieza.
@@ -115,10 +122,10 @@ namespace Ratms.UI
                         TrenchGUI.Small(new Rect(fx + 90f, row.y + 2f, 560f, 26f), Loc.T(stats.summary) + (size.Length > 0 ? "  ·  " + size : ""));
                         GUI.color = c0;
                     }
-                    float bw = (row.xMax - fx) / 5f;
+                    float bw = (row.xMax - fx) / PartCols;
                     for (int p = 0; p < Parts; p++)
                     {
-                        var br = new Rect(fx + (p % 5) * bw, row.y + 80f + (p / 5) * 38f, bw - 6f, 34f);
+                        var br = new Rect(fx + (p % PartCols) * bw, row.y + 80f + (p / PartCols) * 38f, bw - 6f, 34f);
                         bool hit = TrenchGUI.Button(br, "");
                         if (partStyle == null)
                             partStyle = new GUIStyle(GUI.skin.label)
@@ -127,7 +134,16 @@ namespace Ratms.UI
                                 clipping = TextClipping.Overflow, font = TrenchGUI.Typewriter,
                                 normal = { textColor = new Color(1f, 0.93f, 0.78f) },
                             };
+                        partStyle.fontSize = 13;
                         GUI.Label(br, Loc.T(PartLabel(l, p)), partStyle);
+                        // 0.50: muestra del color elegido
+                        if ((p == 10 && l.furHue > 0) || (p == 12 && l.patHue > 0))
+                        {
+                            var sw = p == 10 ? RatLook.HueColor(l.furHue, RatLook.FurHues) : RatLook.HueColor(l.patHue, RatLook.PatHues, 0.7f, 0.7f);
+                            var cc = GUI.color; GUI.color = sw;
+                            GUI.DrawTexture(new Rect(br.x + 4f, br.y + 4f, 10f, br.height - 8f), Texture2D.whiteTexture);
+                            GUI.color = cc;
+                        }
                         if (hit)
                         {
                             int dir = Event.current.button == 1 ? -1 : 1;
@@ -139,6 +155,14 @@ namespace Ratms.UI
                     }
                 }
 
+                // 0.50: editor de píxeles (dibuja tu rata a mano)
+                if (TrenchGUI.Button(new Rect(row.xMax - 500f, row.y + 30f, 160f, 48f), CustomRatArt.HasSlot(i) ? "Mi dibujo" : "Pintar"))
+                {
+                    var pe = gameObject.AddComponent<PixelEditor>();
+                    pe.Open(i, look);
+                    enabled = false;
+                    pe.OnClose = () => { enabled = true; };
+                }
                 if (TrenchGUI.Button(new Rect(row.xMax - 330f, row.y + 30f, 160f, 48f), "Otra"))
                     TeamProfile.SetLook(i, RatLook.Random(rng).Pack());
                 if (TrenchGUI.Button(new Rect(row.xMax - 160f, row.y + 30f, 160f, 48f), "Al azar", TeamProfile.Look(i) == 0))

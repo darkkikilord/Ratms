@@ -16,17 +16,18 @@
     /// </summary>
     public struct RatLook
     {
-        public enum BodyType : byte { Gorda, Flaca, Jorobada, Musculosa, Topo, Gigante, Enana, Salchicha, Cabezona, Erguida }
-        public enum FurType : byte { Parda, Gris, Negra, Pelirroja, Albina, Sarnosa, Atigrada, Manchada, Zombi, Chamuscada, Dorada, Azulada, Rosa, Canosa }
+        public enum BodyType : byte { Gorda, Flaca, Jorobada, Musculosa, Topo, Gigante, Enana, Salchicha, Cabezona, Erguida, Bola, Patilarga }   // 0.50: + bola, patilarga
+        public enum FurType : byte { Parda, Gris, Negra, Pelirroja, Albina, Sarnosa, Atigrada, Manchada, Zombi, Chamuscada, Dorada, Azulada, Rosa, Canosa, Leopardo, Cebra }   // 0.50: + leopardo (¡como Meimei!), cebra
         public enum TailType : byte { Normal, Larga, Munon, SinCola, Rizada, Bifurcada }
         public enum EarType : byte { Normal, Rota, Grande, Arrancada, Puntiaguda, Pendiente }
         public enum EyeType : byte { Normal, Parche, Loco, Monoculo, Gafas, Demonio, Cejijunta }
-        public enum HatType : byte { Brodie, Adrian, Pickelhaube, Gorra, Panuelo, MascaraGas, Boina, Chistera, Bicornio, Minero, Corona, Vaquero, Fez, Vikingo, Lana, Ninguno }
+        public enum HatType : byte { Brodie, Adrian, Pickelhaube, Gorra, Panuelo, MascaraGas, Boina, Chistera, Bicornio, Minero, Corona, Vaquero, Fez, Vikingo, Lana, Ninguno,
+                                     Fiesta, Chef, Auriculares, Cono, Tiara }   // 0.50
         public enum MouthType : byte { Cigarro, Puro, Nada, Mellada, Pipa, Mostacho, Lengua, Espiga }
         public enum MarkType : byte { Cicatriz, Puntos, Venda, Ninguna, PinturaGuerra, Quemadura }
         public enum AccessoryType : byte { Ninguno, Medalla, Cartuchera, Mochila, Capa, Collar, Pajarita, Cantimplora }
 
-        public const int Bodies = 10, Furs = 14, Tails = 6, Ears = 6, Eyes = 7, Hats = 16, Mouths = 8, Marks = 6, Accessories = 8;
+        public const int Bodies = 12, Furs = 16, Tails = 6, Ears = 6, Eyes = 7, Hats = 21, Mouths = 8, Marks = 6, Accessories = 8;
 
         public BodyType body;
         public FurType fur;
@@ -43,6 +44,36 @@
         public byte variant;     // posición de calvas, manchas de sangre...
         /// <summary>0.40: tipo de VOZ (0 = automática según el aspecto). Ver <see cref="VoiceType"/>.</summary>
         public VoiceType voice;
+
+        // ---- 0.50: PINTURA (color del pelaje, patrón y su color) y DIBUJO PROPIO ----
+        /// <summary>Color del pelaje: 0 = el de su pelaje; 1-31 = tono (rueda de colores).</summary>
+        public byte furHue;
+        /// <summary>Patrón pintado encima: ver <see cref="PatternType"/>.</summary>
+        public PatternType pattern;
+        /// <summary>Color del patrón: 0 = oscuro; 1-15 = tono.</summary>
+        public byte patHue;
+        /// <summary>Dibujo hecho a mano en el editor de píxeles (0 = ninguno). Ver <see cref="Ratms.Networking.CustomRatArt"/>.</summary>
+        public byte art;
+
+        public enum PatternType : byte { Ninguno, Rayas, Manchas, Lunares, Degradado, Camuflaje, Cuadros, Estrellas }
+        public const int Patterns = 8, FurHues = 32, PatHues = 16;
+
+        public static string PatternName(PatternType p) => p switch
+        {
+            PatternType.Rayas => "rayas", PatternType.Manchas => "manchas", PatternType.Lunares => "lunares",
+            PatternType.Degradado => "degradado", PatternType.Camuflaje => "camuflaje", PatternType.Cuadros => "cuadros",
+            PatternType.Estrellas => "estrellas", _ => "sin patrón",
+        };
+
+        /// <summary>Color de la rueda (tono 1-31 → color saturado agradable).</summary>
+        public static UnityEngine.Color32 HueColor(int hue, int steps, float sat = 0.62f, float val = 0.78f)
+        {
+            if (hue <= 0) return new UnityEngine.Color32(0, 0, 0, 0);
+            if (hue == steps - 1) return new UnityEngine.Color32(236, 236, 230, 255);   // el último: blanco
+            if (hue == steps - 2) return new UnityEngine.Color32(40, 38, 44, 255);      // el penúltimo: negro
+            UnityEngine.Color c = UnityEngine.Color.HSVToRGB((hue - 1) / (float)(steps - 3), sat, val);
+            return (UnityEngine.Color32)c;
+        }
 
         /// <summary>0.40 — tipos de voz para hablar el chat y las frases (<see cref="Ratms.Networking.RatVoice"/>).</summary>
         public enum VoiceType : byte { Auto, Normal, Ardilla, Ogro, Robot, Abuela, Susurro, Demonio, Tenor, Pito, Borracha }
@@ -72,6 +103,7 @@
             Put((uint)hat, 5); Put((uint)mouth, 3); Put((uint)mark, 3); Put((uint)acc, 3);
             Put(oneArm ? 1u : 0u, 1); Put(pegLeg ? 1u : 0u, 1); Put(goldTooth ? 1u : 0u, 1); Put(variant, 8);
             Put((uint)voice, 4);
+            Put(furHue, 5); Put((uint)pattern, 3); Put(patHue, 4); Put(art, 5);   // 0.50: bits 46-62
             return c | NewFlag;
         }
 
@@ -96,6 +128,10 @@
                 goldTooth = Get(1) == 1,
                 variant = (byte)Get(8),
                 voice = (VoiceType)(Get(4) % Voices),
+                furHue = (byte)Get(5),
+                pattern = (PatternType)(Get(3) % Patterns),
+                patHue = (byte)Get(4),
+                art = (byte)Get(5),
             };
         }
 
@@ -127,13 +163,13 @@
             var l = new RatLook
             {
                 body = forcedBody >= 0 ? (BodyType)(forcedBody % Bodies) : (BodyType)r.Next(Bodies),
-                //                       Par Gri Neg Pel Alb Sar Ati Man Zom Cha Dor Azu Ros Can
-                fur = (FurType)Pick(r, 16, 15, 11, 11, 6, 13, 9, 8, 5, 6, 3, 4, 3, 7),
+                //                       Par Gri Neg Pel Alb Sar Ati Man Zom Cha Dor Azu Ros Can Leo Ceb
+                fur = (FurType)Pick(r, 16, 15, 11, 11, 6, 13, 9, 8, 5, 6, 3, 4, 3, 7, 5, 3),
                 tail = (TailType)Pick(r, 36, 14, 18, 14, 11, 7),
                 ear = (EarType)Pick(r, 34, 24, 15, 10, 9, 8),
                 eye = (EyeType)Pick(r, 40, 15, 12, 9, 10, 6, 8),
-                //                       Bro Adr Pic Gor Pañ Más Boi Chi Bic Min Cor Vaq Fez Vik Lan Nin
-                hat = (HatType)Pick(r, 14, 9, 8, 9, 8, 8, 7, 5, 5, 6, 2, 5, 4, 4, 6, 5),
+                //                       Bro Adr Pic Gor Pañ Más Boi Chi Bic Min Cor Vaq Fez Vik Lan Nin Fie Che Aur Con Tia
+                hat = (HatType)Pick(r, 14, 9, 8, 9, 8, 8, 7, 5, 5, 6, 2, 5, 4, 4, 6, 5, 4, 3, 4, 3, 2),
                 mouth = (MouthType)Pick(r, 22, 12, 22, 14, 8, 10, 6, 6),
                 mark = (MarkType)Pick(r, 24, 16, 14, 26, 12, 8),
                 acc = (AccessoryType)Pick(r, 34, 10, 12, 8, 10, 8, 8, 10),
@@ -188,6 +224,9 @@
             BodyType.Salchicha => new BodyStats { hitW = 1.25f, hitH = 0.85f, visual = 1.0f, hp = 5, speed = 1.15f, jump = 0.85f, melee = 1f, fall = 1f, knock = 0.9f, summary = "+5 vida · corre mucho, salta poco" },
             BodyType.Cabezona => new BodyStats { hitW = 1.05f, hitH = 1.08f, visual = 1.0f, hp = 10, speed = 1f, jump = 1f, melee = 1.25f, fall = 1f, knock = 1f, summary = "+10 vida · golpes ×1,25" },
             BodyType.Erguida => new BodyStats { hitW = 0.9f, hitH = 1.15f, visual = 1.0f, hp = -5, speed = 1f, jump = 1.22f, melee = 1f, fall = 0.85f, knock = 1.05f, summary = "-5 vida · salta muchísimo" },
+            // 0.50
+            BodyType.Bola => new BodyStats { hitW = 1.2f, hitH = 0.95f, visual = 1.0f, hp = 20, speed = 0.9f, jump = 0.9f, melee = 0.9f, fall = 0.4f, knock = 1.2f, summary = "+20 vida · rebota: casi no se hace daño al caer, pero vuela con los golpes" },
+            BodyType.Patilarga => new BodyStats { hitW = 0.85f, hitH = 1.2f, visual = 1.0f, hp = -10, speed = 1.25f, jump = 1.1f, melee = 1.1f, fall = 1.1f, knock = 1f, summary = "-10 vida · la más rápida · patadas ×1,1" },
             _ => new BodyStats { hitW = 1f, hitH = 1f, visual = 1f, hp = 0, speed = 1f, jump = 1f, melee = 1f, fall = 1f, knock = 1f, summary = "" },
         };
 
@@ -219,7 +258,8 @@
         {
             BodyType.Gorda => "gorda", BodyType.Flaca => "flaca", BodyType.Jorobada => "jorobada",
             BodyType.Musculosa => "musculosa", BodyType.Topo => "topo", BodyType.Gigante => "gigante",
-            BodyType.Enana => "enana", BodyType.Salchicha => "salchicha", BodyType.Cabezona => "cabezona", _ => "erguida",
+            BodyType.Enana => "enana", BodyType.Salchicha => "salchicha", BodyType.Cabezona => "cabezona",
+            BodyType.Bola => "bola", BodyType.Patilarga => "patilarga", _ => "erguida",
         };
         public static string FurName(FurType f) => f switch
         {
@@ -227,7 +267,7 @@
             FurType.Pelirroja => "pelirroja", FurType.Albina => "albina", FurType.Sarnosa => "sarnosa",
             FurType.Atigrada => "atigrada", FurType.Manchada => "manchada", FurType.Zombi => "zombi",
             FurType.Chamuscada => "chamuscada", FurType.Dorada => "dorada", FurType.Azulada => "azulada",
-            FurType.Rosa => "rosa", _ => "canosa",
+            FurType.Rosa => "rosa", FurType.Leopardo => "leopardo", FurType.Cebra => "cebra", _ => "canosa",
         };
         public static string TailName(TailType t) => t switch
         {
@@ -251,7 +291,9 @@
             HatType.Gorra => "gorra", HatType.Panuelo => "pañuelo", HatType.MascaraGas => "máscara de gas",
             HatType.Boina => "boina", HatType.Chistera => "chistera", HatType.Bicornio => "bicornio",
             HatType.Minero => "casco de minero", HatType.Corona => "corona", HatType.Vaquero => "sombrero vaquero",
-            HatType.Fez => "fez", HatType.Vikingo => "casco vikingo", HatType.Lana => "gorro de lana", _ => "sin sombrero",
+            HatType.Fez => "fez", HatType.Vikingo => "casco vikingo", HatType.Lana => "gorro de lana",
+            HatType.Fiesta => "gorro de fiesta", HatType.Chef => "gorro de cocinero", HatType.Auriculares => "cascos gamer",
+            HatType.Cono => "cono de obra", HatType.Tiara => "tiara", _ => "sin sombrero",
         };
         public static string MouthName(MouthType m) => m switch
         {

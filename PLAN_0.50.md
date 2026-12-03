@@ -73,10 +73,10 @@ Marca `[x]` lo terminado y apunta notas para seguir si se corta la sesión.
 - [x] Lápida con epitafio según cómo murió
 
 ## B9 — Ratas
-- [ ] Más tipos de rata (cuerpos/pelajes/piezas)
-- [ ] Más emotes
-- [ ] Customización: pintar con colores y patrones
-- [ ] Editor de píxeles para crear tu rata a mano (viaja por red a los demás)
+- [x] Más tipos de rata (cuerpos/pelajes/piezas)
+- [x] Más emotes
+- [x] Customización: pintar con colores y patrones
+- [x] Editor de píxeles para crear tu rata a mano (viaja por red a los demás)
 
 ## B10 — Gráficos de objetos
 - [ ] Revisar objetos que se ven mal o no se entienden (cajas, barriles, proyectiles, iconos del TAB...) y rehacerlos
@@ -84,6 +84,7 @@ Marca `[x]` lo terminado y apunta notas para seguir si se corta la sesión.
 ## Notas para retomar
 - B1-B6 hechos y probados (-Role fun: 20 armas + 6 climas + terreno; -Role biomes: 9 ambientes). Regla nueva "Ambiente" y "Derrumbes".
 - B7 (4 formas, -Role shapes) y B8 (gore, -Role gore) hechos.
+- B9 hecho: 2 cuerpos, 2 pelajes, 5 sombreros, color/patrón (Mi equipo), 4 emotes, editor de píxeles (CustomRatArt, viaja por red). Galería R05.
 
 ## B11 — Menú principal (pedido a mitad de noche)
 - [ ] Rehacer el fondo/menú del inicio donde sale RATMS: que convenza

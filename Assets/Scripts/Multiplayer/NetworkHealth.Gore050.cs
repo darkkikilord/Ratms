@@ -59,6 +59,7 @@ namespace Ratms.Networking
         {
             var look = GetComponent<RatAppearance>();
             if (look == null) return false;
+            if (look.Look.art != 0) return false;   // las dibujadas a mano revientan en trozos de su dibujo
             byte st = pendingDeathStyle;
             if (!Fx.GoreOn && (st == DeathDecap || st == DeathSplit)) return false;   // sin gore: pelusa, como siempre
             bool sea = lastDamageType == DamageType.Water;

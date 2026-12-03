@@ -37,6 +37,17 @@ namespace Ratms.Networking
         {
             if (!Fx.GoreOn || sr == null) return;
             bool right = movement == null || movement.FacingRight;
+            if (Look.art != 0 && CustomRatArt.Has(Look.art))
+            {
+                // 0.50: rata dibujada a mano: trozos de su propio dibujo
+                foreach (var (spr, off) in CustomRatArt.GridChunks(Look.art, Team, right, new Vector2(PivotX, PivotY)))
+                {
+                    Vector2 at = (Vector2)sr.transform.position + off / PPU * Scale050;
+                    Vector2 dir = ((at - from).normalized * 0.9f + Vector2.up * 1.1f + Random.insideUnitCircle * 0.45f).normalized;
+                    BodyParts.Throw(spr, at, dir * Random.Range(6f, 10f), Random.Range(300f, 900f) * (Random.value < 0.5f ? -1f : 1f), 2f, Scale050);
+                }
+                return;
+            }
             var chunks = Slice(Look, Team, wound, splat, inj, right);
             Vector3 origin = sr.transform.position;
             Vector3 sc = sr.transform.lossyScale;

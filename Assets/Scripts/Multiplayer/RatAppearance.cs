@@ -80,6 +80,7 @@ namespace Ratms.Networking
         private byte inj;
         private float nextCrawlDrip;
 
+        private int artVersion = -1;
         private void Redraw() => frames = GetFrames(Look.Pack(), Team, wound, splat, inj);
 
         /// <summary>Cuánta sangre ajena lleva encima (0-3).</summary>
@@ -131,7 +132,7 @@ namespace Ratms.Networking
         public void Backflip() => flipStart = Time.time;
 
         /// <summary>0.37: gestos de los emotes (<see cref="ChatSystem.Emotes"/>).</summary>
-        public enum EmoteAnim { Cheer, Laugh, Dance, Wave, Cry, Angry, Fart, Dab, Smug, Facepalm, Cap }
+        public enum EmoteAnim { Cheer, Laugh, Dance, Wave, Cry, Angry, Fart, Dab, Smug, Facepalm, Cap, SixSeven, Flex, Sleep, Kitty }   // 0.50: + 4
         private EmoteAnim emoteAnim;
         private float emoteStart = -10f;
         private const float EmoteSeconds = 2.2f;
@@ -209,6 +210,24 @@ namespace Ratms.Networking
                 case EmoteAnim.Cap:     // se pone la gorra y saca pecho
                     scale.y *= 1f + 0.06f * fade;
                     rot = -4f * dir * fade;
+                    break;
+                // 0.50
+                case EmoteAnim.SixSeven:   // "6-7": balanceo de un lado a otro como sopesando con las manos
+                    rot = (((int)(t * 6f)) % 2 == 0 ? 9f : -9f) * fade;
+                    pos.y += (((int)(t * 6f)) % 2 == 0 ? 0.05f : 0f) * fade;
+                    break;
+                case EmoteAnim.Flex:       // saca bíceps: se hincha a golpes
+                    scale *= 1f + 0.1f * Mathf.Abs(Mathf.Sin(t * 7f)) * fade;
+                    rot = -5f * dir * fade;
+                    break;
+                case EmoteAnim.Sleep:      // siesta: tumbada respirando despacito
+                    rot = 70f * dir * fade;
+                    scale.y *= 1f + 0.05f * Mathf.Sin(t * 2.2f) * fade;
+                    break;
+                case EmoteAnim.Kitty:      // gatito: se hace una bola y se estira
+                    scale.y *= 1f - 0.12f * Mathf.Abs(Mathf.Sin(t * 3f)) * fade;
+                    scale.x *= 1f + 0.08f * Mathf.Abs(Mathf.Sin(t * 3f)) * fade;
+                    rot = Mathf.Sin(t * 3f) * 6f * fade;
                     break;
                 case EmoteAnim.Fart:    // aprieta... y suelta
                     float k = t < 0.35f ? t / 0.35f : Mathf.Clamp01(1f - (t - 0.35f) * 3f);
@@ -327,6 +346,7 @@ namespace Ratms.Networking
         {
             if (sr == null || movement == null) return;
             if (originalBody != null && originalBody.enabled) originalBody.enabled = false;
+            if (artVersion != CustomRatArt.Version) { artVersion = CustomRatArt.Version; if (Look.art != 0) Redraw(); }   // 0.50: ha llegado su dibujo
 
             // --- Velocidad a partir del movimiento real (sirve en todos los clientes) ---
             float dt = Mathf.Max(Time.deltaTime, 0.0001f);
@@ -584,6 +604,21 @@ namespace Ratms.Networking
                 legH = 4, backLegX = 12, frontLegX = 15, armX = 18.2f, armY = 14.2f, armR = 1.9f,
                 tailX = 11f, tailY = 5f, tailLen = 1.05f,
             },
+            // 0.50
+            RatLook.BodyType.Bola => new Anat   // redonda como una pelota
+            {
+                bx = 14f, by = 9.6f, brx = 7.2f, bry = 7.4f, bdx = 2f, bdy = -1f, belRx = 3.6f, belRy = 5f,
+                hx = 18.6f, hy = 15.8f, hrx = 4.6f, hry = 3.8f, snoutLen = 2.8f, snoutRy = 2f,
+                legH = 2, backLegX = 10, frontLegX = 16, armX = 20.6f, armY = 10.2f, armR = 1.9f,
+                tailX = 7.4f, tailY = 6f, tailLen = 0.7f,
+            },
+            RatLook.BodyType.Patilarga => new Anat   // zancuda: patas larguísimas
+            {
+                bx = 14f, by = 13.6f, brx = 4.8f, bry = 5f, bdx = 1.8f, bdy = -0.8f, belRx = 2.4f, belRy = 3.2f,
+                hx = 17.8f, hy = 20.6f, hrx = 4.4f, hry = 3.5f, snoutLen = 4.2f, snoutRy = 1.9f,
+                legH = 8, backLegX = 11, frontLegX = 16, armX = 18.8f, armY = 14.6f, armR = 1.8f,
+                tailX = 10f, tailY = 11f, tailLen = 1f,
+            },
             _ => new Anat   // GORDA (la de siempre)
             {
                 bx = 13.8f, by = 9.3f, brx = 5.8f, bry = 6.8f, bdx = 2.4f, bdy = -1.1f, belRx = 2.8f, belRy = 4.4f,
@@ -646,11 +681,17 @@ namespace Ratms.Networking
                 case RatLook.FurType.Canosa:
                     p.fur = new Color32(168, 166, 162, 255); p.furL = new Color32(204, 202, 198, 255); p.furD = new Color32(122, 120, 118, 255);
                     p.belly = new Color32(206, 202, 196, 255); p.bellyD = new Color32(172, 168, 162, 255); break;
+                case RatLook.FurType.Leopardo:   // 0.50: con rosetas (¡como cierto gatito famoso!)
+                    p.fur = new Color32(214, 168, 88, 255); p.furL = new Color32(238, 198, 120, 255); p.furD = new Color32(168, 124, 58, 255);
+                    p.belly = new Color32(242, 222, 180, 255); p.bellyD = new Color32(214, 192, 150, 255); p.spot = new Color32(58, 38, 22, 255); break;
+                case RatLook.FurType.Cebra:
+                    p.fur = new Color32(236, 236, 232, 255); p.furL = new Color32(252, 252, 250, 255); p.furD = new Color32(190, 190, 188, 255);
+                    p.belly = new Color32(246, 246, 242, 255); p.bellyD = new Color32(214, 214, 210, 255); p.spot = new Color32(26, 24, 28, 255); break;
                 default:   // Parda y Sarnosa
                     p.fur = new Color32(112, 100, 88, 255); p.furL = new Color32(142, 128, 110, 255); p.furD = new Color32(76, 66, 58, 255);
                     p.belly = new Color32(158, 142, 118, 255); p.bellyD = new Color32(126, 112, 92, 255); break;
             }
-            return p;
+            return Paint050(p, look);   // 0.50: color del pelaje y del patrón elegidos
         }
 
         // ============================================================
@@ -658,6 +699,13 @@ namespace Ratms.Networking
         // ============================================================
         private static Sprite[] GetFrames(ulong lookCode, Color32 team, int wound = 0, int splat = 0, byte inj = 0)
         {
+            // 0.50: rata dibujada a mano (editor de píxeles)
+            var lk = RatLook.Unpack(lookCode);
+            if (lk.art != 0)
+            {
+                var custom = CustomRatArt.Frames(lk.art, team, (int)Frame.Count, new Vector2(PivotX, PivotY));
+                if (custom != null) return custom;
+            }
             var key = (lookCode, (team.r << 16) | (team.g << 8) | team.b, wound + splat * 4 + inj * 16);
             if (cache.TryGetValue(key, out var cached)) return cached;
             var look = RatLook.Unpack(lookCode);
@@ -1226,6 +1274,23 @@ namespace Ratms.Networking
                         k++;
                     }
                     break;
+                case RatLook.FurType.Leopardo:   // 0.50: rosetas (anillo oscuro con el centro claro)
+                    for (int k = 0; k < 9; k++)
+                    {
+                        int cx = 5 + rng.Next(22), cy = 3 + rng.Next(22);
+                        for (int y = cy - 2; y <= cy + 2; y++)
+                            for (int x = cx - 2; x <= cx + 2; x++)
+                            {
+                                int d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+                                if (d2 >= 2 && d2 <= 5 && (x + y) % 3 != 0) Set(mat, shade, x, y, Spot, 0, onlyIf: Fur);
+                            }
+                    }
+                    break;
+                case RatLook.FurType.Cebra:   // rayas negras onduladas
+                    for (int y = 0; y < S; y++)
+                        for (int x = 0; x < S; x++)
+                            if (mat[y * S + x] == Fur && ((x + Mathf.RoundToInt(Mathf.Sin(y * 0.6f) * 1.5f)) % 4 == 0)) Set(mat, shade, x, y, Spot, 0);
+                    break;
                 case RatLook.FurType.Chamuscada:   // brasas que aún brillan
                     for (int k = 0, tries = 0; k < 4 && tries < 300; tries++)
                     {
@@ -1236,6 +1301,7 @@ namespace Ratms.Networking
                     }
                     break;
             }
+            Pattern050(mat, shade, look, rng);   // 0.50: el patrón pintado
         }
 
         /// <summary>0.24: medalla, cartuchera, mochila, collar, pajarita o cantimplora.</summary>
@@ -1430,6 +1496,11 @@ namespace Ratms.Networking
                         }
                         for (int x = lx; x <= rxx; x++) Set(mat, shade, x, Mathf.RoundToInt(domeY), Brass, 0);
                     }
+                    break;
+                // 0.50
+                case RatLook.HatType.Fiesta: case RatLook.HatType.Chef: case RatLook.HatType.Auriculares:
+                case RatLook.HatType.Cono: case RatLook.HatType.Tiara:
+                    DrawHat050(mat, shade, look, a, hx, hy, domeX, domeY, rx);
                     break;
                 case RatLook.HatType.Lana:   // gorro de lana a rayas con pompón
                     Dome(mat, shade, domeX, domeY - 0.3f, rx * 0.95f, 3.4f, Band);

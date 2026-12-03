@@ -298,7 +298,7 @@ namespace Ratms.Networking
                 slot[owner] = s + 1;
                 var prof = LobbySync.ProfileOf(owner);
                 string ratName = prof != null && s < TeamProfile.Slots && !string.IsNullOrWhiteSpace(prof.names[s]) ? prof.names[s] : NextRatName();
-                ulong chosen = prof != null && s < TeamProfile.Slots ? prof.looks[s] : 0u;
+                ulong chosen = prof != null && s < TeamProfile.Slots ? CustomRatArt.ServerResolve(owner, prof.looks[s]) : 0u;   // 0.50: dibujo propio
                 NetworkPlayerMovement.SpawnNextLook = chosen != 0 ? chosen : RatLook.Random(nameRng, bodies[r % bodies.Count]).Pack();
                 SpawnRat(owner, team, ratName, asPlayerObject: given.Add(owner));
             }
@@ -371,7 +371,7 @@ namespace Ratms.Networking
                 {
                     string ratName = profile != null && r < TeamProfile.Slots && !string.IsNullOrWhiteSpace(profile.names[r])
                         ? profile.names[r] : NextRatName();
-                    ulong chosen = profile != null && r < TeamProfile.Slots ? profile.looks[r] : 0u;
+                    ulong chosen = profile != null && r < TeamProfile.Slots ? CustomRatArt.ServerResolve(clientId, profile.looks[r]) : 0u;   // 0.50: dibujo propio
                     NetworkPlayerMovement.SpawnNextLook = chosen != 0 ? chosen : RatLook.Random(nameRng, bodies[r % bodies.Count]).Pack();
                     SpawnRat(clientId, team, ratName, asPlayerObject: !playerObjectGiven);
                     playerObjectGiven = true;

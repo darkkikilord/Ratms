@@ -70,11 +70,17 @@ namespace Ratms.Networking
             new() { name = "Manita chula", bubble = "Chao, chao~", voice = "chao, chao…", fx = EmoteFx.Kind.Wave, anim = RatAppearance.EmoteAnim.Smug },
             new() { name = "Madre mía", bubble = "Madre mía…", voice = "madre mía…", fx = EmoteFx.Kind.Palm, anim = RatAppearance.EmoteAnim.Facepalm },
             new() { name = "Gorra MRGA", bubble = "¡Make Ratms Great Again!", voice = "¡Make Ratms great again!", fx = EmoteFx.Kind.Cap, anim = RatAppearance.EmoteAnim.Cap },
+            // 0.50
+            new() { name = "6-7", bubble = "¡SIX SEVEEEN!", voice = "¡six seveeen!", fx = EmoteFx.Kind.Stars, anim = RatAppearance.EmoteAnim.SixSeven },
+            new() { name = "Gatito", bubble = "¡Miau! (modo gatito leopardo)", voice = "¡miau, miau!", fx = EmoteFx.Kind.Hearts, anim = RatAppearance.EmoteAnim.Kitty },
+            new() { name = "Bíceps", bubble = "¡Mira qué bíceps!", voice = "¡mira qué bíceps!", fx = EmoteFx.Kind.Sparks, anim = RatAppearance.EmoteAnim.Flex },
+            new() { name = "Siesta", bubble = "Zzz… zzz…", voice = "zzz… zzz…", fx = EmoteFx.Kind.Notes, anim = RatAppearance.EmoteAnim.Sleep },
         };
 
         /// <summary>Teclas del menú de emotes: 1-9, 0, - y =.</summary>
-        private static KeyCode EmoteKey(int i) => i < 9 ? KeyCode.Alpha1 + i : i == 9 ? KeyCode.Alpha0 : i == 10 ? KeyCode.Minus : KeyCode.Equals;
-        private static string EmoteKeyLabel(int i) => i < 9 ? (i + 1).ToString() : i == 9 ? "0" : i == 10 ? "-" : "=";
+        private static KeyCode EmoteKey(int i) => i < 9 ? KeyCode.Alpha1 + i : i == 9 ? KeyCode.Alpha0 : i == 10 ? KeyCode.Minus : i == 11 ? KeyCode.Equals
+                                                    : i == 12 ? KeyCode.Q : i == 13 ? KeyCode.W : i == 14 ? KeyCode.R : KeyCode.Y;   // 0.50
+        private static string EmoteKeyLabel(int i) => i < 9 ? (i + 1).ToString() : i == 9 ? "0" : i == 10 ? "-" : i == 11 ? "=" : i == 12 ? "Q" : i == 13 ? "W" : i == 14 ? "R" : "Y";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()

@@ -585,6 +585,38 @@ namespace Ratms.Testing
             yield return Capture("T03c_en_el_suelo");
             bool gone = !Ratms.World.DestructibleTerrain.IsSolidAtWorld(b + new Vector2(1.2f, 2.7f));
             Check($"Derrumbe → el bloque ya no está arriba: {gone}", gone, "Derrumbe: el bloque se queda flotando");
+
+            // 0.51: la cueva se derrumba sobre la rata escondida
+            Log("---- Cueva que se derrumba ----");
+            yield return prepare("cueva", 0f);
+            var meH = rat.GetComponent<NetworkHealth>();
+            Vector2 c = meH.BodyCenter;
+            Ratms.World.DestructibleTerrain.TestFillRectWorld(c + new Vector2(-2.6f, 1.1f), c + new Vector2(2.6f, 2.3f), dirt);   // techo
+            yield return new WaitForSeconds(0.4f);
+            bool roofed = Ratms.World.DestructibleTerrain.IsRoofedAtWorld(meH.BodyCenter, 0.2f);
+            tm.TestCavesTurnEnd();   // 1ª vez: solo cruje
+            yield return new WaitForSeconds(0.6f);
+            if (CameraFollow.Instance != null) CameraFollow.Instance.FocusOnImpact(c, 4f);
+            yield return Capture("T04a_cueva_cruje");
+            int cv0 = meH.CurrentHealth.Value;
+            NetworkTurnManager.ForceCaveIn = true;
+            tm.TestCavesTurnEnd();
+            yield return new WaitForSeconds(0.4f);
+            yield return Capture("T04b_derrumbe");
+            yield return new WaitForSeconds(1.0f);
+            yield return Capture("T04c_sepultada");
+            var col = rat.GetComponent<Collider2D>();
+            bool buried = NetworkTurnManager.IsBuried(col.bounds);
+            int cv1 = meH.CurrentHealth.Value;
+            tm.TestCavesTurnEnd();   // sepultada: le falta el aire
+            yield return new WaitForSeconds(0.3f);
+            int cv2 = meH.CurrentHealth.Value;
+            Check($"Cueva → techo: {roofed} · derrumbe quita {cv0 - cv1} · sepultada: {buried} · sin aire quita {cv1 - cv2}",
+                roofed && buried && cv0 - cv1 > 0 && cv1 - cv2 > 0, "Cueva: no se derrumba o no sepulta a la rata");
+            NetworkDestructibleTerrain.Instance?.ServerDig(meH.BodyCenter + Vector2.up * 0.6f, 1.4f);
+            yield return new WaitForSeconds(0.4f);
+            bool free = !NetworkTurnManager.IsBuried(col.bounds);
+            Check($"Cueva → al cavar sale: {free}", free, "Cueva: sigue sepultada tras cavar");
         }
     }
 }

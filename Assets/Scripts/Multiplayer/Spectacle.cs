@@ -324,9 +324,6 @@ namespace Ratms.Networking
             "Mewing activado: mandíbula afilada, puntería afilada.",   // 0.50
             "¿Eso era tu ataque? Literalmente me río.",   // 0.50
             "Sobre esta partida van a rodar una serie… y se titulará… ¡ANOTOP AT!",   // 0.51
-            "Anatomía de un farsante… digo… ¡Anotop at! Tú ya me entiendes.",   // 0.51
-            "Tu puntería tiene menos guion que Anotop at.",   // 0.51
-            "Diez segundos para apuntar y me pasa como en el Congreso: ¡Anotop at!",   // 0.51
         };
 
         public static readonly string[] MemeTurnStart =
@@ -348,8 +345,6 @@ namespace Ratms.Networking
             "Hoy vengo con el aura al máximo.",   // 0.50
             "Tralalero tralalá, empieza el show.",   // 0.50
             "Me toca: paso al próximo presidente de la alcantarilla.",   // 0.50
-            "Capítulo uno de Anotop at: la rata vuelve a la trinchera.",   // 0.51
-            "Me quedan diez segundos… ¡ANOTOP AT!",   // 0.51
         };
 
         public static readonly string[] MemeHurt =
@@ -363,7 +358,6 @@ namespace Ratms.Networking
             "¡Pido recuento!",   // 0.50
             "¡Denuncio fraude en el bombardeo!",   // 0.50
             "¡Seis, siete… puntos de daño como mínimo!",   // 0.50
-            "¡Ay! Me he trabado… ¡Anoto… pat!",   // 0.51
         };
 
         public static readonly string[] MemeLaughs =
@@ -377,7 +371,6 @@ namespace Ratms.Networking
             "¡Aura +1000!",   // 0.50
             "¡Mayoría absoluta de risas!",   // 0.50
             "¡Miau, miau, qué gustazo!",   // 0.50
-            "¡Anotop at! ¡Anotop at!",   // 0.51
         };
 
         public static readonly string[] MemeDeath =
@@ -392,7 +385,6 @@ namespace Ratms.Networking
             "Dimisión irrevocable… por explosión.",   // 0.50
             "Ni en coalición sobrevivía.",   // 0.50
             "Ha perdido las elecciones a la vida.",   // 0.50
-            "Cancelada tras la primera temporada de Anotop at.",   // 0.51
         };
 
         public static readonly string[] MemeVictory =
@@ -401,7 +393,6 @@ namespace Ratms.Networking
             "Ganamos. Los demás, al Senado.", "¡Exprópiese la victoria!", "Skill issue de los demás.",
             "¡Mayoría absoluta! Sin pactos, sin rivales, sin ratas vivas.",   // 0.50
             "¡SIX SEVEN! ¡Campeones!",   // 0.50
-            "¡Se va a rodar una serie sobre esta victoria! Título: ¡ANOTOP AT!",   // 0.51
         };
 
         // ------------------------------------------------------------
@@ -423,7 +414,6 @@ namespace Ratms.Networking
             "Six… seven… ¡adiós!",   // 0.50
             "Decidle al gatito leopardo que lo quise.",   // 0.50
             "Mi último deseo: un recuento.",   // 0.50
-            "No me dejéis sin ver… el final de… Anotop… at…",   // 0.51
         };
 
         // ------------------------------------------------------------

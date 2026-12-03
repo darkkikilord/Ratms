@@ -279,6 +279,7 @@ namespace Ratms.Networking
             LimpetOnTurnEnd();
             WeatherTurnEnd();   // 0.50: lluvia ácida
             TerrainTurnEnd();   // 0.50: mareas y géiseres
+            CavesTurnEnd();     // 0.51: las cuevas se derrumban
         }
 
         partial void FunOnTurnBegin() { }

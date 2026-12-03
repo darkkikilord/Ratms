@@ -362,5 +362,56 @@ namespace Ratms.Networking
             "oJJJJJDJJJJo",
             "oJJJJJJJJJJo",
             "oooooooooooo");
+
+        // ============================================================
+        //  0.50 — iconos propios para armas que compartían dibujo
+        // ============================================================
+        /// <summary>Pasarela: viga de acero con remaches.</summary>
+        public static Sprite GirderIcon() => Make("girder", new Vector2(10f, 3f), 32f,
+            "oooooooooooooooooooo",
+            "oMhMMMhMMMMhMMMhMMMo",
+            "ommommmommommmommmo.",
+            ".oMo..oMo..oMo..oMo.",
+            ".oMo..oMo..oMo..oMo.",
+            "ommommmommommmommmo.",
+            "oMhMMMhMMMMhMMMhMMMo",
+            "oooooooooooooooooooo");
+
+        /// <summary>Lluvia de minas: tres minas cayendo con sus flechas.</summary>
+        public static Sprite MineStrikeIcon() => Make("minestrike", new Vector2(8f, 0f), 32f,
+            "..B......B......B..",
+            "..B......B......B..",
+            ".BBB....BBB....BBB.",
+            "..B......B......B..",
+            ".ooo....ooo....ooo.",
+            "oMMMo..oMMMo..oMMMo",
+            "omBmo..omBmo..omBmo",
+            "ommmo..ommmo..ommmo",
+            ".ooo....ooo....ooo.");
+
+        /// <summary>Cambiar rata: dos flechas en círculo sobre una silueta de rata.</summary>
+        public static Sprite SelectRatIcon() => Make("selectrat", new Vector2(7f, 0f), 32f,
+            "...oooooo.....",
+            "..oDDDDDDo....",
+            ".oDo....oDDo..",
+            ".oo......oDo..",
+            ".........ooo..",
+            "....oooo......",
+            "..ooUUUUoo..oo",
+            ".oUUUUUUUUoolo",
+            "oUUUUUUUUUUUo.",
+            "oUUUUUUUUUUo..",
+            ".oo.oo..oo.o..");
+
+        /// <summary>Estampida: tres cartuchos de dinamita en fila.</summary>
+        public static Sprite StampedeIcon() => Make("stampede", new Vector2(9f, 0f), 32f,
+            "...F.....F.....F..",
+            "..oFo...oFo...oFo.",
+            ".ooooo.ooooo.ooooo",
+            ".oRrRo.oRrRo.oRrRo",
+            ".oYYYo.oYYYo.oYYYo",
+            ".oRrRo.oRrRo.oRrRo",
+            ".oRrRo.oRrRo.oRrRo",
+            ".ooooo.ooooo.ooooo");
     }
 }

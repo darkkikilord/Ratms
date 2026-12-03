@@ -474,7 +474,7 @@ namespace Ratms.Networking
             WeaponId.Bat => WeaponArt.Bat(),
             WeaponId.Teleport => WeaponArt.TeleportIcon(),
             WeaponId.Rope => WeaponArt.RopeIcon(),
-            WeaponId.SelectRat => WeaponArt.WeaponCrate(),
+            WeaponId.SelectRat => WeaponArt.SelectRatIcon(),   // 0.50: antes era una caja (no se entendía)
             WeaponId.Flamethrower => WeaponArt.Flamethrower(),
             WeaponId.MachineGun => WeaponArt.MachineGun(),
             WeaponId.ClusterBomb => WeaponArt.ClusterBomb(),
@@ -497,14 +497,14 @@ namespace Ratms.Networking
             WeaponId.Fireball => WeaponArt.Fireball(),
             WeaponId.Homing => WeaponArt.Missile(),
             WeaponId.Anvil => WeaponArt.Anvil(),
-            WeaponId.MineStrike => WeaponArt.Mine(),
+            WeaponId.MineStrike => WeaponArt.MineStrikeIcon(),
             WeaponId.Meteors => WeaponArt.Meteor(),
             WeaponId.Earthquake => WeaponArt.Quake(),
             WeaponId.RabidRat => RatIcon(NetworkGadget.WalkerLook(NetworkGadget.Kind.RabidRat)),
             WeaponId.GrannyRat => RatIcon(NetworkGadget.WalkerLook(NetworkGadget.Kind.GrannyRat)),
             WeaponId.StinkRat => RatIcon(NetworkGadget.WalkerLook(NetworkGadget.Kind.StinkRat)),
             WeaponId.Mole => RatIcon(NetworkGadget.WalkerLook(NetworkGadget.Kind.Mole)),
-            WeaponId.Stampede => WeaponArt.RatBombIcon(),
+            WeaponId.Stampede => WeaponArt.StampedeIcon(),
             WeaponId.Pistol => WeaponArt.Pistol(),
             WeaponId.FirePunch => WeaponArt.Fist(),
             WeaponId.Prod => WeaponArt.Prod(),
@@ -515,7 +515,7 @@ namespace Ratms.Networking
             WeaponId.Scales => WeaponArt.Scales(),
             WeaponId.Blowtorch => WeaponArt.Blowtorch(),
             WeaponId.Drill => WeaponArt.Drill(),
-            WeaponId.Girder => WeaponArt.Sandbags(),
+            WeaponId.Girder => WeaponArt.GirderIcon(),
             WeaponId.WaterGun => WeaponArt.WaterGun(),
             WeaponId.WaterBalloon => WeaponArt.WaterBalloon(),
             _ => Arsenal050.Icon(id),
@@ -701,7 +701,7 @@ namespace Ratms.Networking
             float vh = Ratms.UI.TrenchGUI.VH;
 
             // 0.28: 8 columnas y los grupos largos en varias filas (hay 49 armas)
-            const float tile = 52f, gap = 6f, pad = 18f, cols = 10f, groupH = 22f, infoH = 96f;
+            const float tile = 58f, gap = 6f, pad = 18f, cols = 10f, groupH = 22f, infoH = 96f;   // 0.50: casillas e iconos más grandes
             float W = pad * 2f + cols * tile + (cols - 1f) * gap;
             float H = 54f;
             foreach (var g in ShownGroups()) H += groupH + Mathf.Ceil(g.ids.Length / cols) * (tile + gap);
@@ -779,11 +779,11 @@ namespace Ratms.Networking
             {
                 var tr = icon.textureRect;
                 var tex = icon.texture;
-                float maxW = r.width - 16f, maxH = r.height - 30f;
+                float maxW = r.width - 8f, maxH = r.height - 20f;   // 0.50: el dibujo usa casi toda la casilla
                 float k = Mathf.Min(maxW / tr.width, maxH / tr.height);
                 float iw = tr.width * k, ih = tr.height * k;
                 if (!usable) GUI.color = new Color(1f, 1f, 1f, 0.3f);
-                GUI.DrawTextureWithTexCoords(new Rect(r.center.x - iw * 0.5f, r.y + 8f + (maxH - ih) * 0.5f, iw, ih), tex,
+                GUI.DrawTextureWithTexCoords(new Rect(r.center.x - iw * 0.5f, r.y + 4f + (maxH - ih) * 0.5f, iw, ih), tex,
                     new Rect(tr.x / tex.width, tr.y / tex.height, tr.width / tex.width, tr.height / tex.height));
                 GUI.color = c;
             }

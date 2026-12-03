@@ -71,7 +71,7 @@ namespace Ratms.UI
         private void OnGUI()
         {
             TrenchGUI.Begin();
-            var r = new Rect((TrenchGUI.VW - 1000f) * 0.5f, (TrenchGUI.VH - 960f) * 0.5f, 1000f, 960f);
+            var r = new Rect((TrenchGUI.VW - 1260f) * 0.5f, (TrenchGUI.VH - 960f) * 0.5f, 1260f, 960f);   // 0.50: más ancho (13 piezas)
             TrenchGUI.Panel(r);
             TrenchGUI.Title(new Rect(r.x, r.y + 16f, r.width, 50f), "MI EQUIPO");
             TrenchGUI.Small(new Rect(r.x + 40f, r.y + 66f, r.width - 80f, 40f),
@@ -134,7 +134,7 @@ namespace Ratms.UI
                                 clipping = TextClipping.Overflow, font = TrenchGUI.Typewriter,
                                 normal = { textColor = new Color(1f, 0.93f, 0.78f) },
                             };
-                        partStyle.fontSize = 13;
+                        partStyle.fontSize = 12;
                         GUI.Label(br, Loc.T(PartLabel(l, p)), partStyle);
                         // 0.50: muestra del color elegido
                         if ((p == 10 && l.furHue > 0) || (p == 12 && l.patHue > 0))

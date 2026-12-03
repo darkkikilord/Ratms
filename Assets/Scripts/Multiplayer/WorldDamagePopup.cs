@@ -237,9 +237,9 @@ namespace Ratms.Networking
                 DamageType.Fire      => "~",  // fuego
                 DamageType.Fall      => "v",  // caída
                 DamageType.Melee     => "x",  // golpe
-                DamageType.Poison    => "%",  // veneno
+                DamageType.Poison    => "-",  // veneno (0.50: el "%" no se entendía; el color verde ya lo dice)
                 DamageType.Acid      => "-",  // 0.50 ácido
-                DamageType.Electric  => "!",  // 0.50 rayo
+                DamageType.Electric  => "-",  // 0.50 rayo
                 _                    => "-",
             };
             return $"{prefix}{amount}";

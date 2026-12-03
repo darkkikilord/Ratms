@@ -268,7 +268,7 @@ namespace Ratms.Networking
             WeaponsMenuUI.WeaponId.Scales => WeaponArt.Scales(),
             WeaponsMenuUI.WeaponId.Blowtorch => WeaponArt.Blowtorch(),
             WeaponsMenuUI.WeaponId.Drill => WeaponArt.Drill(),
-            WeaponsMenuUI.WeaponId.Girder => WeaponArt.Sandbags(),
+            WeaponsMenuUI.WeaponId.Girder => WeaponArt.GirderIcon(),
             WeaponsMenuUI.WeaponId.Stampede => WeaponArt.Dynamite(),
             _ => NewHeldSprite(id),   // 0.50
         };

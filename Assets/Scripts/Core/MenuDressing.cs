@@ -69,6 +69,9 @@ namespace Ratms.UI
             var vig = NewImage("Viñeta", layer, Vignette(), new Color(0f, 0f, 0f, 0.9f));
             Stretch(vig.rectTransform);
 
+            // 0.50: fondo nuevo (escena de trinchera al atardecer, animada)
+            MenuScene050.Build(layer, background);
+
             // Humo en el horizonte
             for (int i = 0; i < 7; i++)
             {

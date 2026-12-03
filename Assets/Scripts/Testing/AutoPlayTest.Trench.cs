@@ -90,6 +90,15 @@ namespace Ratms.Testing
                 yield break;
             }
 
+            // 0.50: "-Role gore" enseña las muertes especiales
+            if (GetArg("-autoTestRole") == "gore")
+            {
+                yield return RunGore050(rat, (l, d) => Prepare(l, d), () => dh);
+                Log("Gore 0.50: fin ✓");
+                Finish(null);
+                yield break;
+            }
+
             // 0.50: "-Role biomes" enseña los 9 ambientes
             if (GetArg("-autoTestRole") == "biomes")
             {

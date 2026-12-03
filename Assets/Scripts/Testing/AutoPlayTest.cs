@@ -178,7 +178,7 @@ namespace Ratms.Testing
             if (role == "client") { yield return RunClientMulti(); yield break; }
             if (role == "practice") { yield return RunPractice(); yield break; }
             if (role == "arsenal") { yield return RunArsenal(); yield break; }
-            if (role == "trench" || role == "trench2" || role == "water" || role == "fun" || role == "biomes") { yield return RunTrench(); yield break; }
+            if (role == "trench" || role == "trench2" || role == "water" || role == "fun" || role == "biomes" || role == "gore") { yield return RunTrench(); yield break; }
             if (role == "modes") { yield return RunModes(); yield break; }
             if (role == "show") { yield return RunShow(); yield break; }
             if (role == "promo") { yield return RunPromo(); yield break; }

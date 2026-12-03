@@ -178,11 +178,17 @@ namespace Ratms.Networking
                 if (!PlayerPrefs.HasKey("rule_shape2"))
                 {
                     int old = PlayerPrefs.GetInt("rule_shape", 0);
-                    PlayerPrefs.SetInt("rule_shape2", old == 6 ? MapShapeChoices - 1 : old);
+                    PlayerPrefs.SetInt("rule_shape2", old == 6 ? 12 : old);
                 }
-                return Mathf.Clamp(PlayerPrefs.GetInt("rule_shape2", 0), 0, MapShapeChoices - 1);
+                // 0.50: 16 formas; "al azar" pasa del 12 al 16 (rule_shape3)
+                if (!PlayerPrefs.HasKey("rule_shape3"))
+                {
+                    int old = PlayerPrefs.GetInt("rule_shape2", 0);
+                    PlayerPrefs.SetInt("rule_shape3", old >= 12 ? MapShapeChoices - 1 : old);
+                }
+                return Mathf.Clamp(PlayerPrefs.GetInt("rule_shape3", 0), 0, MapShapeChoices - 1);
             }
-            set => PlayerPrefs.SetInt("rule_shape2", Mathf.Clamp(value, 0, MapShapeChoices - 1));
+            set => PlayerPrefs.SetInt("rule_shape3", Mathf.Clamp(value, 0, MapShapeChoices - 1));
         }
         /// <summary>Para las pruebas: fuerza la forma sin tocar las preferencias.</summary>
         public static Ratms.World.MapShape? OverrideMapShape;
@@ -201,7 +207,8 @@ namespace Ratms.Networking
         {
             1 => "Archipiélago", 2 => "Montaña", 3 => "Cañón", 4 => "Cavernas", 5 => "Cielo",
             6 => "Queso", 7 => "Trincheras", 8 => "Torres", 9 => "Puente", 10 => "Laberinto", 11 => "Volcán",
-            12 => "Al azar", _ => "Isla",
+            12 => "Alcantarilla inundada", 13 => "Barco pirata", 14 => "Rascacielos", 15 => "Pirámide",
+            16 => "Al azar", _ => "Isla",
         };
         public static string MapShapeDescription(int setting) => setting switch
         {
@@ -216,7 +223,11 @@ namespace Ratms.Networking
             9 => "Dos acantilados y un arco fino sobre el abismo.",
             10 => "Una mole con un laberinto de galerías dentro.",
             11 => "Un volcán con cráter, chimenea y túneles.",
-            12 => "Una forma distinta en cada partida.",
+            12 => "El agua ya está alta: tuberías enormes cruzan el mapa.",
+            13 => "Un barco pirata en alta mar... que se hunde cada turno.",
+            14 => "Rascacielos con pisos, ventanas y azoteas.",
+            15 => "Una pirámide escalonada llena de cámaras secretas.",
+            16 => "Una forma distinta en cada partida.",
             _ => "La isla de siempre: colinas, túneles e islotes.",
         };
 

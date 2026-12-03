@@ -59,11 +59,20 @@ namespace Ratms.World
         Laberinto,
         /// <summary>Un volcán con cráter, chimenea y cámara por dentro.</summary>
         Volcan,
+        // 0.50
+        /// <summary>Alcantarilla inundada: agua alta desde el principio y tuberías enormes que cruzan el mapa.</summary>
+        Alcantarilla,
+        /// <summary>Un barco pirata en medio del mar que se va hundiendo.</summary>
+        Barco,
+        /// <summary>Rascacielos con pisos, ventanas y azoteas.</summary>
+        Rascacielos,
+        /// <summary>Una pirámide escalonada con cámaras y pasadizos.</summary>
+        Piramide,
     }
 
-    public static class WormsTerrainShape
+    public static partial class WormsTerrainShape
     {
-        public const int ShapeCount = 12;
+        public const int ShapeCount = 16;
 
         public struct Result
         {
@@ -158,6 +167,17 @@ namespace Ratms.World
                     }
                     case MapShape.Laberinto:
                         prof[x] = gh * 0.8f + wig * 0.12f;
+                        break;
+                    // 0.50 (las estructuras se ponen en Shapes050)
+                    case MapShape.Alcantarilla:
+                        prof[x] = gh * 0.2f + wig * 0.35f;             // suelo bajo: el agua lo cubre casi todo
+                        break;
+                    case MapShape.Barco:
+                    case MapShape.Rascacielos:
+                        prof[x] = MapShape.Barco == shape ? -gh * 0.12f : gh * 0.1f + wig * 0.08f;
+                        break;
+                    case MapShape.Piramide:
+                        prof[x] = gh * 0.22f + wig * 0.3f;             // dunas bajas alrededor
                         break;
                     case MapShape.Volcan:
                     {
@@ -303,10 +323,13 @@ namespace Ratms.World
 
             // ---------- 2c) RASGOS DE LAS FORMAS 0.40 ----------
             ShapeFeatures(field, gw, gh, prof, shape, rng, scale);
+            Shapes050(field, gw, gh, prof, shape, rng, scale);   // 0.50
 
             // ---------- 3) ISLAS FLOTANTES ----------
             int islands = Mathf.RoundToInt((1 + rng.Next(3)) * scale);   // más islas en mapas grandes
-            if (shape == MapShape.Laberinto || shape == MapShape.Puente || shape == MapShape.Torres) islands = 0;
+            if (shape == MapShape.Laberinto || shape == MapShape.Puente || shape == MapShape.Torres
+                || shape == MapShape.Barco || shape == MapShape.Rascacielos || shape == MapShape.Piramide) islands = 0;
+            else if (shape == MapShape.Alcantarilla) islands = Mathf.Min(islands, 1);
             else if (shape == MapShape.Queso || shape == MapShape.Trincheras) islands = Mathf.Min(islands, 1);
             if (shape == MapShape.Cielo) islands = Mathf.RoundToInt((8 + rng.Next(3)) * scale);
             else if (shape == MapShape.Canon) islands += 2;              // pasaderas sobre el valle

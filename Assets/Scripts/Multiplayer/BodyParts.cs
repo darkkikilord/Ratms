@@ -24,6 +24,8 @@ namespace Ratms.Networking
             public SpriteRenderer sr;
             public Vector2 pos, vel;
             public float rot, spin, bleed, age, radius, fade = -1f, sink = -1f;
+            public float smoke;       // 0.50: cuerpo carbonizado que humea
+            public float nextSmoke;
             public int bounces;
             public bool resting;
         }
@@ -61,6 +63,10 @@ namespace Ratms.Networking
 
         /// <summary>Lanza un trozo. El sprite pasa a ser del sistema (lo destruye al quitarlo).</summary>
         public static void Throw(Sprite sprite, Vector2 at, Vector2 vel, float spin, float bleedSeconds, float scale = 1f)
+            => Throw(sprite, at, vel, spin, bleedSeconds, scale, null, 0f);
+
+        /// <summary>0.50: con giro inicial fijo (cuerpos que caen de lado) y humo (carbonizados).</summary>
+        public static void Throw(Sprite sprite, Vector2 at, Vector2 vel, float spin, float bleedSeconds, float scale, float? rot, float smokeSeconds)
         {
             if (sprite == null) return;
             var fx = I;
@@ -71,7 +77,7 @@ namespace Ratms.Networking
             sr.sprite = sprite;
             sr.sortingOrder = Order;
             float r = Mathf.Clamp(EstimateRadius(sprite) * scale, 0.05f, 0.4f);
-            var b = new Bit { sr = sr, pos = at, vel = vel, spin = spin, bleed = bleedSeconds, radius = r, bounces = 3, rot = Random.Range(0f, 360f) };
+            var b = new Bit { sr = sr, pos = at, vel = vel, spin = spin, bleed = bleedSeconds, radius = r, bounces = 3, rot = rot ?? Random.Range(0f, 360f), smoke = smokeSeconds };
             fx.bits.Add(b);
             fx.Apply(b);
             // Demasiados: los más viejos se van desvaneciendo
@@ -157,6 +163,13 @@ namespace Ratms.Networking
                 {
                     b.fade -= dt;
                     if (b.fade <= 0f) { Remove(i); continue; }
+                }
+
+                // 0.50: los carbonizados humean un rato
+                if (b.smoke > 0f)
+                {
+                    b.smoke -= dt;
+                    if (Time.time >= b.nextSmoke) { b.nextSmoke = Time.time + 0.22f; Fx.TrailPuff(b.pos + Vector2.up * 0.15f); }
                 }
 
                 // EN EL AGUA: se hunde despacito y desaparece

@@ -41,6 +41,7 @@ namespace Ratms.World
             float ppu = terrain.PixelsPerUnit;
 
             bool all = TestForceAll;
+            PaintStructures(px, w, h, shape, rng);   // madera del barco, hormigón, sillares, tuberías
             HardRocks(px, w, h, top, rng);
             if (all || rng.NextDouble() < 0.55) Mud(px, w, h, top, rng);
             if (all || shape == MapShape.Volcan || rng.NextDouble() < 0.3) Lava(px, w, h, top, rng, origin, ppu, shape == MapShape.Volcan ? 3 : 1);
@@ -97,6 +98,99 @@ namespace Ratms.World
         }
 
         private static void Set(Color32[] px, int i, Color32 c, byte alpha) { c.a = alpha; px[i] = c; }
+
+        // ---- Materiales de las formas 0.50 ----
+        /// <summary>
+        ///  Las formas nuevas son "construcciones": se repintan con su material
+        ///  (solo color: siguen siendo tierra normal que se rompe).
+        /// </summary>
+        private static void PaintStructures(Color32[] px, int w, int h, MapShape shape, System.Random rng)
+        {
+            switch (shape)
+            {
+                case MapShape.Barco:
+                {
+                    var plank = new Color32(132, 84, 46, 255); var plankL = new Color32(160, 108, 62, 255);
+                    var seam = new Color32(70, 42, 24, 255); var nail = new Color32(190, 180, 150, 255);
+                    var deck = new Color32(184, 140, 86, 255);
+                    for (int x = 0; x < w; x++)
+                    {
+                        bool topFound = false;
+                        for (int y = h - 1; y >= 0; y--)
+                        {
+                            int i = y * w + x;
+                            if (!DestructibleTerrain.IsSolidPixel(px[i])) { topFound = false; continue; }
+                            bool surface = !topFound; topFound = true;
+                            Color32 c = (y % 8 == 0) ? seam : ((x + (y / 8) * 13) % 37 == 0 ? seam : ((y / 8) % 2 == 0 ? plank : plankL));
+                            if ((x % 37 == 3) && (y % 8 == 4)) c = nail;
+                            if (surface || (i + w < px.Length && !DestructibleTerrain.IsSolidPixel(px[i + w]) && y > h * 0.3f)) c = deck;
+                            c.a = px[i].a; px[i] = c;
+                        }
+                    }
+                    break;
+                }
+                case MapShape.Rascacielos:
+                {
+                    int street = (int)(h * 0.16f);
+                    var conc = new Color32(126, 128, 136, 255); var concD = new Color32(96, 98, 106, 255);
+                    var glass = new Color32(48, 70, 104, 255); var lit = new Color32(250, 214, 120, 255);
+                    for (int y = street; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                        {
+                            int i = y * w + x;
+                            if (!DestructibleTerrain.IsSolidPixel(px[i])) continue;
+                            int wx = x % 22, wy = y % 32;
+                            Color32 c = (wy < 3) ? concD : conc;
+                            if (wx >= 7 && wx <= 15 && wy >= 10 && wy <= 22)
+                            {
+                                int id = (x / 22) * 131 + (y / 32) * 71;
+                                c = ((id * 2654435761u) >> 28) % 3 == 0 ? lit : glass;   // unas ventanas encendidas, otras no
+                            }
+                            c.a = px[i].a; px[i] = c;
+                        }
+                    break;
+                }
+                case MapShape.Piramide:
+                {
+                    var sand = new Color32(214, 178, 116, 255); var sandL = new Color32(232, 200, 140, 255); var mortar = new Color32(160, 124, 76, 255);
+                    int baseY = (int)(h * 0.18f);
+                    for (int y = baseY; y < h; y++)
+                        for (int x = (int)(w * 0.2f); x < (int)(w * 0.8f); x++)
+                        {
+                            int i = y * w + x;
+                            if (!DestructibleTerrain.IsSolidPixel(px[i])) continue;
+                            int row = y / 12, off = (row % 2) * 12;
+                            bool line = y % 12 == 0 || (x + off) % 24 == 0;
+                            Color32 c = line ? mortar : ((y % 12) > 8 ? sandL : sand);
+                            c.a = px[i].a; px[i] = c;
+                        }
+                    break;
+                }
+                case MapShape.Alcantarilla:
+                {
+                    var pipe = new Color32(92, 108, 96, 255); var pipeL = new Color32(130, 150, 132, 255); var pipeD = new Color32(58, 70, 62, 255);
+                    var rust = new Color32(140, 90, 50, 255); var bolt = new Color32(170, 180, 170, 255);
+                    float[] levels = { 0.42f, 0.56f, 0.70f };
+                    foreach (float lv in levels)
+                    {
+                        int y0 = (int)(h * lv) - 2, y1 = y0 + 60;
+                        for (int y = Mathf.Max(0, y0); y < Mathf.Min(h, y1); y++)
+                            for (int x = 0; x < w; x++)
+                            {
+                                int i = y * w + x;
+                                if (!DestructibleTerrain.IsSolidPixel(px[i])) continue;
+                                int k = y - y0;
+                                Color32 c = k < 4 || k > 54 ? pipeD : k < 10 ? pipeL : pipe;
+                                if (x % 48 < 3) c = pipeD;                                   // juntas
+                                if (x % 48 == 6 && (k % 10 == 5)) c = bolt;                  // tornillos
+                                if (((x * 7 + y * 13) % 41) == 0) c = rust;                  // óxido
+                                c.a = px[i].a; px[i] = c;
+                            }
+                    }
+                    break;
+                }
+            }
+        }
 
         // ---- Roca dura y metal ----
         private static void HardRocks(Color32[] px, int w, int h, int[] top, System.Random rng)

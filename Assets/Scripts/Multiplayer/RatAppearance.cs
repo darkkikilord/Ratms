@@ -434,6 +434,7 @@ namespace Ratms.Networking
             sr.transform.localScale = new Vector3((1f + 0.22f * squash) * sx * vis / Mathf.Max(0.0001f, Mathf.Abs(ls.x)),
                                                   (1f - 0.18f * squash) * sy * vis / Mathf.Max(0.0001f, Mathf.Abs(ls.y)), 1f);
             ApplyEmote();   // 0.37
+            Gore050Tick();  // 0.50: reguero, charco y tripas
         }
 
         // Muelle del estirado/aplastado: 1 = normal, >1 = estirada en vertical.

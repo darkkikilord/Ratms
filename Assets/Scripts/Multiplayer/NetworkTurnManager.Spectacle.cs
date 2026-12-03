@@ -97,7 +97,7 @@ namespace Ratms.Networking
                 float d = h.BlastDistance(at);
                 if (d > 2.2f) continue;
                 int dmg = Mathf.CeilToInt(22f * (1f - d / 2.2f)) + 3;
-                h.ApplyDamageServer(dmg, h.BodyCenter, DamageType.Explosion, at);
+                h.ApplyDamageServer(dmg, h.BodyCenter, DamageType.Electric, at);   // 0.50: el rayo electrocuta (rayos X)
                 h.ApplyKnockbackClientRpc(((h.BodyCenter - at).normalized + Vector2.up) * 3f, 0.3f);
             }
             LightningClientRpc(at);

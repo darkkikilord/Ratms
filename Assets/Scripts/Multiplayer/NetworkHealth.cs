@@ -23,7 +23,7 @@ namespace Ratms.Networking
     ///      los clientes vía <see cref="ShowDamagePopupClientRpc"/>.
     ///   4. Si la vida llega a 0, el servidor marca IsDead=true.
     /// </summary>
-    public class NetworkHealth : NetworkBehaviour
+    public partial class NetworkHealth : NetworkBehaviour
     {
         [Header("Vida")]
         [SerializeField] private int maxHealth = 100;
@@ -396,7 +396,11 @@ namespace Ratms.Networking
                 // momento, haciendo daño alrededor. Se apunta ANTES de avisar
                 // de la muerte: así el turno y la victoria esperan al bombazo.
                 var tmD = NetworkTurnManager.Instance;
-                if (type != DamageType.Water && tmD != null && tmD.DeathBlastNet.Value)
+                // 0.50: CÓMO muere (decapitada, partida, quemada, ahogada, electrocutada...).
+                // Se avisa ANTES de IsDead (las RPC llegan antes que las variables de red).
+                byte style = DecideDeathStyle(type, amount, hitPoint, source);
+                DeathStyleClientRpc(style);
+                if (type != DamageType.Water && style == DeathNormal && tmD != null && tmD.DeathBlastNet.Value)
                     tmD.ScheduleDeathBlastServer(BodyCenter);
                 IsDead.Value = true;
                 OnDiedServer?.Invoke(this);
@@ -600,7 +604,11 @@ namespace Ratms.Networking
             Career.OnRatDied(GetComponent<NetworkPlayerMovement>(), CurrentTurnRat(), lastDamageType);
             // Muerte en tierra: REVIENTA (gore) + lápida + frase de humor negro.
             // En el agua no: ya hay salpicadura.
-            if (lastDamageType != DamageType.Water)
+            if (pendingDeathStyle != DeathNormal && GoreDeath050(BodyCenter))
+            {
+                // 0.50: muerte especial (ver NetworkHealth.Gore050.cs)
+            }
+            else if (lastDamageType != DamageType.Water)
             {
                 Vector2 b0 = BodyCenter;
                 var tmD = NetworkTurnManager.Instance;
@@ -636,7 +644,7 @@ namespace Ratms.Networking
                 if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.25f, 0.35f);
                 Sfx.GoreDeath();   // 0.39: reventón + squelch + lluvia de gotas (¡qué gustazo!)
                 var mvD = GetComponent<NetworkPlayerMovement>();
-                Fx.Gravestone(b, mvD != null ? mvD.RatName.Value.ToString() : null, (int)(NetworkObjectId % 3));
+                Fx.Gravestone(b, mvD != null ? mvD.RatName.Value.ToString() : null, (int)(NetworkObjectId % 3), Epitaph());
                 // 0.34: rótulo de la repetición ("¡X revienta a Y!")
                 string victimName = mvD != null ? mvD.RatName.Value.ToString() : "";
                 var killer = CurrentTurnRat();

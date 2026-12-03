@@ -520,7 +520,7 @@ namespace Ratms.Networking
         }
 
         /// <summary>Pone una LÁPIDA donde ha muerto una rata (cae hasta el suelo).</summary>
-        public static void Gravestone(Vector2 at, string ratName = null, int style = 0)
+        public static void Gravestone(Vector2 at, string ratName = null, int style = 0, string epitaph = null)
         {
             var go = new GameObject("Lápida");
             go.transform.position = at;
@@ -529,7 +529,7 @@ namespace Ratms.Networking
             sr.sprite = style == 1 ? CrossSprite() : style == 2 ? CheeseStoneSprite() : GravestoneSprite();
             sr.sortingOrder = 40;
             go.AddComponent<GravestoneSettle>();
-            if (!string.IsNullOrEmpty(ratName)) go.AddComponent<GravestoneName>().ratName = ratName;
+            if (!string.IsNullOrEmpty(ratName)) { var gn = go.AddComponent<GravestoneName>(); gn.ratName = ratName; gn.epitaph = epitaph; }
         }
 
         private static Sprite crossSprite, cheeseSprite;

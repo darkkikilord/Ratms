@@ -416,6 +416,7 @@ namespace Ratms.Networking
     public class GravestoneName : MonoBehaviour
     {
         public string ratName;
+        public string epitaph;   // 0.50: frase según cómo murió (en español; se traduce al mostrarla)
         private static GUIStyle style;
 
         private void OnGUI()
@@ -432,6 +433,17 @@ namespace Ratms.Networking
             GUI.Label(new Rect(r.x + 1, r.y + 1, r.width, r.height), "† " + ratName, style);
             style.normal.textColor = new Color(0.9f, 0.88f, 0.82f);
             GUI.Label(r, "† " + ratName, style);
+            if (!string.IsNullOrEmpty(epitaph) && cam.orthographicSize < 6.5f)
+            {
+                int fs = style.fontSize;
+                style.fontSize = Mathf.RoundToInt(11 * k);
+                var r2 = new Rect(sp.x - 140f, r.y - 18f * k, 280f, 18f * k);
+                style.normal.textColor = new Color(0f, 0f, 0f, 0.7f);
+                GUI.Label(new Rect(r2.x + 1, r2.y + 1, r2.width, r2.height), "«" + Ratms.UI.Loc.T(epitaph) + "»", style);
+                style.normal.textColor = new Color(0.8f, 0.78f, 0.7f);
+                GUI.Label(r2, "«" + Ratms.UI.Loc.T(epitaph) + "»", style);
+                style.fontSize = fs;
+            }
         }
     }
 

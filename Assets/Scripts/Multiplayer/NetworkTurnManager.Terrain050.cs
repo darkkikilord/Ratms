@@ -24,9 +24,11 @@ namespace Ratms.Networking
         private int tidePhase, turnsSinceGeyser;
         private float nextHazardTick;
 
-        /// <summary>(Servidor) Fin de turno: mareas y géiseres.</summary>
+        /// <summary>(Servidor) Fin de turno: mareas, géiseres y el barco que se hunde.</summary>
         private void TerrainTurnEnd()
         {
+            // 0.50: el BARCO PIRATA hace agua: el mar sube un poco cada turno
+            if (TerrainGenerator.MatchShape == MapShape.Barco) WaterRise.Value += 0.28f;
             if (!tidesDecided)
             {
                 tidesDecided = true;
@@ -46,9 +48,24 @@ namespace Ratms.Networking
             }
         }
 
+        private bool shapeWaterDone;
+
         /// <summary>(Servidor) Lava y arenas movedizas, cada medio segundo.</summary>
         private void TerrainServerUpdate()
         {
+            // 0.50: la ALCANTARILLA INUNDADA empieza con el agua alta
+            if (!shapeWaterDone && gameStarted)
+            {
+                shapeWaterDone = true;
+                if (TerrainGenerator.MatchShape == MapShape.Alcantarilla)
+                {
+                    var t = FindFirstObjectByType<DestructibleTerrain>();
+                    if (t != null) WaterRise.Value = Mathf.Max(WaterRise.Value, t.WorldSize.y * 0.36f - 1f);
+                    AnnounceClientRpc("¡ALCANTARILLA INUNDADA!\nNo te caigas al agua sucia", new Color(0.6f, 0.75f, 0.45f));
+                }
+                else if (TerrainGenerator.MatchShape == MapShape.Barco)
+                    AnnounceClientRpc("¡EL BARCO HACE AGUA!\nEl mar sube cada turno", new Color(0.55f, 0.8f, 1f));
+            }
             if (!gameStarted || GameEnded.Value || Time.time < nextHazardTick) return;
             nextHazardTick = Time.time + 0.5f;
             foreach (var m in FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None))

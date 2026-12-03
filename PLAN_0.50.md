@@ -57,20 +57,20 @@ Marca `[x]` lo terminado y apunta notas para seguir si se corta la sesión.
 - [x] Hemiciclo satírico (genérico, sin personas reales)
 
 ## B7 — Formas de mapa
-- [ ] Alcantarilla inundada (agua alta, tuberías que cruzan)
-- [ ] Barco pirata (se va hundiendo)
-- [ ] Rascacielos (pisos, huecos de ventana)
-- [ ] Pirámide (escalonada, cámaras y pasadizos)
+- [x] Alcantarilla inundada (agua alta, tuberías que cruzan)
+- [x] Barco pirata (se va hundiendo)
+- [x] Rascacielos (pisos, huecos de ventana)
+- [x] Pirámide (escalonada, cámaras y pasadizos)
 
 ## B8 — Gore
-- [ ] Decapitación: SOLO si el golpe/disparo a la cabeza la mata (cuerpo da pasos sin cabeza con surtidor)
-- [ ] Partir por la mitad: SOLO si el golpe la mata
-- [ ] Charcos de sangre que crecen / reguero de la rata malherida
-- [ ] Tripas colgando con poca vida
-- [ ] Cuerpo quemado (esqueleto carbonizado que humea)
-- [ ] Cuerpo ahogado (flota hinchado boca arriba)
-- [ ] Cuerpo electrocutado (rayos X)
-- [ ] Lápida con epitafio según cómo murió
+- [x] Decapitación: SOLO si el golpe/disparo a la cabeza la mata (cuerpo da pasos sin cabeza con surtidor)
+- [x] Partir por la mitad: SOLO si el golpe la mata
+- [x] Charcos de sangre que crecen / reguero de la rata malherida
+- [x] Tripas colgando con poca vida
+- [x] Cuerpo quemado (esqueleto carbonizado que humea)
+- [x] Cuerpo ahogado (flota hinchado boca arriba)
+- [x] Cuerpo electrocutado (rayos X)
+- [x] Lápida con epitafio según cómo murió
 
 ## B9 — Ratas
 - [ ] Más tipos de rata (cuerpos/pelajes/piezas)
@@ -83,6 +83,7 @@ Marca `[x]` lo terminado y apunta notas para seguir si se corta la sesión.
 
 ## Notas para retomar
 - B1-B6 hechos y probados (-Role fun: 20 armas + 6 climas + terreno; -Role biomes: 9 ambientes). Regla nueva "Ambiente" y "Derrumbes".
+- B7 (4 formas, -Role shapes) y B8 (gore, -Role gore) hechos.
 
 ## B11 — Menú principal (pedido a mitad de noche)
 - [ ] Rehacer el fondo/menú del inicio donde sale RATMS: que convenza

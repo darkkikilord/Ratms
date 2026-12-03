@@ -97,6 +97,9 @@ namespace Ratms.Testing
             MatchRules.OverrideBiome = forcedBiome ?? BiomeType.Meadow;   // 0.50: sin -Biome, pradera (capturas comparables)
             if (GetArg("-autoTestRole") == "fun") maxSeconds = Mathf.Max(maxSeconds, 420f);   // 0.50: 20 armas + 6 climas + terreno: no cabe en 240 s
             MatchRules.OverrideCollapse = GetArg("-autoTestRole") == "fun";  // 0.50: los derrumbes, solo en su prueba
+            // 0.70: la forma de mapa guardada en este PC (p. ej. "al azar") hacía que la prueba
+            // general a veces empezara al borde de un precipicio. La forma clásica, salvo en su prueba.
+            if (GetArg("-autoTestRole") != "shapes") MatchRules.OverrideMapShape = Ratms.World.MapShape.Normal;
 
             Log($"Prueba automática iniciada. Salida: {outDir}");
             Log($"Escena: {gameScene} · Bioma: {(forcedBiome?.ToString() ?? "por defecto")} · Resolución: {Screen.width}x{Screen.height}");

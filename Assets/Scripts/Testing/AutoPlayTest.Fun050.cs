@@ -624,6 +624,62 @@ namespace Ratms.Testing
             yield return new WaitForSeconds(0.4f);
             bool free = !NetworkTurnManager.IsBuried(col.bounds);
             Check($"Cueva → al cavar sale: {free}", free, "Cueva: sigue sepultada tras cavar");
+
+            yield return RunPixels080(rat, prepare);
         }
-    }
+    
+        /// <summary>0.80: terreno de píxeles y clima que cambia (también sola con -Role pixels).</summary>
+        private IEnumerator RunPixels080(NetworkPlayerMovement rat, Func<string, float, IEnumerator> prepare)
+        {
+            var dirt = new Color32(120, 84, 50, 255);
+            // 0.80: TERRENO DE PÍXELES — granitos, escombro que se amontona, desmoronar y grietas
+            Log("---- Terreno de píxeles ----");
+            yield return prepare("pixeles", 0f);
+            // Un bloque de tierra propio (así no depende del mapa al azar), con una punta colgando
+            Vector2 vb = rat.GetComponent<NetworkHealth>().BodyCenter + new Vector2(rat.FacingRight ? 4.5f : -4.5f, 0.5f);
+            Ratms.World.DestructibleTerrain.TestFillRectWorld(vb + new Vector2(-3f, -2.2f), vb + new Vector2(3f, 0f), dirt);   // anclado: no se cae
+            Ratms.World.DestructibleTerrain.TestFillRectWorld(vb + new Vector2(2.2f, 1.2f), vb + new Vector2(3f, 1.6f), dirt);  // saliente
+            Ratms.World.DestructibleTerrain.TestFillRectWorld(vb + new Vector2(2.4f, 0.7f), vb + new Vector2(2.43f, 1.2f), dirt, anchor: false);   // punta
+            vb += Vector2.down * 0.3f;
+            Ratms.World.DestructibleTerrain.VoxelDebug = true;
+            Log($"(píxeles: punta en px {Ratms.World.DestructibleTerrain.TestWorldToPx(vb + new Vector2(2.41f, 1.2f))} · sólida: {Ratms.World.DestructibleTerrain.IsSolidAtWorld(vb + new Vector2(2.41f, 1.2f))})");
+            Log("(punta antes: " + Ratms.World.DestructibleTerrain.TestProbeColumn(vb + new Vector2(2.41f, 1.0f), 8, 8) + ")");
+            // ¿El mismo agujero da SIEMPRE lo mismo? (si no, cada PC vería un mapa distinto)
+            var snap = Ratms.World.DestructibleTerrain.TestSnapshot();
+            Ratms.World.DestructibleTerrain.CarveAllAt(vb, 1.3f);
+            int h1 = Ratms.World.DestructibleTerrain.SolidHash();
+            Ratms.World.DestructibleTerrain.TestRestore(snap);
+            Ratms.World.DestructibleTerrain.CarveAllAt(vb, 1.3f);
+            int h2 = Ratms.World.DestructibleTerrain.SolidHash();
+            Ratms.World.DestructibleTerrain.TestRestore(snap);
+            yield return null;
+            if (CameraFollow.Instance != null) { CameraFollow.Instance.FocusOnImpact(vb, 4f); CameraFollow.Instance.SetZoom(3.2f); }
+            yield return new WaitForSeconds(0.5f);
+            NetworkDestructibleTerrain.Instance?.ServerCarveAt(vb, 1.3f);
+            int dep = Ratms.World.DestructibleTerrain.LastDeposited, cru = Ratms.World.DestructibleTerrain.LastCrumbled, crk = Ratms.World.DestructibleTerrain.LastCracks;
+            yield return new WaitForSeconds(0.25f);
+            yield return Capture("V01_granitos_volando");
+            yield return new WaitForSeconds(0.8f);
+            yield return Capture("V02_escombro_y_grietas");
+            Check($"Píxeles → escombro {dep} granos · desmoronados {cru} · grietas {crk} px · mismo agujero = mismo mapa: {h1 == h2}",
+                dep > 20 && cru > 0 && crk > 0 && h1 == h2, "Píxeles: no hay escombro/desmoronado/grietas o no es determinista");
+
+            // 0.80: el clima cambia cada minuto (aquí, forzado)
+            Log("---- Clima que cambia ----");
+            var bs = FindFirstObjectByType<Ratms.World.BiomeSyncer>();
+            var w0 = WeatherFx.Current;
+            MatchRules.OverrideWeatherRotate = true;
+            bs?.TestForceWeatherChange();
+            yield return new WaitForSeconds(0.6f);
+            var w1 = WeatherFx.Current;
+            yield return Capture("V04_clima_cambia");
+            bs?.TestForceWeatherChange();
+            yield return new WaitForSeconds(0.6f);
+            var w2 = WeatherFx.Current;
+            MatchRules.OverrideWeatherRotate = null;
+            string ann = TurnHUD.LastAnnouncement ?? "";
+            Check($"Clima que cambia → {w0} → {w1} → {w2} · aviso: \"{ann.Replace('\n', '/')}\"", w1 != w0 && w2 != w1 && ann.Contains("CLIMA"), "Clima: no cambia o no se avisa");
+            WeatherFx.Current = Weather.Despejado;
+        }
+}
 }

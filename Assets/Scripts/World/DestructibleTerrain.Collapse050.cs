@@ -136,6 +136,7 @@ namespace Ratms.World
         public Chunk LiftChunk(Vector2Int seedCell)
         {
             if (pixels == null || anchored == null) return null;
+            FlushPending();   // 0.80
             if (seedCell.x < 0 || seedCell.y < 0 || seedCell.x >= cw || seedCell.y >= ch || !CellSolid(seedCell.x, seedCell.y)) return null;
             var comp = Flood(seedCell.x, seedCell.y, 40000, out _);
             var ch2 = new Chunk();
@@ -208,6 +209,7 @@ namespace Ratms.World
         public void DropChunk(Chunk c, int dropPx)
         {
             if (c == null || pixels == null || dropPx < 0) return;
+            FlushPending();   // 0.80
             for (int y = 0; y < c.h; y++)
                 for (int x = 0; x < c.w; x++)
                 {

@@ -124,6 +124,12 @@ namespace Ratms.Testing
             }
 
             // 0.50: "-Role fun" prueba las armas de la macro actualización
+            if (GetArg("-autoTestRole") == "pixels")   // 0.80: solo terreno de píxeles y clima que cambia
+            {
+                yield return RunPixels080(rat, (l, d) => Prepare(l, d));
+                Finish(null);
+                yield break;
+            }
             if (GetArg("-autoTestRole") == "fun")
             {
                 yield return RunFun050(rat, tm, weapons, trench, (l, d) => Prepare(l, d), () => dh, Select);

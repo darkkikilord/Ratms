@@ -43,6 +43,7 @@ namespace Ratms.Networking
                     int drop = t.FallDistance(seed);
                     if (drop == 0) continue;                          // ya está apoyado de otra forma
                     int id = nextChunkId++;
+                    RecordLift(id, seed, drop);   // 0.80: historial
                     LiftChunkClientRpc(id, seed.x, seed.y, drop);
                     if (cells > 6) StartCoroutine(LandLater(id, seed, drop));
                 }
@@ -57,6 +58,7 @@ namespace Ratms.Networking
             var t = FindFirstObjectByType<DestructibleTerrain>();
             float ppu = t != null ? t.PixelsPerUnit : 32f;
             yield return new WaitForSeconds(FallTime(drop, ppu));
+            RecordLand(id, drop);
             LandChunkClientRpc(id);
             // ¡Aplasta lo que pille debajo!
             if (t == null || drop < 0 || !falling.TryGetValue(id, out var f) || f.chunk == null) yield break;
@@ -77,6 +79,7 @@ namespace Ratms.Networking
         [ClientRpc]
         private void LiftChunkClientRpc(int id, int seedX, int seedY, int drop)
         {
+            if (!LiveOk) return;
             var t = FindFirstObjectByType<DestructibleTerrain>();
             if (t == null) return;
             var c = t.LiftChunk(new Vector2Int(seedX, seedY));
@@ -126,6 +129,7 @@ namespace Ratms.Networking
         [ClientRpc]
         private void LandChunkClientRpc(int id)
         {
+            if (!LiveOk) return;
             if (!falling.TryGetValue(id, out var f)) return;
             var t = FindFirstObjectByType<DestructibleTerrain>();
             if (t != null && f.drop >= 0) t.DropChunk(f.chunk, f.drop);

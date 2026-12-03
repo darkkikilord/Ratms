@@ -90,6 +90,7 @@ namespace Ratms.Networking
                     GenerateLocal(mapSeed.Value);
                 // Si aún no (vale 0), esperamos al OnValueChanged.
             }
+            StartReplayHandshake();   // 0.80: quien entra tarde recibe los agujeros de la partida
         }
 
         public override void OnNetworkDespawn()
@@ -137,6 +138,7 @@ namespace Ratms.Networking
         {
             if (!IsServer) return;
             if (worldRadius <= 0f) return;
+            RecordCarve(worldPos, worldRadius);   // 0.80: historial
             CarveClientRpc(worldPos, worldRadius);
             OnServerExplosion?.Invoke(worldPos, worldRadius);
             QueueCollapseCheck(worldPos, worldRadius);   // 0.50: ¿ha quedado algo colgando?
@@ -146,32 +148,35 @@ namespace Ratms.Networking
         public void ServerDig(Vector2 worldPos, float worldRadius)
         {
             if (!IsServer || worldRadius <= 0f) return;
+            RecordDig(worldPos, worldRadius);
             DigClientRpc(worldPos, worldRadius);
             QueueCollapseCheck(worldPos, worldRadius);   // 0.50: ¿ha quedado algo colgando?
         }
 
         [ClientRpc]
-        private void DigClientRpc(Vector2 worldPos, float worldRadius) => DestructibleTerrain.DigAllAt(worldPos, worldRadius);
+        private void DigClientRpc(Vector2 worldPos, float worldRadius) { if (LiveOk) DestructibleTerrain.DigAllAt(worldPos, worldRadius); }
 
         /// <summary>(Servidor) Pone sacos terreros (tierra nueva) en todos los PCs.</summary>
         public void ServerSandbags(Vector2 center, float w, float h)
         {
             if (!IsServer) return;
+            RecordSandbags(center, w, h);
             SandbagsClientRpc(center, w, h);
         }
 
         [ClientRpc]
-        private void SandbagsClientRpc(Vector2 center, float w, float h) => DestructibleTerrain.FillSandbagsAll(center, w, h);
+        private void SandbagsClientRpc(Vector2 center, float w, float h) { if (LiveOk) DestructibleTerrain.FillSandbagsAll(center, w, h); }
 
         /// <summary>0.50 (Servidor) Bola de espuma expansiva (tierra nueva redonda) en todos los PCs.</summary>
         public void ServerFoam(Vector2 center, float r)
         {
             if (!IsServer) return;
+            RecordFoam(center, r);
             FoamClientRpc(center, r);
         }
 
         [ClientRpc]
-        private void FoamClientRpc(Vector2 center, float r) => DestructibleTerrain.FillFoamAll(center, r);
+        private void FoamClientRpc(Vector2 center, float r) { if (LiveOk) DestructibleTerrain.FillFoamAll(center, r); }
 
         [ClientRpc]
         private void CarveClientRpc(Vector2 worldPos, float worldRadius)
@@ -179,6 +184,7 @@ namespace Ratms.Networking
             // Cada cliente (y el host) carvea localmente en TODOS los terrenos
             // destruibles de la escena. Como el mapa es determinista (misma
             // seed en todos), el agujero cae en el mismo píxel para todos.
+            if (!LiveOk) return;   // 0.80: aún sin el historial (ya viene dentro)
             DestructibleTerrain.CarveAllAt(worldPos, worldRadius);
         }
 
@@ -201,6 +207,7 @@ namespace Ratms.Networking
 
             generatedForCurrentSeed = false;
             mapSeed.Value = newSeed;
+            ClearHistory();   // 0.80
             GenerateLocal(newSeed);
         }
     }

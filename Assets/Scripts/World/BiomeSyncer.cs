@@ -122,6 +122,32 @@ namespace Ratms.World
             }
         }
 
+        // 0.80: CLIMA QUE CAMBIA cada minuto (regla "Clima: cambia cada minuto").
+        // El host lleva la cuenta y lo cambia al acabar un turno (nunca a mitad de un disparo).
+        private float weatherSince = -1f;
+
+        private void Update()
+        {
+            if (!IsServer || !IsSpawned || !Ratms.Networking.MatchRules.WeatherRotates) return;
+            var tm = Ratms.Networking.NetworkTurnManager.Instance;
+            if (tm == null || tm.GameEnded.Value || tm.CurrentRatId.Value == ulong.MaxValue && !tm.InTransition.Value) return;
+            if (weatherSince < 0f) weatherSince = Time.time;
+            if (!forceNow && (Time.time - weatherSince < Ratms.Networking.MatchRules.WeatherChangeSeconds || !tm.InTransition.Value)) return;
+            forceNow = false;
+            weatherSince = Time.time;
+            var next = Ratms.Networking.MatchRules.PickNextWeather(Ratms.Networking.WeatherFx.Current);
+            weatherNet.Value = (byte)next;
+            Ratms.Networking.WeatherFx.Current = next;
+            string d = Ratms.Networking.WeatherRules.Describe(next);
+            // Empaquetado: cada PC lo traduce a su idioma
+            tm.AnnounceServer(Ratms.UI.Loc.Pack("EL CLIMA CAMBIA\n{0}", d ?? "DESPEJADO\nSe acabó el mal tiempo"), new Color(0.7f, 0.85f, 1f));
+            Debug.Log($"[BiomeSyncer] El clima cambia: {next}");
+        }
+
+        /// <summary>SOLO PRUEBAS: fuerza ya el cambio de clima (como si hubiera pasado el minuto).</summary>
+        public void TestForceWeatherChange() => forceNow = true;
+        private bool forceNow;
+
         public override void OnNetworkDespawn()
         {
             Ratms.Networking.WeatherFx.Current = Ratms.Networking.Weather.Despejado;

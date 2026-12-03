@@ -102,8 +102,15 @@ namespace Ratms.Networking
         // ------------------------------------------------------------
         //  CLIMA (0.27): 0-10 = Weather, 11 = al azar (0.50: 6 climas nuevos)
         // ------------------------------------------------------------
-        public const int WeatherChoices = 12;
-        public const int WeatherRandom = WeatherChoices - 1;
+        public const int WeatherChoices = 13;
+        public const int WeatherRandom = 11;
+        /// <summary>0.80: el clima cambia cada minuto (al acabar un turno).</summary>
+        public const int WeatherChanging = 12;
+        public const float WeatherChangeSeconds = 60f;
+        /// <summary>¿El clima va cambiando durante la partida? (lo decide el host)</summary>
+        public static bool WeatherRotates => OverrideWeatherRotate ?? (!OverrideWeather.HasValue && EffectiveWeatherSetting == WeatherChanging);
+        /// <summary>(Pruebas) forzar el clima que cambia.</summary>
+        public static bool? OverrideWeatherRotate;
         /// <summary>(Pruebas) clima fijo sin tocar las preferencias guardadas.</summary>
         public static Weather? OverrideWeather;
         public static int WeatherSetting
@@ -123,7 +130,8 @@ namespace Ratms.Networking
         public static string WeatherName(int setting) => setting switch
         {
             0 => "Despejado", 1 => "Lluvia", 2 => "Niebla", 3 => "Tormenta", 4 => "Nieve",
-            5 => "Lluvia ácida", 6 => "Ola de calor", 7 => "Helada", 8 => "Granizo", 9 => "Tornado", 10 => "Noche cerrada", _ => "Al azar",
+            5 => "Lluvia ácida", 6 => "Ola de calor", 7 => "Helada", 8 => "Granizo", 9 => "Tornado", 10 => "Noche cerrada",
+            12 => "Cambia cada minuto", _ => "Al azar",
         };
         /// <summary>
         ///  0.30.2: la NIEBLA está apagada por defecto (no sale ni al azar ni se
@@ -153,6 +161,22 @@ namespace Ratms.Networking
             if (OverrideWeather.HasValue) return OverrideWeather.Value;
             int s = EffectiveWeatherSetting;
             if (s < WeatherRandom) return (Weather)s;
+            return RandomWeather();
+        }
+
+        /// <summary>0.80 (Servidor) Un clima al azar distinto del de ahora (para el clima que cambia).</summary>
+        public static Weather PickNextWeather(Weather now)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                var w = RandomWeather();
+                if (w != now) return w;
+            }
+            return now == Weather.Despejado ? Weather.Lluvia : Weather.Despejado;
+        }
+
+        private static Weather RandomWeather()
+        {
             float r = Random.value;
             bool fog = FogAllowed;
             // 0.50: despejado sigue saliendo más que ninguno; los nuevos, de vez en cuando.

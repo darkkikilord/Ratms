@@ -38,6 +38,7 @@ namespace Ratms.Networking
             yield return new WaitForSeconds(CaveInDelay);
             CaveFallClientRpc(id, center, r, keepMin, keepMax);
             yield return new WaitForSeconds(CaveFallTime);
+            RecordCaveIn(center, r, keepMin, keepMax);   // 0.80: historial
             CaveLandClientRpc(id, center, r, keepMin, keepMax);
         }
 
@@ -117,6 +118,7 @@ namespace Ratms.Networking
         [ClientRpc]
         private void CaveLandClientRpc(int id, Vector2 center, float r, Vector2 keepMin, Vector2 keepMax)
         {
+            if (!LiveOk) { if (caveFalls.TryGetValue(id, out var g0)) { if (g0 != null) Destroy(g0); caveFalls.Remove(id); } return; }
             DestructibleTerrain.FillRubbleAll(center, r, keepMin, keepMax);
             if (caveFalls.TryGetValue(id, out var go)) { if (go != null) Destroy(go); caveFalls.Remove(id); }
             for (int i = 0; i < 12; i++)

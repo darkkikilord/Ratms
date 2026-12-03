@@ -96,7 +96,7 @@ namespace Ratms.Testing
                 forcedBiome = b;
             MatchRules.OverrideBiome = forcedBiome ?? BiomeType.Meadow;   // 0.50: sin -Biome, pradera (capturas comparables)
             if (GetArg("-autoTestRole") == "fun") maxSeconds = Mathf.Max(maxSeconds, 420f);   // 0.50: 20 armas + 6 climas + terreno: no cabe en 240 s
-            MatchRules.OverrideCollapse = GetArg("-autoTestRole") == "fun";  // 0.50: los derrumbes, solo en su prueba
+            MatchRules.OverrideCollapse = GetArg("-autoTestRole") == "fun" || GetArg("-autoTestRole") == "pixels";  // 0.50: los derrumbes, solo en su prueba
             // 0.70: la forma de mapa guardada en este PC (p. ej. "al azar") hacía que la prueba
             // general a veces empezara al borde de un precipicio. La forma clásica, salvo en su prueba.
             if (GetArg("-autoTestRole") != "shapes") MatchRules.OverrideMapShape = Ratms.World.MapShape.Normal;
@@ -183,7 +183,7 @@ namespace Ratms.Testing
             if (role == "client") { yield return RunClientMulti(); yield break; }
             if (role == "practice") { yield return RunPractice(); yield break; }
             if (role == "arsenal") { yield return RunArsenal(); yield break; }
-            if (role == "trench" || role == "trench2" || role == "water" || role == "fun" || role == "biomes" || role == "gore") { yield return RunTrench(); yield break; }
+            if (role == "trench" || role == "trench2" || role == "water" || role == "fun" || role == "pixels" || role == "biomes" || role == "gore") { yield return RunTrench(); yield break; }
             if (role == "modes") { yield return RunModes(); yield break; }
             if (role == "show") { yield return RunShow(); yield break; }
             if (role == "promo") { yield return RunPromo(); yield break; }
@@ -1198,7 +1198,7 @@ namespace Ratms.Testing
                 {
                     last = tm.CurrentTurnClientId.Value;
                     n++;
-                    Log($"[turno {n}] le toca al cliente {last} · viento {tm.Wind.Value:+0.0;-0.0;0}");
+                    Log($"[turno {n}] le toca al cliente {last} · viento {tm.Wind.Value:+0.0;-0.0;0} · huella del terreno {Ratms.World.DestructibleTerrain.SolidHash()}");   // 0.80: debe ser igual en host y cliente
                 }
                 yield return null;
             }

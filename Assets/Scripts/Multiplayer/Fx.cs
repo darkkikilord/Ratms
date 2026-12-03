@@ -501,6 +501,57 @@ namespace Ratms.Networking
             Color dc = Shade(dirt, 1.2f); puff.c0 = new Color(dc.r, dc.g, dc.b, 0.5f); puff.c1 = new Color(dc.r, dc.g, dc.b, 0f);
         }
 
+        /// <summary>
+        ///  0.80: un PÍXEL de terreno arrancado que sale volando con su color real
+        ///  (del tamaño exacto de un píxel del mapa), rebota y se apaga.
+        /// </summary>
+        public static void PixelDebris(Vector2 at, Vector2 center, Color32 color, float px)
+        {
+            var fx = I;
+            Vector2 away = at - center;
+            if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
+            Vector2 v = (away.normalized * Random.Range(2.5f, 7.5f) + Vector2.up * Random.Range(2f, 6f));
+            ref var p = ref fx.New(at, v, Random.Range(0.7f, 1.5f), square);
+            p.gravity = 16f; p.drag = 0.4f;
+            p.s0 = p.s1 = px * (Random.value < 0.2f ? 2f : 1f);
+            p.c0 = p.c1 = color; p.fadeLate = true;
+            p.collides = true; p.bounces = 1; p.restitution = 0.25f; p.sticks = true; p.restGravity = 16f;
+            p.spin = Random.Range(-400f, 400f);
+        }
+
+        /// <summary>
+        ///  0.80: un grano de escombro que vuela (o cae, si <paramref name="drop"/>)
+        ///  de <paramref name="from"/> a <paramref name="to"/> y llega justo a los
+        ///  <paramref name="T"/> s, cuando el terreno pone ahí su píxel.
+        /// </summary>
+        public static void GrainFlight(Vector2 from, Vector2 to, float T, Color32 color, float px, bool drop)
+        {
+            var fx = I;
+            const float g = 24f;
+            float delay = 0f;
+            if (drop)
+            {
+                // Se suelta y cae a plomo: espera quieto lo justo para llegar a tiempo
+                float h = Mathf.Max(0f, from.y - to.y);
+                delay = Mathf.Clamp(T - Mathf.Sqrt(2f * h / g), 0f, T - 0.05f);
+                if (delay > 0.02f)
+                {
+                    ref var still = ref fx.New(from, Vector2.zero, delay + 0.02f, square);
+                    still.s0 = still.s1 = px; still.c0 = still.c1 = color;
+                }
+            }
+            float tf = T - delay;
+            Vector2 v0 = (to - from) / tf + Vector2.up * (0.5f * g * tf);
+            if (delay <= 0.02f) Spawn();
+            else fx.Later(delay, Spawn);
+
+            void Spawn()
+            {
+                ref var p = ref I.New(from, v0, tf + 0.04f, square);
+                p.gravity = g; p.s0 = p.s1 = px; p.c0 = p.c1 = color;
+            }
+        }
+
         /// <summary>0.51: tierra y piedrecitas que se desprenden de un techo (cueva que se derrumba).</summary>
         public static void Pebbles(Vector2 at, int count, float spreadX = 0.3f)
         {

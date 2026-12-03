@@ -105,6 +105,7 @@ namespace Ratms.World
         public Chunk FillRubble(Vector2 center, float worldR, Vector2 keepMin, Vector2 keepMax, bool apply = true)
         {
             if (pixels == null || worldR <= 0f) return null;
+            if (apply) FlushPending();
             var outIdx = new List<int>(); var outCol = new List<Color32>();
             Vector3 lc = transform.InverseTransformPoint(center);
             int cx = Mathf.RoundToInt(lc.x * pixelsPerUnit), cy = Mathf.RoundToInt(lc.y * pixelsPerUnit);

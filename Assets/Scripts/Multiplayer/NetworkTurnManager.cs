@@ -470,7 +470,6 @@ namespace Ratms.Networking
 
         [ClientRpc]
         private void AnnounceClientRpc(string text, Color color) => OnAnnouncement?.Invoke(text, color);
-
         /// <summary>
         ///  Lo llama la rata (servidor) al morir: si era la del turno, el turno
         ///  pasa; si su equipo se ha quedado sin ratas, queda eliminado y se

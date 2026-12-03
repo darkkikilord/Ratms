@@ -294,6 +294,9 @@ namespace Ratms.UI
             ("¡DERRUMBE!", "CAVE-IN!"),   // 0.51
             ("¡SEPULTADA! Sin aire", "BURIED! No air"),   // 0.51
             ("¡Ahora no puedes usarla!", "You can't use it now!"),   // 0.51
+            ("Cambia cada minuto", "Changes every minute"),   // 0.80
+            ("EL CLIMA CAMBIA\n{0}", "THE WEATHER CHANGES\n{0}"),   // 0.80
+            ("DESPEJADO\nSe acabó el mal tiempo", "CLEAR SKIES\nThe bad weather is over"),   // 0.80
         };
     }
 }

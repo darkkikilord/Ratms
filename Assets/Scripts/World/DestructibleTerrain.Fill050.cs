@@ -49,6 +49,7 @@ namespace Ratms.World
         public void FillFoam(Vector2 center, float worldR)
         {
             if (pixels == null || worldR <= 0f) return;
+            FlushPending();
             Vector3 lc = transform.InverseTransformPoint(center);
             int cx = Mathf.RoundToInt(lc.x * pixelsPerUnit), cy = Mathf.RoundToInt(lc.y * pixelsPerUnit);
             int r = Mathf.Max(1, Mathf.RoundToInt(worldR * pixelsPerUnit));

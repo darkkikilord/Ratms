@@ -258,6 +258,7 @@ namespace Ratms.World
 
         private void LateUpdate()
         {
+            if (pendingAt > 0f && Time.time >= pendingAt) FlushPending();   // 0.80: el escombro llega al suelo
             if (dirty)
             {
                 Rebuild();
@@ -336,6 +337,8 @@ namespace Ratms.World
         /// </summary>
         public void ApplyPixels(Color32[] srcPixels, int srcWidth, int srcHeight)
         {
+            pendingIdx.Clear(); pendingCol.Clear(); pendingAt = -1f;   // 0.80: mapa nuevo, sin escombro pendiente
+            LastRegenTime = Time.time; RegenCount++;
             if (srcPixels == null)
             {
                 Debug.LogWarning("[DestructibleTerrain] ApplyPixels: array null");
@@ -582,7 +585,11 @@ namespace Ratms.World
                     int idx = row + x;
                     if (outside <= 0f)
                     {
-                        if (pixels[idx].a != HardAlpha) pixels[idx] = air;   // 0.50: la roca dura no se rompe
+                        if (pixels[idx].a != HardAlpha)   // 0.50: la roca dura no se rompe
+                        {
+                            if (carveLog != null && IsSolidPixel(pixels[idx])) { carveLog.Add(idx); carveLogCol.Add(pixels[idx]); }   // 0.80: granitos
+                            pixels[idx] = air;
+                        }
                     }
                     else if (scorch > 0 && outside <= scorch && IsSolidPixel(pixels[idx]))
                     {
@@ -700,6 +707,7 @@ namespace Ratms.World
         public void CarveHole(Vector2 worldPos, float worldRadius)
         {
             if (pixels == null) return;
+            FlushPending();   // 0.80: el escombro de antes, primero (igual en todos los PCs)
 
             // World → espacio local del terreno → píxel
             Vector3 local = transform.InverseTransformPoint(worldPos);
@@ -711,7 +719,11 @@ namespace Ratms.World
             // clientes y host dibujen el MISMO cráter con el MISMO ruido).
             int seed = unchecked(cx * 73856093 ^ cy * 19349663);
 
+            carveLog = VoxelEnabled ? carveLogBuf : null;
+            carveLogBuf.Clear(); carveLogCol.Clear();
             PunchIrregularCircleInPixels(new Vector2Int(cx, cy), r, craterIrregularity, seed);
+            carveLog = null;
+            if (VoxelEnabled) AfterCarve(new Vector2Int(cx, cy), r, seed);   // 0.80: granitos, escombro, desmoronar y grietas
             dirty = true;
         }
 
@@ -729,6 +741,7 @@ namespace Ratms.World
             foreach (var t in s_all)
             {
                 if (t == null || t.pixels == null) continue;
+                t.FlushPending();
                 Vector3 a = t.transform.InverseTransformPoint(min), b = t.transform.InverseTransformPoint(max);
                 int x0 = Mathf.Clamp(Mathf.FloorToInt(a.x * t.pixelsPerUnit), 0, t.textureWidth - 1);
                 int x1 = Mathf.Clamp(Mathf.CeilToInt(b.x * t.pixelsPerUnit), 0, t.textureWidth - 1);
@@ -738,6 +751,7 @@ namespace Ratms.World
                     for (int x = x0; x <= x1; x++)
                         t.pixels[y * t.textureWidth + x] = color;
                 if (anchor && color.a > 0) t.AnchorPixelRect(x0, y0, x1, y1);   // 0.50: las plataformas de prueba no se desploman
+                else t.TestUnanchor(x0, y0, x1, y1);   // 0.80: lo no anclado (o vaciado) deja de estarlo
                 t.solidChangedAll = true;
                 t.dirty = true;
             }
@@ -750,6 +764,7 @@ namespace Ratms.World
         public void DigHole(Vector2 worldPos, float worldRadius)
         {
             if (pixels == null) return;
+            FlushPending();
             Vector3 local = transform.InverseTransformPoint(worldPos);
             PunchCircleInPixels(new Vector2Int(Mathf.RoundToInt(local.x * pixelsPerUnit), Mathf.RoundToInt(local.y * pixelsPerUnit)),
                                 Mathf.CeilToInt(worldRadius * pixelsPerUnit));
@@ -770,6 +785,7 @@ namespace Ratms.World
         public void FillSandbags(Vector2 center, float worldW, float worldH)
         {
             if (pixels == null) return;
+            FlushPending();
             Vector3 lc = transform.InverseTransformPoint(center);
             int cx = Mathf.RoundToInt(lc.x * pixelsPerUnit), cy = Mathf.RoundToInt(lc.y * pixelsPerUnit);
             int hw = Mathf.RoundToInt(worldW * pixelsPerUnit * 0.5f), hh = Mathf.RoundToInt(worldH * pixelsPerUnit * 0.5f);

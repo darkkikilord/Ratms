@@ -126,6 +126,7 @@ namespace Ratms.Networking
             TeamNames = new NetworkList<FixedString32Bytes>();
             ItemsAwake();
             ModesAwake();
+            FunAwake();   // 0.50
         }
 
         // Ganchos para la parte de munición, cajas y barriles (NetworkTurnManager.Items.cs).
@@ -145,6 +146,11 @@ namespace Ratms.Networking
         partial void ModesOnTurnBegin();
         partial void SpectacleOnSpawn();
         partial void SpectacleOnTurnBegin();
+        // 0.50: macro actualización (NetworkTurnManager.Fun.cs)
+        partial void FunOnTurnEnd(ulong ratId);
+        partial void FunOnTurnBegin();
+        partial void FunUpdate();
+        partial void FunAwake();
 
         // =========================================================
         // CICLO DE VIDA
@@ -290,6 +296,7 @@ namespace Ratms.Networking
         {
             ItemsUpdate();
             DeathBlastUpdate();   // 0.41: ratas muertas que revientan con TNT
+            FunUpdate();          // 0.50
             if (!IsServer || !gameStarted || GameEnded.Value) return;
             AwayUpdateServer();
             if (GameEnded.Value) return;
@@ -332,6 +339,7 @@ namespace Ratms.Networking
             bool wasRealTurn = CurrentRatId.Value != ulong.MaxValue;
             if (wasRealTurn && ModesOnTurnEnd(CurrentTeam.Value)) return;   // 0.25: la Colina puede acabar la partida
             if (wasRealTurn) SpectacleOnTurnEnd();   // 0.27: rayos de la tormenta
+            if (wasRealTurn) FunOnTurnEnd(CurrentRatId.Value);   // 0.50: pegamento, lapa, climas...
             if (SuddenDeath.Value && wasRealTurn)
                 WaterRise.Value += MatchRules.SuddenDeathRisePerTurn;
 
@@ -390,6 +398,7 @@ namespace Ratms.Networking
                     PoisonOnTurnBegin();
                     ModesOnTurnBegin();
                     SpectacleOnTurnBegin();
+                    FunOnTurnBegin();
                     return;
                 }
             }

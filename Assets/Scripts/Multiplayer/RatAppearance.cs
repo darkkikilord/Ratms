@@ -429,7 +429,8 @@ namespace Ratms.Networking
             Vector3 ls = transform.lossyScale;
             float squash = flash * flash;
             // 0.30: la gigante se dibuja más grande y la enana más pequeña (desde los pies).
-            float vis = Look.Stats.visual > 0f ? Look.Stats.visual : 1f;
+            float vis = movement != null ? movement.Body.visual : Look.Stats.visual;   // 0.50: con el rayo encogedor/agrandador
+            if (vis <= 0f) vis = 1f;
             sr.transform.localScale = new Vector3((1f + 0.22f * squash) * sx * vis / Mathf.Max(0.0001f, Mathf.Abs(ls.x)),
                                                   (1f - 0.18f * squash) * sy * vis / Mathf.Max(0.0001f, Mathf.Abs(ls.y)), 1f);
             ApplyEmote();   // 0.37

@@ -29,8 +29,13 @@ namespace Ratms.World
     ///      asignas, generamos uno blanco programáticamente.
     /// </summary>
     [DisallowMultipleComponent]
-    public class WaterDeathZone : MonoBehaviour
+    public partial class WaterDeathZone : MonoBehaviour
     {
+        /// <summary>0.50: el mar de la partida (el último que se activó).</summary>
+        public static WaterDeathZone Current { get; private set; }
+        private void OnEnable() => Current = this;
+        private void OnDisable() { if (Current == this) Current = null; }
+
         [Header("Auto-posicionado desde el terreno")]
         [Tooltip("Si ON, el agua se coloca AUTOMÁTICAMENTE debajo del DestructibleTerrain " +
                  "de la escena. Ignora waterY/waterWidth y usa el tamaño real del mapa " +

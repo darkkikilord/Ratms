@@ -18,6 +18,8 @@ namespace Ratms.Networking
         Melee     = 5,  // cuerpo a cuerpo (bate, bayoneta)
         Poison    = 6,  // veneno (flechas, gas): cada turno
         Bullet    = 7,  // francotirador, flechas
-        Drown     = 8   // 0.41: pistola y globos de agua (ahoga sin matar de golpe)
+        Drown     = 8,  // 0.41: pistola y globos de agua (ahoga sin matar de golpe)
+        Acid      = 9,  // 0.50: lluvia ácida
+        Electric  = 10  // 0.50: rayos (la tormenta) — la rata frita sale en rayos X
     }
 }

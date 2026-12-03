@@ -43,10 +43,27 @@ namespace Ratms.Networking
         {
             public Vector2 pos, vel;
             public float life, age;
+            public bool dirty;   // 0.50: agua de cloaca (géiser), marrón
         }
 
         private static WaterSystem instance;
         private readonly List<Drop> drops = new();
+
+        /// <summary>0.50 (local) El VENTILADOR sopla: lo que está en el cono se aleja.</summary>
+        public static void Blow(Vector2 origin, Vector2 dir, float range, float strength)
+        {
+            if (instance == null) return;
+            var l = instance.drops;
+            for (int i = 0; i < l.Count; i++)
+            {
+                var p = l[i];
+                Vector2 d = p.pos - origin;
+                float dist = d.magnitude;
+                if (dist > range || dist < 0.01f || Vector2.Dot(d / dist, dir) < 0.75f) continue;
+                p.vel += dir * strength * (1f - dist / range);
+                l[i] = p;
+            }
+        }
         private readonly List<SpriteRenderer> pool = new();
         private readonly List<NetworkHealth> rats = new();
         private float ratsRefreshAt, nextTick, nextSplashSound;
@@ -78,7 +95,7 @@ namespace Ratms.Networking
         ///  <paramref name="at"/> con velocidad <paramref name="baseVel"/> ±
         ///  <paramref name="spread"/>. Las ven y simulan todos los PCs.
         /// </summary>
-        public static void ServerSpray(Vector2 at, Vector2 baseVel, float spread, int count, float life = 2.5f)
+        public static void ServerSpray(Vector2 at, Vector2 baseVel, float spread, int count, float life = 2.5f, bool dirty = false)
         {
             if (count <= 0) return;
             var pos = new Vector2[count];
@@ -89,16 +106,16 @@ namespace Ratms.Networking
                 vel[i] = baseVel + Random.insideUnitCircle * spread;
             }
             var tm = NetworkTurnManager.Instance;
-            if (tm != null && tm.IsSpawned) tm.WaterClientRpc(pos, vel, life);
-            else for (int i = 0; i < count; i++) Spawn(pos[i], vel[i], life);   // sin red (pruebas)
+            if (tm != null && tm.IsSpawned) tm.WaterClientRpc(pos, vel, life, dirty);
+            else for (int i = 0; i < count; i++) Spawn(pos[i], vel[i], life, dirty);   // sin red (pruebas)
         }
 
         /// <summary>(Local) Crea una gota. Lo llama el ClientRpc en cada PC.</summary>
-        public static void Spawn(Vector2 pos, Vector2 vel, float life)
+        public static void Spawn(Vector2 pos, Vector2 vel, float life, bool dirty = false)
         {
             var w = I;
             if (w.drops.Count >= MaxDrops) w.drops.RemoveAt(0);
-            w.drops.Add(new Drop { pos = pos, vel = vel, life = life * Random.Range(0.85f, 1.15f) });
+            w.drops.Add(new Drop { pos = pos, vel = vel, life = life * Random.Range(0.85f, 1.15f) * WeatherRules.WaterLife, dirty = dirty });   // 0.50: con calor se evapora
         }
 
         /// <summary>SOLO PRUEBAS: borra todas las gotas.</summary>
@@ -222,6 +239,9 @@ namespace Ratms.Networking
                 // en vez de clavarla contra él.
                 if (Mathf.Abs(f.x) > 0.3f) f.y = Mathf.Max(f.y, Mathf.Abs(f.x) * 0.25f);
                 h.PushClientRpc(f, 0.3f);
+                // 0.50: mojada → se despega del pegamento y las avispas la dejan en paz
+                var mv = h.GetComponent<NetworkPlayerMovement>();
+                if (mv != null) mv.MarkWetServer(3f);
             }
             foreach (var kv in drownAcc)
             {
@@ -269,7 +289,7 @@ namespace Ratms.Networking
                 sr.transform.position = new Vector3(d.pos.x, d.pos.y, 0f);
                 sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.vel.y, d.vel.x) * Mathf.Rad2Deg - 90f);
                 sr.transform.localScale = new Vector3(1.4f, 1.4f * stretch, 1f);
-                sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(d.life * 3f));
+                sr.color = d.dirty ? new Color(0.78f, 0.62f, 0.38f, Mathf.Clamp01(d.life * 3f)) : new Color(1f, 1f, 1f, Mathf.Clamp01(d.life * 3f));
             }
         }
     }

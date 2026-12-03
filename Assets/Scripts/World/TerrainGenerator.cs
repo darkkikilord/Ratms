@@ -662,6 +662,9 @@ namespace Ratms.World
                 });
             }
 
+            // --- 3.6) 0.50: hielo de la helada, materiales especiales... (igual en todos los PCs)
+            TerrainFeatures050.Apply(pixels, width, height, seed, terrain);
+
             // --- 4) Volcar al terreno ---
             terrain.ApplyPixels(pixels, width, height);
 

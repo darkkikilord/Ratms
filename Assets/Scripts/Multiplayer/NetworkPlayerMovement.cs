@@ -16,7 +16,7 @@ namespace Ratms.Networking
     ///   • Tras disparar, pide al NetworkTurnManager que acabe el turno.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
-    public class NetworkPlayerMovement : NetworkBehaviour
+    public partial class NetworkPlayerMovement : NetworkBehaviour
     {
         [Header("Movimiento")]
         [Tooltip("Velocidad tope al andar (unidades/s).")]
@@ -450,17 +450,20 @@ namespace Ratms.Networking
         {
             get
             {
-                if (bodyCode != LookCode.Value || !bodyKnown)
+                if (bodyCode != LookCode.Value || !bodyKnown || bodySize != SizeMul.Value)
                 {
                     bodyCode = LookCode.Value;
                     bodyKnown = true;
+                    bodySize = SizeMul.Value;
                     // Las dianas de las pruebas, siempre de tamaño y fuerza normales (resultados comparables)
                     bodyStats = bodyCode != 0 && !IsTestDummy ? RatLook.Unpack(bodyCode).Stats : RatLook.StatsOf((RatLook.BodyType)255);
+                    bodyStats = ScaleBody(bodyStats, bodySize);   // 0.50: rayo encogedor / agrandador
                 }
                 return bodyStats;
             }
         }
         private RatLook.BodyStats bodyStats;
+        private float bodySize = 1f;
         private ulong bodyCode;
         private bool bodyKnown;
 
@@ -598,6 +601,7 @@ namespace Ratms.Networking
             AlignColliderWithFeet();
             ApplyBodyHitbox();   // 0.30: la gigante es más grande de verdad (y la enana, más pequeña)
             LookCode.OnValueChanged += (_, _) => ApplyBodyHitbox();
+            SizeMul.OnValueChanged += (_, _) => ApplyBodyHitbox();   // 0.50: rayos de tamaño
 
             // SUAVIDAD: el dueño es quien simula la física de su rata.
             //  · Interpolate → Unity dibuja la rata entre dos pasos de física,
@@ -652,6 +656,7 @@ namespace Ratms.Networking
 
         public override void OnNetworkDespawn()
         {
+            DestroyStatusVisuals();   // 0.50
             Ratms.World.DestructibleTerrain.ShapeChanged -= OnTerrainShapeChanged;
             facingRight.OnValueChanged -= OnFacingChanged;
             syncedSpeed.OnValueChanged -= OnSpeedChanged;
@@ -721,6 +726,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            if (IsServer) StatusServerUpdate();   // 0.50
             // El timer de "fin de turno tras disparar" corre aunque ya no podamos controlar,
             // para que el servidor efectivamente avance el turno.
             TickEndTurnTimer();
@@ -756,6 +762,7 @@ namespace Ratms.Networking
 
             inputX = TestInputX ?? Ratms.UI.Controls.Horizontal;   // 0.30: teclas reasignables
             if (Lured) inputX = LureInput();   // ¡huele a queso! no hay quien la pare
+            if (Glued.Value) inputX = 0f;      // 0.50: pegada al suelo (lanzapegamento)
 
             // Salto — acepta W o la flecha arriba (lo que cada quien prefiera).
             // ESPACIO se queda reservado para disparar.
@@ -788,6 +795,7 @@ namespace Ratms.Networking
 
             // Salto: SOLO Flecha Arriba. W queda libre para apuntar arriba.
             bool jumpKeyDown = Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.Jump) || ConsumeTestJump();
+            if (jumpKeyDown && GluedBlocksJump()) jumpKeyDown = false;   // 0.50
 
             // Colgando de la cuerda: la flecha arriba la SUELTA (no salta).
             if (rope != null && rope.IsAttached)
@@ -1289,6 +1297,8 @@ namespace Ratms.Networking
             // tienen "dentro". Si por lo que sea el cuerpo acaba DENTRO de la
             // tierra, nada lo empujaría fuera y caería a través del mapa.
             if (IsOwner) UnstuckFromTerrain();
+            // 0.50: estados raros (globo atado, pegada, carrito, cañón...) — NetworkPlayerMovement.Status.cs
+            if (IsOwner && StatusFixedTick()) return;
 
             // APARCADO en cuestas (solo el dueño simula su física).
             if (IsOwner)
@@ -1364,7 +1374,7 @@ namespace Ratms.Networking
             float targetVx = inputX * maxSpeed * Body.speed * (health != null ? health.SpeedFactor : 1f);
             float accel = Mathf.Abs(targetVx) > 0.01f ? moveAcceleration : moveDeceleration;
             // 0.30 NIEVE: cuesta arrancar y, sobre todo, frenar (la rata patina un poco).
-            if (WeatherRules.Slippery && HasFootContact()) accel *= Mathf.Abs(targetVx) > 0.01f ? 0.45f : 0.16f;
+            if ((WeatherRules.Slippery || OnIce()) && HasFootContact()) accel *= Mathf.Abs(targetVx) > 0.01f ? 0.45f : 0.16f;   // 0.50: el hielo de la helada también
             float newVx = Mathf.MoveTowards(rb.linearVelocity.x, targetVx, accel * Time.fixedDeltaTime);
             Vector2 walkVel = new Vector2(newVx, rb.linearVelocity.y);
 
@@ -1459,6 +1469,7 @@ namespace Ratms.Networking
 
             bool shouldPark = holdOnSlopes
                               && !hasMoveInput
+                              && !WindBlown   // 0.50: diminuta, el viento se la lleva
                               && !InKnockbackFlight
                               && rb.linearVelocity.sqrMagnitude < parkMaxSpeed * parkMaxSpeed
                               && HasFootContact();
@@ -1662,6 +1673,7 @@ namespace Ratms.Networking
             shownAim = IsOwner ? aimAngle.Value
                                : Mathf.LerpAngle(shownAim, aimAngle.Value, 1f - Mathf.Exp(-18f * Time.deltaTime));
             ApplyAimRotation(shownAim + AimWobble(), facingRight.Value);
+            StatusLateUpdate();   // 0.50: globo, pegamento, carrito... (lo ven todos)
         }
 
         /// <summary>

@@ -1,0 +1,83 @@
+using UnityEngine;
+
+namespace Ratms.World
+{
+    /// <summary>
+    ///  0.50 — Tierra NUEVA con forma redonda: la espuma expansiva. Igual que
+    ///  los sacos terreros (<see cref="FillSandbags"/>): solo rellena píxeles
+    ///  vacíos (no pisa la tierra que ya hay) y lo hace cada PC a la vez por un
+    ///  ClientRpc, así el mapa sigue siendo idéntico en todos.
+    /// </summary>
+    public partial class DestructibleTerrain
+    {
+        // ------------------------------------------------------------
+        //  0.50 — MATERIALES ESPECIALES (marcados con el ALFA del píxel,
+        //  como la decoración usa 254): son tierra sólida a todos los
+        //  efectos, pero el juego sabe qué son.
+        // ------------------------------------------------------------
+        /// <summary>Hielo (el mar congelado de la helada): resbala.</summary>
+        public const byte IceAlpha = 251;
+        /// <summary>Barro: se anda despacio y se salta poco.</summary>
+        public const byte MudAlpha = 252;
+        /// <summary>Roca dura / metal: las explosiones no la rompen.</summary>
+        public const byte HardAlpha = 253;
+
+        /// <summary>Alfa del píxel en ese punto (0 = aire). Sirve para saber el material.</summary>
+        public static byte AlphaAtWorld(Vector2 worldPos)
+        {
+            for (int i = 0; i < s_all.Count; i++)
+            {
+                var t = s_all[i];
+                if (t == null || t.pixels == null) continue;
+                Vector3 local = t.transform.InverseTransformPoint(worldPos);
+                int x = Mathf.FloorToInt(local.x * t.pixelsPerUnit);
+                int y = Mathf.FloorToInt(local.y * t.pixelsPerUnit);
+                if (x < 0 || y < 0 || x >= t.textureWidth || y >= t.textureHeight) continue;
+                return t.pixels[y * t.textureWidth + x].a;
+            }
+            return 0;
+        }
+
+        /// <summary>¿Pisa hielo? (mira un poco por debajo de los pies)</summary>
+        public static bool IsIceAtWorld(Vector2 feet) => AlphaAtWorld(feet + Vector2.down * 0.06f) == IceAlpha;
+
+        /// <summary>Bola de espuma de poliuretano (crema con burbujas) de radio <paramref name="worldR"/>.</summary>
+        public void FillFoam(Vector2 center, float worldR)
+        {
+            if (pixels == null || worldR <= 0f) return;
+            Vector3 lc = transform.InverseTransformPoint(center);
+            int cx = Mathf.RoundToInt(lc.x * pixelsPerUnit), cy = Mathf.RoundToInt(lc.y * pixelsPerUnit);
+            int r = Mathf.Max(1, Mathf.RoundToInt(worldR * pixelsPerUnit));
+            int x0 = Mathf.Max(0, cx - r), x1 = Mathf.Min(textureWidth - 1, cx + r);
+            int y0 = Mathf.Max(0, cy - r), y1 = Mathf.Min(textureHeight - 1, cy + r);
+            var light = new Color32(244, 232, 178, 255);
+            var mid = new Color32(228, 210, 146, 255);
+            var dark = new Color32(190, 168, 108, 255);
+            var hole = new Color32(170, 146, 90, 255);
+            int r2 = r * r;
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    int dx = x - cx, dy = y - cy;
+                    int d2 = dx * dx + dy * dy;
+                    // borde irregular (grumos de espuma)
+                    int wob = ((x * 73856093) ^ (y * 19349663)) & 7;
+                    if (d2 > r2 + wob * r) continue;
+                    int idx = y * textureWidth + x;
+                    if (IsSolidPixel(pixels[idx])) continue;
+                    float k = Mathf.Sqrt(d2) / r;
+                    Color32 c = dy > r * 0.35f && dx < 0 ? light : k > 0.86f ? dark : mid;
+                    if (((x * 13 + y * 29) % 23) == 0 || ((x * 7 + y * 5) % 31) == 0) c = hole;   // burbujitas
+                    pixels[idx] = c;
+                }
+            MarkSolidChanged(x0, y0, x1, y1);
+            dirty = true;
+        }
+
+        public static void FillFoamAll(Vector2 center, float worldR)
+        {
+            for (int i = s_all.Count - 1; i >= 0; i--)
+                if (s_all[i] != null) s_all[i].FillFoam(center, worldR);
+        }
+    }
+}

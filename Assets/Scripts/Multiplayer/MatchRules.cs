@@ -67,19 +67,30 @@ namespace Ratms.Networking
             set => game = value;
         }
         // ------------------------------------------------------------
-        //  CLIMA (0.27): 0-4 = Weather, 5 = al azar
+        //  CLIMA (0.27): 0-10 = Weather, 11 = al azar (0.50: 6 climas nuevos)
         // ------------------------------------------------------------
-        public const int WeatherChoices = 6;
+        public const int WeatherChoices = 12;
+        public const int WeatherRandom = WeatherChoices - 1;
         /// <summary>(Pruebas) clima fijo sin tocar las preferencias guardadas.</summary>
         public static Weather? OverrideWeather;
         public static int WeatherSetting
         {
-            get => Mathf.Clamp(PlayerPrefs.GetInt("rule_weather", 5), 0, WeatherChoices - 1);
-            set => PlayerPrefs.SetInt("rule_weather", Mathf.Clamp(value, 0, WeatherChoices - 1));
+            get
+            {
+                // 0.50: antes "al azar" era el 5 (rule_weather); ahora es el 11 (rule_weather2).
+                if (!PlayerPrefs.HasKey("rule_weather2"))
+                {
+                    int old = PlayerPrefs.GetInt("rule_weather", 5);
+                    return old >= 5 ? WeatherRandom : old;
+                }
+                return Mathf.Clamp(PlayerPrefs.GetInt("rule_weather2", WeatherRandom), 0, WeatherChoices - 1);
+            }
+            set => PlayerPrefs.SetInt("rule_weather2", Mathf.Clamp(value, 0, WeatherChoices - 1));
         }
         public static string WeatherName(int setting) => setting switch
         {
-            0 => "Despejado", 1 => "Lluvia", 2 => "Niebla", 3 => "Tormenta", 4 => "Nieve", _ => "Al azar",
+            0 => "Despejado", 1 => "Lluvia", 2 => "Niebla", 3 => "Tormenta", 4 => "Nieve",
+            5 => "Lluvia ácida", 6 => "Ola de calor", 7 => "Helada", 8 => "Granizo", 9 => "Tornado", 10 => "Noche cerrada", _ => "Al azar",
         };
         /// <summary>
         ///  0.30.2: la NIEBLA está apagada por defecto (no sale ni al azar ni se
@@ -108,12 +119,16 @@ namespace Ratms.Networking
         {
             if (OverrideWeather.HasValue) return OverrideWeather.Value;
             int s = EffectiveWeatherSetting;
-            if (s < 5) return (Weather)s;
+            if (s < WeatherRandom) return (Weather)s;
             float r = Random.value;
             bool fog = FogAllowed;
-            return r < 0.4f ? Weather.Despejado : r < 0.58f ? Weather.Lluvia
-                 : r < 0.72f ? (fog ? Weather.Niebla : Weather.Despejado)
-                 : r < 0.86f ? Weather.Tormenta : Weather.Nieve;
+            // 0.50: despejado sigue saliendo más que ninguno; los nuevos, de vez en cuando.
+            return r < 0.30f ? Weather.Despejado : r < 0.40f ? Weather.Lluvia
+                 : r < 0.46f ? (fog ? Weather.Niebla : Weather.Despejado)
+                 : r < 0.54f ? Weather.Tormenta : r < 0.61f ? Weather.Nieve
+                 : r < 0.69f ? Weather.Acido : r < 0.76f ? Weather.Calor
+                 : r < 0.83f ? Weather.Helada : r < 0.90f ? Weather.Granizo
+                 : r < 0.95f ? Weather.Tornado : Weather.Noche;
         }
 
         // ------------------------------------------------------------
@@ -314,7 +329,7 @@ namespace Ratms.Networking
                 // 0.41 — agua
                 WeaponsMenuUI.WeaponId.WaterGun => 2,
                 WeaponsMenuUI.WeaponId.WaterBalloon => 2,
-                _ => -1,   // bayoneta infinita, como el bate   // bazuca, escopeta, bate, cuerda y metralleta: infinitas
+                _ => Arsenal050.DefaultAmmo(w) ?? -1,   // 0.50: las nuevas · bayoneta infinita, como el bate   // bazuca, escopeta, bate, cuerda y metralleta: infinitas
             };
         }
 

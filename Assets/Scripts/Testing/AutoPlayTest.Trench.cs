@@ -52,6 +52,7 @@ namespace Ratms.Testing
             // Munición de sobra para todo (la bomba bíblica empieza a 0)
             for (int w = (int)WeaponsMenuUI.WeaponId.RatBomb; w <= (int)WeaponsMenuUI.WeaponId.Girder; w++)
                 tm.TestGiveAmmo(team, (WeaponsMenuUI.WeaponId)w, 5);
+            for (int w = 51; w < WeaponsMenuUI.Count; w++) tm.TestGiveAmmo(team, (WeaponsMenuUI.WeaponId)w, 9);   // 0.50
 
             NetworkHealth dh = null;
             IEnumerator Prepare(string label, float dist, float dy = 0.6f)
@@ -85,6 +86,15 @@ namespace Ratms.Testing
             {
                 yield return RunWater(rat, tm, weapons, (l, d) => Prepare(l, d), () => dh, Select);
                 Log("Agua y TNT (0.41): fin ✓");
+                Finish(null);
+                yield break;
+            }
+
+            // 0.50: "-Role fun" prueba las armas de la macro actualización
+            if (GetArg("-autoTestRole") == "fun")
+            {
+                yield return RunFun050(rat, tm, weapons, trench, (l, d) => Prepare(l, d), () => dh, Select);
+                Log("Armas 0.50: fin ✓");
                 Finish(null);
                 yield break;
             }

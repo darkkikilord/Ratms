@@ -82,3 +82,12 @@ Marca `[x]` lo terminado y apunta notas para seguir si se corta la sesión.
 - [ ] Revisar objetos que se ven mal o no se entienden (cajas, barriles, proyectiles, iconos del TAB...) y rehacerlos
 
 ## Notas para retomar
+
+## B11 — Menú principal (pedido a mitad de noche)
+- [ ] Rehacer el fondo/menú del inicio donde sale RATMS: que convenza
+
+## B12 — Ayudas para novatos
+- [ ] Ayudas claras de cómo apuntar y disparar cada tipo de arma (los amigos de Lucy no lo entienden)
+
+## B13 — Frases y voces nuevas
+- [ ] Memes actuales (67, Meimei el gatito leopardo, "anotopat"…) y sátira política de actualidad (elecciones: PSOE, Vox, PP…). Sátira para todos, sin afirmar como hechos cosas que no se puedan comprobar.

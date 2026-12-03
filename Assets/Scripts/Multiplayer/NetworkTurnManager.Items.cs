@@ -254,6 +254,22 @@ namespace Ratms.Networking
             WeaponsMenuUI.WeaponId.HolyCheese, WeaponsMenuUI.WeaponId.Meteors, WeaponsMenuUI.WeaponId.Stampede, WeaponsMenuUI.WeaponId.Scales,
         };
 
+        /// <summary>0.50: arma al azar para una caja de Escasez (las de siempre y las nuevas ya hechas).</summary>
+        private static WeaponsMenuUI.WeaponId PickScarce()
+        {
+            var all = new List<WeaponsMenuUI.WeaponId>(ScarceLoot);
+            foreach (var w in Arsenal050.ReadyIds()) { all.Add(w); if (w != WeaponsMenuUI.WeaponId.MysteryBox) all.Add(w); }
+            return all[Random.Range(0, all.Count)];
+        }
+
+        /// <summary>0.50: un arma nueva al azar (la caja misteriosa sale la mitad de veces que las demás).</summary>
+        private static WeaponsMenuUI.WeaponId? PickNew050()
+        {
+            var all = new List<WeaponsMenuUI.WeaponId>();
+            foreach (var w in Arsenal050.ReadyIds()) { all.Add(w); if (w != WeaponsMenuUI.WeaponId.MysteryBox) all.Add(w); }
+            return all.Count > 0 ? all[Random.Range(0, all.Count)] : (WeaponsMenuUI.WeaponId?)null;
+        }
+
         /// <summary>Cuántas trae una caja de Escasez: de las de tirar muchas, dos.</summary>
         private static int ScarceAmount(WeaponsMenuUI.WeaponId w) =>
             w == WeaponsMenuUI.WeaponId.Grenade || w == WeaponsMenuUI.WeaponId.Shotgun || w == WeaponsMenuUI.WeaponId.Bazooka
@@ -272,7 +288,10 @@ namespace Ratms.Networking
             bool health = Random.value < 0.3f;
             byte content = health ? (byte)0 : Random.value < 0.12f ? TrapContent : (byte)Random.Range(0, CrateLoot.Length);
             if (!health && content != TrapContent && CurrentGame == GameMode.Escasez)
-                content = (byte)(ScarceContentBase + (int)ScarceLoot[Random.Range(0, ScarceLoot.Length)]);
+                content = (byte)(ScarceContentBase + (int)PickScarce());
+            // 0.50: a veces la caja trae una de las armas nuevas (la caja misteriosa, rara)
+            else if (!health && content != TrapContent && Random.value < 0.35f && PickNew050() is WeaponsMenuUI.WeaponId nw)
+                content = (byte)(ScarceContentBase + (int)nw);
             SpawnItemServer(health ? ItemKind.HealthCrate : ItemKind.WeaponCrate, content, new Vector2(p.Value.x, top));
             AnnounceClientRpc(health ? "¡Botiquín en camino!" : "¡Caja de suministros!", new Color(0.95f, 0.85f, 0.5f));
         }
@@ -426,8 +445,9 @@ namespace Ratms.Networking
             if (it.content >= ScarceContentBase && it.content < TrapContent)
             {
                 var w = (WeaponsMenuUI.WeaponId)(it.content - ScarceContentBase);
-                int n = ScarceAmount(w);
+                int n = Arsenal050.IsNew(w) ? Arsenal050.Crate(w).n : ScarceAmount(w);
                 AddAmmoServer(team.index, w, n);
+                if (w == WeaponsMenuUI.WeaponId.MysteryBox) return (it.id, "¡CAJA MISTERIOSA!", new Color(1f, 0.75f, 1f));
                 return (it.id, Ratms.UI.Loc.Pack("+{0} {1}", n, WeaponsMenuUI.ShortNameEs(w)), new Color(1f, 0.9f, 0.4f));
             }
             var loot = CrateLoot[it.content % CrateLoot.Length];

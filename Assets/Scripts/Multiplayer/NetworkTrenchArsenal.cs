@@ -22,7 +22,7 @@ namespace Ratms.Networking
     ///  sea tu turno (<c>tm.CanAct</c>).
     /// </summary>
     [DefaultExecutionOrder(110)]
-    public class NetworkTrenchArsenal : NetworkBehaviour
+    public partial class NetworkTrenchArsenal : NetworkBehaviour
     {
         [Header("Carga (mantener ESPACIO)")]
         [SerializeField] private float chargeRate = 12f;
@@ -59,17 +59,19 @@ namespace Ratms.Networking
         }
 
         public static bool Handles(WeaponsMenuUI.WeaponId id) => (id >= WeaponsMenuUI.WeaponId.RatBomb && id <= WeaponsMenuUI.WeaponId.Girder)
-                                                                  || id == WeaponsMenuUI.WeaponId.WaterBalloon;   // 0.41
+                                                                  || id == WeaponsMenuUI.WeaponId.WaterBalloon   // 0.41
+                                                                  || (Arsenal050.IsNew(id) && Arsenal050.Ready(id) && HandlesNew(id));   // 0.50
 
         /// <summary>¿Esta arma usa la parábola de puntos al apuntar?</summary>
         public static bool UsesTrajectory(WeaponsMenuUI.WeaponId id) =>
             id == WeaponsMenuUI.WeaponId.Mortar || id == WeaponsMenuUI.WeaponId.GasCan || id == WeaponsMenuUI.WeaponId.Cheese ||
             id == WeaponsMenuUI.WeaponId.HolyCheese || id == WeaponsMenuUI.WeaponId.Bow ||
             id == WeaponsMenuUI.WeaponId.Banana || id == WeaponsMenuUI.WeaponId.Molotov ||
-            id == WeaponsMenuUI.WeaponId.WaterBalloon;
+            id == WeaponsMenuUI.WeaponId.WaterBalloon || NewUsesTrajectory(id);
 
         private float MaxForce(WeaponsMenuUI.WeaponId id) =>
-            id == WeaponsMenuUI.WeaponId.Bow ? maxBow : id == WeaponsMenuUI.WeaponId.Mortar ? maxMortar : maxThrow;
+            id == WeaponsMenuUI.WeaponId.Bow ? maxBow : id == WeaponsMenuUI.WeaponId.Mortar ? maxMortar
+            : id == WeaponsMenuUI.WeaponId.RatCannon ? 19f : maxThrow;
 
         private WeaponsMenuUI.WeaponId Equipped => menu != null ? menu.SelectedWeapon : WeaponsMenuUI.WeaponId.None;
 
@@ -105,14 +107,21 @@ namespace Ratms.Networking
                     if (fireUp)
                     {
                         charging = false;
+                        if (id == WeaponsMenuUI.WeaponId.RatCannon)   // 0.50: el proyectil eres TÚ
+                        {
+                            FireCannonSelf(dir, Mathf.Max(3f, force));
+                            endTurnIn = 6f;
+                            return true;
+                        }
                         LaunchServerRpc((byte)id, dir, Mathf.Max(1.5f, force));
                         endTurnIn = id == WeaponsMenuUI.WeaponId.HolyCheese || id == WeaponsMenuUI.WeaponId.Banana ? 7f : id == WeaponsMenuUI.WeaponId.Cheese ? 9f
-                                  : id == WeaponsMenuUI.WeaponId.GasCan ? 6f : id == WeaponsMenuUI.WeaponId.Mortar ? 7f : 5f;
+                                  : id == WeaponsMenuUI.WeaponId.GasCan ? 6f : id == WeaponsMenuUI.WeaponId.Mortar ? 7f : NewLaunchEndTurn(id);
                         return true;
                     }
                 }
                 return false;
             }
+            if (Arsenal050.IsNew(id)) return HandleNewInput(id, fireDown, fireUp, dir, out endTurnIn);   // 0.50
 
             switch (id)
             {
@@ -261,7 +270,7 @@ namespace Ratms.Networking
             WeaponsMenuUI.WeaponId.Drill => WeaponArt.Drill(),
             WeaponsMenuUI.WeaponId.Girder => WeaponArt.Sandbags(),
             WeaponsMenuUI.WeaponId.Stampede => WeaponArt.Dynamite(),
-            _ => null,
+            _ => NewHeldSprite(id),   // 0.50
         };
 
         private void UpdateHeld(WeaponsMenuUI.WeaponId id)
@@ -282,7 +291,8 @@ namespace Ratms.Networking
             // Lo que se lanza o se deja en el suelo va derecho; lo que se empuña, apunta.
             bool aims = id == WeaponsMenuUI.WeaponId.Sniper || id == WeaponsMenuUI.WeaponId.Bow || id == WeaponsMenuUI.WeaponId.Bayonet
                         || id == WeaponsMenuUI.WeaponId.Mortar || id == WeaponsMenuUI.WeaponId.Shovel
-                        || id == WeaponsMenuUI.WeaponId.Pistol || id == WeaponsMenuUI.WeaponId.Blowtorch || id == WeaponsMenuUI.WeaponId.Prod;
+                        || id == WeaponsMenuUI.WeaponId.Pistol || id == WeaponsMenuUI.WeaponId.Blowtorch || id == WeaponsMenuUI.WeaponId.Prod
+                        || NewHeldAims(id);   // 0.50
             Vector2 fwd = movement.WeaponForward;
             Vector3 hand = movement.HandPosition;
             held.position = new Vector3(hand.x, hand.y, 0f);
@@ -336,8 +346,9 @@ namespace Ratms.Networking
             var id = Equipped;
             UpdateHeld(id);
             UpdateReticle(mine && (id == WeaponsMenuUI.WeaponId.Pigeon || id == WeaponsMenuUI.WeaponId.Homing || id == WeaponsMenuUI.WeaponId.Anvil
-                                   || id == WeaponsMenuUI.WeaponId.MineStrike) && Camera.main != null);
+                                   || id == WeaponsMenuUI.WeaponId.MineStrike || Arsenal050.ClickTargeted(id)) && Camera.main != null);
             UpdateParachute();
+            NewLateUpdate(mine, id);   // 0.50
 
             // Parábola (comparte los puntos del bazuca)
             if (dots == null)
@@ -494,6 +505,7 @@ namespace Ratms.Networking
                 WeaponsMenuUI.WeaponId.GasCan => NetworkGadget.Kind.GasCan,
                 WeaponsMenuUI.WeaponId.Cheese => NetworkGadget.Kind.Cheese,
                 WeaponsMenuUI.WeaponId.HolyCheese => NetworkGadget.Kind.HolyCheese,
+                var w when Arsenal050.IsNew(w) => NewLaunchKind(w),   // 0.50
                 _ => NetworkGadget.Kind.Arrow,
             };
             var g = SpawnGadget(kind, Hand(dir));

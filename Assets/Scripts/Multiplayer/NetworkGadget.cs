@@ -27,7 +27,7 @@ namespace Ratms.Networking
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     [RequireComponent(typeof(Rigidbody2D))]
-    public class NetworkGadget : NetworkBehaviour
+    public partial class NetworkGadget : NetworkBehaviour
     {
         public enum Kind : byte
         {
@@ -37,6 +37,8 @@ namespace Ratms.Networking
             RabidRat = 17, GrannyRat = 18, StinkRat = 19, Mole = 20,
             // 0.41
             WaterBalloon = 21,
+            // 0.50 (NetworkGadget.Fun.cs)
+            Firework = 22, FireworkStar = 23, Boomerang = 24, Magnet = 25, Foam = 26, Glue = 27, HornetNest = 28, Swarm = 29, Limpet = 30,
         }
 
         /// <summary>¿Es una rata que anda sola?</summary>
@@ -167,7 +169,7 @@ namespace Ratms.Networking
             Kind.GrannyRat => 7f,
             Kind.StinkRat => 6f,
             Kind.Mole => 3.2f,
-            _ => 0f,   // mina: sin mecha
+            _ => FunFuse(k),   // 0.50 · mina: sin mecha
         };
 
         private void SetupPhysics(Kind k)
@@ -230,6 +232,7 @@ namespace Ratms.Networking
                     mat = new PhysicsMaterial2D("Seco") { friction = 0.8f, bounciness = 0f };
                     break;
             }
+            mat = FunPhysics(k) ?? mat;   // 0.50
             rb.sharedMaterial = mat;
             if (myCols != null) foreach (var c in myCols) c.sharedMaterial = mat;
         }
@@ -289,6 +292,7 @@ namespace Ratms.Networking
                 case Kind.Arrow:
                     rb.AddForce(new Vector2(NetworkTurnManager.WindAcceleration * 0.5f, 0f));
                     break;
+                default: FunFixedTick(); break;   // 0.50
             }
         }
 
@@ -356,7 +360,7 @@ namespace Ratms.Networking
                 case Kind.Cheese: Explode(at, 2.2f, 35, 8f); break;
                 case Kind.HolyCheese: Explode(at, 6f, 100, 18f, big: true); break;
                 case Kind.Shrapnel: Explode(at, 1.2f, 15, 4f, quiet: true); break;
-                default: Explode(at, 1.6f, 25, 6f); break;   // paloma / proyectil que se ha perdido
+                default: if (!FunFuseEnd(at)) Explode(at, 1.6f, 25, 6f); break;   // 0.50 · paloma / proyectil que se ha perdido
             }
         }
 
@@ -569,6 +573,7 @@ namespace Ratms.Networking
                 case Kind.HolyCheese:
                     BounceClientRpc();
                     break;
+                default: FunCollision(c, at, nh); break;   // 0.50
             }
         }
 
@@ -797,7 +802,7 @@ namespace Ratms.Networking
                 case Kind.Homing: s = WeaponArt.Missile(); size = 0.8f; face = true; break;
                 case Kind.Anvil: s = WeaponArt.Anvil(); size = 1.1f; break;
                 case Kind.Meteor: s = WeaponArt.Meteor(); size = 1f; spin = 90f; break;
-                default: return;
+                default: if (!FunLook(out s, out size, out face, out spin)) return; break;   // 0.50
             }
             ProjectileSkin.Apply(gameObject, s, size, face, spin);
             foreach (var sr in GetComponentsInChildren<SpriteRenderer>(true))
@@ -858,6 +863,7 @@ namespace Ratms.Networking
                     art.sprite = WeaponArt.Pigeon((int)(animT * 9f));
                     if (Mathf.Abs(d.x) > 0.0005f) art.flipX = d.x < 0f;
                     break;
+                default: FunDraw(); break;   // 0.50
                 case Kind.Mine:
                     // Piloto: parpadea en rojo cuando está armada
                     art.color = Armed.Value && ((int)(Time.time * (triggerAt > 0f ? 10f : 2.5f)) % 2 == 0) ? new Color(1f, 0.6f, 0.6f) : Color.white;

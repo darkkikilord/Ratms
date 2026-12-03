@@ -8,7 +8,9 @@ using UnityEngine;
 namespace Ratms.Networking
 {
     /// <summary>0.27: clima de la partida (se elige en las reglas; viaja por red con el bioma).</summary>
-    public enum Weather : byte { Despejado, Lluvia, Niebla, Tormenta, Nieve }
+    public enum Weather : byte { Despejado, Lluvia, Niebla, Tormenta, Nieve,
+                                 // 0.50 (Weather050.cs)
+                                 Acido, Calor, Helada, Granizo, Tornado, Noche }
 
     /// <summary>
     ///  0.30 — EL CLIMA CAMBIA EL JUEGO (no solo se ve). Todo sale de
@@ -21,7 +23,11 @@ namespace Ratms.Networking
     public static class WeatherRules
     {
         public static Weather Now => WeatherFx.Current;
-        public static float FireLife => Now switch { Weather.Lluvia => 0.5f, Weather.Tormenta => 0.6f, Weather.Nieve => 0.8f, _ => 1f };
+        public static float FireLife => Now switch { Weather.Lluvia => 0.5f, Weather.Tormenta => 0.6f, Weather.Nieve => 0.8f, Weather.Helada => 0.7f, Weather.Calor => 2f, Weather.Acido => 0.6f, _ => 1f };
+        /// <summary>0.50: con la ola de calor cada fuego suelta más llamas (se extiende).</summary>
+        public static float FireSpread => Now == Weather.Calor ? 1.6f : 1f;
+        /// <summary>0.50: con la ola de calor el agua se evapora enseguida.</summary>
+        public static float WaterLife => Now == Weather.Calor ? 0.45f : 1f;
         public static float GasLife => Now switch { Weather.Lluvia => 0.6f, Weather.Tormenta => 0.75f, _ => 1f };
         public static float FallDamage => Now == Weather.Nieve ? 0.6f : 1f;
         public static bool Slippery => Now == Weather.Nieve;
@@ -34,6 +40,12 @@ namespace Ratms.Networking
             Weather.Niebla => "NIEBLA\nNo ves la vida de los enemigos lejanos",
             Weather.Tormenta => "TORMENTA\nViento fuerte y ¡cuidado con los rayos!",
             Weather.Nieve => "NIEVE\nEl suelo resbala y las caídas duelen menos",
+            Weather.Acido => "LLUVIA ÁCIDA\nAl acabar cada turno quema a las ratas que no tengan techo",
+            Weather.Calor => "OLA DE CALOR\nEl fuego dura el doble y se extiende; el agua se evapora",
+            Weather.Helada => "HELADA\nEl mar se ha congelado: se anda por encima (resbalando)",
+            Weather.Granizo => "GRANIZO\nCuidado ahí fuera: caen piedras de hielo",
+            Weather.Tornado => "TORNADO\nUn remolino cruza el mapa y se lo lleva todo",
+            Weather.Noche => "NOCHE CERRADA\nSolo ves lo que alumbran el fuego, las explosiones y las lámparas",
             _ => null,
         };
 
@@ -472,7 +484,7 @@ namespace Ratms.Networking
         private static WeatherFx instance;
         private readonly List<Drop> drops = new();
         private Weather built = (Weather)255;
-        private Sprite rainSprite, snowSprite;
+        private Sprite rainSprite, snowSprite, acidSprite, hailSprite;
         private AudioSource rainLoop;
         private float flash;
         private static Texture2D fogTex;
@@ -494,7 +506,7 @@ namespace Ratms.Networking
             float hh = cam.orthographicSize, hw = hh * cam.aspect;
             Vector2 c = cam.transform.position;
             float wind = NetworkTurnManager.WindAcceleration;
-            bool snow = Current == Weather.Nieve;
+            bool snow = Current == Weather.Nieve || Current == Weather.Helada;
             foreach (var d in drops)
             {
                 Vector3 p = d.t.position;
@@ -521,10 +533,15 @@ namespace Ratms.Networking
             foreach (var d in drops) if (d.t != null) Destroy(d.t.gameObject);
             drops.Clear();
             if (rainLoop != null) { Destroy(rainLoop); rainLoop = null; }
-            int n = Current switch { Weather.Lluvia => 220, Weather.Tormenta => 380, Weather.Nieve => 160, _ => 0 };
+            Weather050.Rebuild(Current);   // 0.50: noche, tornado, calima...
+            int n = Current switch { Weather.Lluvia => 220, Weather.Tormenta => 380, Weather.Nieve => 160,
+                                     Weather.Acido => 240, Weather.Granizo => 150, Weather.Helada => 110, _ => 0 };
             if (n == 0) return;
-            bool snow = Current == Weather.Nieve;
-            var sprite = snow ? (snowSprite ??= Dot(2, 2, new Color32(240, 244, 255, 230))) : (rainSprite ??= Dot(1, 7, new Color32(170, 200, 235, 150)));
+            bool snow = Current == Weather.Nieve || Current == Weather.Helada;
+            var sprite = snow ? (snowSprite ??= Dot(2, 2, new Color32(240, 244, 255, 230)))
+                       : Current == Weather.Acido ? (acidSprite ??= Dot(1, 7, new Color32(150, 235, 70, 170)))
+                       : Current == Weather.Granizo ? (hailSprite ??= Dot(2, 2, new Color32(236, 246, 255, 255)))
+                       : (rainSprite ??= Dot(1, 7, new Color32(170, 200, 235, 150)));
             var cam = Camera.main;
             Vector2 c = cam != null ? (Vector2)cam.transform.position : Vector2.zero;
             float hh = cam != null ? cam.orthographicSize : 8f, hw = hh * 1.8f;
@@ -536,7 +553,7 @@ namespace Ratms.Networking
                 sr.sprite = sprite;
                 sr.sortingOrder = 60;
                 go.transform.position = new Vector3(c.x + Random.Range(-hw, hw), c.y + Random.Range(-hh, hh), 0f);
-                var vel = snow ? new Vector2(0f, -Random.Range(0.9f, 1.8f)) : new Vector2(0f, -Random.Range(14f, 19f));
+                var vel = snow ? new Vector2(0f, -Random.Range(0.9f, 1.8f)) : Current == Weather.Granizo ? new Vector2(0f, -Random.Range(11f, 15f)) : new Vector2(0f, -Random.Range(14f, 19f));
                 drops.Add(new Drop { t = go.transform, vel = vel, sway = Random.value * 10f });
             }
             if (!snow && !Application.isBatchMode)
@@ -572,6 +589,11 @@ namespace Ratms.Networking
             else if (Current == Weather.Tormenta)
             {
                 GUI.color = new Color(0.05f, 0.06f, 0.12f, 0.28f);
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            }
+            else if (Weather050.Tint(Current, out var tint))   // 0.50
+            {
+                GUI.color = tint;
                 GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
             }
             if (flash > 0f)

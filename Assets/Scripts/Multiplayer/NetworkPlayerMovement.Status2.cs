@@ -1,0 +1,221 @@
+using Unity.Netcode;
+using UnityEngine;
+
+namespace Ratms.Networking
+{
+    /// <summary>
+    ///  0.50 — Más estados de la rata (bloque 2 de armas):
+    ///   · TAMAÑO (rayo encogedor / agrandador): <see cref="SizeMul"/> SIN LÍMITE
+    ///     práctico. Escala el colisionador, el dibujo, cuánto vuela con los
+    ///     golpes, la velocidad... Diminuta: el viento se la lleva. Enorme: al
+    ///     andar rompe el suelo a cada paso.
+    ///   · PEGADA (lanzapegamento): en su próximo turno no anda ni salta. El
+    ///     agua la despega.
+    ///   · MOJADA: le ha caído agua hace poco (o está en el mar). Las avispas no
+    ///     la persiguen y el pegamento se suelta.
+    /// </summary>
+    public partial class NetworkPlayerMovement
+    {
+        // ==============================================================
+        //  TAMAÑO
+        // ==============================================================
+        /// <summary>Tamaño de la rata (1 = normal). Lo cambian los rayos.</summary>
+        public readonly NetworkVariable<float> SizeMul = new(1f);
+
+        /// <summary>Límites solo para que la física no reviente; para el jugador es "sin límite".</summary>
+        public const float MinSize = 0.12f, MaxSize = 7f;
+
+        /// <summary>(Servidor) Multiplica el tamaño.</summary>
+        public void ResizeServer(float factor)
+        {
+            if (!IsServer) return;
+            SizeMul.Value = Mathf.Clamp(SizeMul.Value * factor, MinSize, MaxSize);
+        }
+
+        /// <summary>Las ventajas del cuerpo, escaladas con el tamaño.</summary>
+        private static RatLook.BodyStats ScaleBody(RatLook.BodyStats s, float size)
+        {
+            if (Mathf.Approximately(size, 1f) || size <= 0f) return s;
+            s.hitW = (s.hitW > 0f ? s.hitW : 1f) * size;
+            s.hitH = (s.hitH > 0f ? s.hitH : 1f) * size;
+            s.visual = (s.visual > 0f ? s.visual : 1f) * size;
+            s.knock *= Mathf.Pow(size, -0.6f);                         // las chiquitinas vuelan más
+            s.speed *= Mathf.Clamp(Mathf.Pow(size, 0.25f), 0.6f, 1.6f); // zancadas más largas
+            s.jump *= Mathf.Clamp(Mathf.Pow(size, 0.2f), 0.7f, 1.4f);
+            s.melee *= Mathf.Clamp(size, 0.35f, 3f);
+            s.fall *= Mathf.Clamp(size, 0.2f, 2.5f);                    // una hormiga no se hace daño al caer
+            return s;
+        }
+
+        /// <summary>Diminuta con viento: el viento la arrastra (y no se "aparca").</summary>
+        public bool WindBlown
+        {
+            get
+            {
+                if (SizeMul.Value >= 0.5f) return false;
+                var tm = NetworkTurnManager.Instance;
+                return tm != null && Mathf.Abs(tm.Wind.Value) > 0.08f && !BalloonOn.Value;
+            }
+        }
+
+        private float nextStompAt;
+
+        [ServerRpc]
+        private void StompServerRpc(Vector2 feet, float size)
+        {
+            size = Mathf.Clamp(size, 1f, MaxSize);
+            if (SizeMul.Value < 1.8f) return;
+            NetworkDestructibleTerrain.Instance?.ServerDig(feet + Vector2.down * 0.1f, 0.16f * size);
+            foreach (var m in FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None))
+            {
+                if (m == null || m == this || !m.IsSpawned) continue;
+                var h = m.GetComponent<NetworkHealth>();
+                if (h == null || h.IsDead.Value) continue;
+                if (Vector2.Distance(h.BodyCenter, feet) > 0.55f * size) continue;
+                h.ApplyDamageServer(Mathf.RoundToInt(3f * size), h.BodyCenter, DamageType.Melee, feet);
+                h.ApplyKnockbackClientRpc(new Vector2(Mathf.Sign(h.BodyCenter.x - feet.x) * 3f, 4f), 0.3f);
+            }
+            StompClientRpc(feet, size);
+        }
+
+        [ClientRpc]
+        private void StompClientRpc(Vector2 feet, float size)
+        {
+            Fx.Dust(feet, Vector2.up, Mathf.RoundToInt(3 + size * 2));
+            Sfx.Play(Sfx.Id.Whack, Mathf.Clamp01(0.3f + size * 0.1f), 0.1f);
+            CameraFollow.Instance?.Shake(Mathf.Min(0.5f, 0.06f * size), 0.25f);
+        }
+
+        // ==============================================================
+        //  PEGAMENTO Y AGUA
+        // ==============================================================
+        /// <summary>Pegada: en su próximo turno no anda ni salta.</summary>
+        public readonly NetworkVariable<bool> Glued = new(false);
+        private float wetUntil;         // servidor
+        private float nextGlueMsg;      // dueño
+        private SpriteRenderer glueSr;  // todos
+
+        /// <summary>(Servidor) ¡Pringada!</summary>
+        public void GlueServer()
+        {
+            if (!IsServer || (health != null && health.IsDead.Value)) return;
+            if (Time.time < wetUntil) return;   // mojada no se pega
+            if (!Glued.Value) GlueFxClientRpc(true);
+            Glued.Value = true;
+        }
+
+        /// <summary>(Servidor) Se despega.</summary>
+        public void UnglueServer(bool byWater)
+        {
+            if (!IsServer || !Glued.Value) return;
+            Glued.Value = false;
+            if (byWater) GlueFxClientRpc(false);
+        }
+
+        [ClientRpc]
+        private void GlueFxClientRpc(bool stuck)
+        {
+            Vector2 at = health != null ? health.BodyCenter : (Vector2)transform.position;
+            WorldDamagePopup.SpawnImpact(at + Vector2.up * 1f, stuck ? "¡PRINGADA!" : "¡DESPEGADA!", new Color(1f, 0.92f, 0.45f));
+        }
+
+        /// <summary>(Servidor) Le ha caído agua: se despega y las avispas la dejan.</summary>
+        public void MarkWetServer(float seconds)
+        {
+            if (!IsServer) return;
+            wetUntil = Mathf.Max(wetUntil, Time.time + seconds);
+            if (Glued.Value) UnglueServer(true);
+        }
+
+        /// <summary>(Servidor) ¿Está mojada (agua encima hace poco o metida en el mar)?</summary>
+        public bool IsWetServer
+        {
+            get
+            {
+                if (Time.time < wetUntil) return true;
+                var sea = Ratms.World.WaterDeathZone.Current;
+                return sea != null && health != null && health.FeetY < sea.SurfaceY + 0.3f;
+            }
+        }
+
+        /// <summary>(Dueño) ¿No puede saltar porque está pegada? Avisa con un globito.</summary>
+        private bool GluedBlocksJump()
+        {
+            if (!Glued.Value) return false;
+            if (Time.time >= nextGlueMsg && health != null)
+            {
+                nextGlueMsg = Time.time + 1.2f;
+                WorldDamagePopup.SpawnImpact(health.BodyCenter + Vector2.up * 0.9f, "¡Estoy pegada!", new Color(1f, 0.92f, 0.45f));
+            }
+            return true;
+        }
+
+        /// <summary>0.50: ¿pisa el hielo de la helada? (resbala como en la nieve)</summary>
+        private bool OnIce()
+        {
+            var col = GetComponent<Collider2D>();
+            if (col == null) return false;
+            Vector2 feet = new Vector2(col.bounds.center.x, col.bounds.min.y);
+            return Ratms.World.DestructibleTerrain.IsIceAtWorld(feet);
+        }
+
+        // ==============================================================
+        //  TICKS
+        // ==============================================================
+        private void Status2ServerUpdate()
+        {
+            if (Glued.Value && health != null && health.IsDead.Value) Glued.Value = false;
+        }
+
+        /// <summary>(Dueño) Viento sobre la diminuta y pisotones de la gigante. Nunca corta el paso.</summary>
+        private bool Status2FixedTick()
+        {
+            if (Status3FixedTick()) return true;
+            if (WindBlown)
+            {
+                var tm = NetworkTurnManager.Instance;
+                float wind = tm != null ? tm.Wind.Value : 0f;
+                Unpark();
+                bool air = !HasFootContact();
+                float k = (0.5f - SizeMul.Value) * 2f;   // 0 (media) → 0.76 (mínima)
+                Vector2 v = rb.linearVelocity;
+                v.x += wind * k * (air ? 14f : 7f) * Time.fixedDeltaTime;
+                rb.linearVelocity = v;
+            }
+            if (SizeMul.Value >= 1.8f && CanControl() && Mathf.Abs(inputX) > 0.1f && Time.time >= nextStompAt && HasFootContact())
+            {
+                nextStompAt = Time.time + 0.32f;
+                var col = GetComponent<Collider2D>();
+                Vector2 feet = col != null ? new Vector2(col.bounds.center.x + Mathf.Sign(inputX) * col.bounds.extents.x * 0.5f, col.bounds.min.y) : (Vector2)transform.position;
+                StompServerRpc(feet, SizeMul.Value);
+            }
+            return false;
+        }
+
+        private void Status2LateUpdate()
+        {
+            Status3LateUpdate();
+            bool glued = Glued.Value && (health == null || !health.IsDead.Value);
+            if (glued && glueSr == null)
+            {
+                var go = new GameObject("Pegamento");
+                glueSr = go.AddComponent<SpriteRenderer>();
+                glueSr.sprite = WeaponArt.GlueSplat();
+                glueSr.sortingOrder = 57;
+            }
+            if (glueSr == null) return;
+            if (glueSr.gameObject.activeSelf != glued) glueSr.gameObject.SetActive(glued);
+            if (!glued) return;
+            var col = GetComponent<Collider2D>();
+            Vector2 feet = col != null ? new Vector2(col.bounds.center.x, col.bounds.min.y) : (Vector2)transform.position;
+            glueSr.transform.position = new Vector3(feet.x, feet.y, 0f);
+            glueSr.transform.localScale = Vector3.one * Mathf.Max(0.6f, SizeMul.Value) * 1.3f;
+        }
+
+        private void DestroyStatus2Visuals()
+        {
+            DestroyStatus3Visuals();
+            if (glueSr != null) Destroy(glueSr.gameObject);
+        }
+    }
+}

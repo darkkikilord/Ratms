@@ -23,7 +23,9 @@ namespace Ratms.Networking
                          // 0.27
                          Voice, Thunder, Rain,
                          // 0.39: gore jugoso
-                         GoreBurst, Squelch, Plip }
+                         GoreBurst, Squelch, Plip,
+                         // 0.50: macro actualización
+                         Drumroll, Click, Crackle, Pop, Buzz, Whoosh, Rumble, SadTrombone, Ding }
 
         private const int Rate = 44100;
         private static Sfx instance;
@@ -145,6 +147,16 @@ namespace Ratms.Networking
                 Id.GoreBurst => Mix(Mix(Sine(0.45f, 95f, 32f, 0.95f), Noise(0.5f, 7f, 0.75f, lowpass: 0.1f)), Delay(Squelch(0.42f, 1.0f), 0.04f)),
                 Id.Squelch => Squelch(0.38f, 0.85f),
                 Id.Plip => Plip(),
+                // 0.50
+                Id.Drumroll => Noise(2.4f, 0.35f, 0.5f, lowpass: 0.45f, roll: 26f),
+                Id.Click => Mix(Noise(0.03f, 90f, 0.7f, lowpass: 0.9f), Sine(0.03f, 2400f, 1800f, 0.3f)),
+                Id.Crackle => Mix(Noise(0.9f, 3f, 0.55f, lowpass: 0.8f, roll: 38f), Sine(0.5f, 1900f, 600f, 0.12f)),
+                Id.Pop => Mix(Noise(0.07f, 60f, 0.9f, lowpass: 0.7f), Sine(0.06f, 500f, 180f, 0.6f)),
+                Id.Buzz => Sine(1.6f, 210f, 230f, 0.22f, tremolo: 95f),
+                Id.Whoosh => Noise(1.4f, 0.6f, 0.45f, lowpass: 0.18f),
+                Id.Rumble => Mix(Noise(1.2f, 1.5f, 0.6f, lowpass: 0.05f), Sine(1.2f, 55f, 40f, 0.5f, tremolo: 9f)),
+                Id.SadTrombone => Chain(new[] { 392f, 370f, 349f, 262f }, 0.32f, 0.06f, 0.35f),
+                Id.Ding => Mix(Sine(0.6f, 1568f, 1568f, 0.3f), Sine(0.6f, 2093f, 2093f, 0.15f)),
                 _ => null,
             };
             if (d == null) return null;
@@ -274,7 +286,7 @@ namespace Ratms.Networking
             return d;
         }
 
-        private static float[] Noise(float seconds, float decay, float gain, float lowpass = 1f)
+        private static float[] Noise(float seconds, float decay, float gain, float lowpass = 1f, float roll = 0f)
         {
             int n = (int)(seconds * Rate);
             var d = new float[n];
@@ -283,7 +295,9 @@ namespace Ratms.Networking
             {
                 float t = i / (float)Rate;
                 lp += (Rnd() - lp) * lowpass;
-                d[i] = lp * Mathf.Exp(-t * decay) * gain;
+                // 0.50: "roll" = golpes por segundo (redoble de tambor, chisporroteo)
+                float env = roll > 0f ? Mathf.Pow(1f - (t * roll % 1f), 3f) : 1f;
+                d[i] = lp * Mathf.Exp(-t * decay) * gain * env;
             }
             return d;
         }

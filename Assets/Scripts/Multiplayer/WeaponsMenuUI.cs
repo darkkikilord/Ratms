@@ -59,10 +59,14 @@ namespace Ratms.Networking
             Blowtorch = 46, Drill = 47, Girder = 48,
             // 0.41 — agua
             WaterGun = 49, WaterBalloon = 50,
+            // 0.50 — macro actualización (ver Arsenal050: nombre, icono, ayuda y munición)
+            Swap = 51, TiedBalloon = 52, Geyser = 53, Roulette = 54, Promise = 55, Budget = 56, Fireworks = 57, Boomerang = 58,
+            Fan = 59, Magnet = 60, Foam = 61, Glue = 62, Hornets = 63, ShrinkRay = 64, GrowRay = 65,
+            RatCannon = 66, Cart = 67, Plunger = 68, Limpet = 69, MysteryBox = 70,
         }
 
         /// <summary>Número de armas (tamaño del bloque de munición por equipo en la red).</summary>
-        public const int Count = 51;
+        public const int Count = 71;
 
         private struct WeaponEntry
         {
@@ -222,7 +226,7 @@ namespace Ratms.Networking
             WeaponId.Girder     => "Pasarela",
             WeaponId.WaterGun     => "Pistola de agua",
             WeaponId.WaterBalloon => "Globo de agua",
-            _                 => "Ninguna",
+            _                 => Arsenal050.NameEs(id) ?? "Ninguna",
         };
 
         /// <summary>Arma actualmente seleccionada (leído por NetworkBazooka y demás).</summary>
@@ -359,7 +363,7 @@ namespace Ratms.Networking
         private void Cycle(int dir)
         {
             var all = new System.Collections.Generic.List<WeaponId>();
-            foreach (var (_, ids) in Groups) foreach (var id in ids) if (id == WeaponId.None || Usable(id)) all.Add(id);
+            foreach (var (_, ids) in ShownGroups()) foreach (var id in ids) if (id == WeaponId.None || Usable(id)) all.Add(id);
             if (all.Count == 0) return;
             int i = all.IndexOf(SelectedWeapon);
             i = ((i < 0 ? 0 : i + dir) % all.Count + all.Count) % all.Count;
@@ -371,7 +375,7 @@ namespace Ratms.Networking
         private static System.Collections.Generic.List<WeaponId[]> Rows()
         {
             var rows = new System.Collections.Generic.List<WeaponId[]>();
-            foreach (var (_, ids) in Groups)
+            foreach (var (_, ids) in ShownGroups())
                 for (int i = 0; i < ids.Length; i += 8)
                 {
                     int n = Mathf.Min(8, ids.Length - i);
@@ -426,13 +430,15 @@ namespace Ratms.Networking
                                                       && id != WeaponId.Mole && id != WeaponId.Stampede && id != WeaponId.MineStrike
                                                       && id != WeaponId.Meteors && id != WeaponId.Earthquake && id != WeaponId.Anvil
                                                       && id != WeaponId.Kamikaze && id != WeaponId.Medkit && id != WeaponId.SuperJump
-                                                      && id != WeaponId.Parachute && id != WeaponId.Scales;
+                                                      && id != WeaponId.Parachute && id != WeaponId.Scales
+                                                      && !Arsenal050.NoHands(id);   // 0.50
 
         /// <summary>¿Se apunta con el RATÓN (clic en el mapa) en vez de con W/S?</summary>
         public static bool ClickTargeted(WeaponId id) => id == WeaponId.Teleport || id == WeaponId.SelectRat
                                                          || id == WeaponId.AirStrike || id == WeaponId.Napalm
                                                          || id == WeaponId.Pigeon || id == WeaponId.Sandbags
-                                                         || id == WeaponId.Homing || id == WeaponId.Anvil || id == WeaponId.MineStrike || id == WeaponId.Girder;
+                                                         || id == WeaponId.Homing || id == WeaponId.Anvil || id == WeaponId.MineStrike || id == WeaponId.Girder
+                                                         || Arsenal050.ClickTargeted(id);   // 0.50
 
         private NetworkHealth ownerHealth;
 
@@ -459,7 +465,7 @@ namespace Ratms.Networking
         private Texture2D panelTex, rowTex, rowSelTex, rowOffTex;
         private float stylesScale = -1f;
 
-        private static Sprite IconOf(WeaponId id) => id switch
+        public static Sprite IconOf(WeaponId id) => id switch   // 0.50: también la ruleta de la caja misteriosa
         {
             WeaponId.Bazooka => WeaponArt.Bazooka(),
             WeaponId.Grenade => WeaponArt.StickGrenade(),
@@ -512,7 +518,7 @@ namespace Ratms.Networking
             WeaponId.Girder => WeaponArt.Sandbags(),
             WeaponId.WaterGun => WeaponArt.WaterGun(),
             WeaponId.WaterBalloon => WeaponArt.WaterBalloon(),
-            _ => null,
+            _ => Arsenal050.Icon(id),
         };
 
         private static Sprite RatIcon(RatLook look) => RatAppearance.Preview(look.Pack(), RatAppearance.ColorForTeam(0));
@@ -521,15 +527,28 @@ namespace Ratms.Networking
         // Orden y grupos del panel (como la caja de armas de Worms).
         private static readonly (string group, WeaponId[] ids)[] Groups =
         {
-            ("Explosivos", new[] { WeaponId.Bazooka, WeaponId.Grenade, WeaponId.ClusterBomb, WeaponId.Dynamite, WeaponId.Mortar, WeaponId.Banana, WeaponId.Molotov, WeaponId.HolyCheese }),
-            ("Armas de fuego", new[] { WeaponId.Shotgun, WeaponId.MachineGun, WeaponId.Pistol, WeaponId.Sniper, WeaponId.Bow, WeaponId.Flamethrower, WeaponId.Fireball, WeaponId.Homing }),
-            ("Cuerpo a cuerpo", new[] { WeaponId.Bat, WeaponId.Bayonet, WeaponId.FirePunch, WeaponId.Prod, WeaponId.Kamikaze }),
-            ("Animales y trampas", new[] { WeaponId.RatBomb, WeaponId.RabidRat, WeaponId.GrannyRat, WeaponId.StinkRat, WeaponId.Mole, WeaponId.Stampede, WeaponId.Mine, WeaponId.GasCan, WeaponId.Cheese }),
-            ("Movimiento y obras", new[] { WeaponId.Rope, WeaponId.Teleport, WeaponId.SuperJump, WeaponId.Parachute, WeaponId.Shovel, WeaponId.Blowtorch, WeaponId.Drill, WeaponId.Sandbags, WeaponId.Girder }),
-            ("Desde el cielo", new[] { WeaponId.AirStrike, WeaponId.Napalm, WeaponId.Pigeon, WeaponId.MineStrike, WeaponId.Anvil, WeaponId.Meteors, WeaponId.Earthquake }),
-            // 0.41: el agua va con las utilidades (un grupo más no cabía en pantallas bajas)
-            ("Agua y utilidades", new[] { WeaponId.WaterGun, WeaponId.WaterBalloon, WeaponId.Medkit, WeaponId.Scales, WeaponId.SelectRat, WeaponId.None }),
+            // 0.50: 10 columnas (hay 70 armas); las de la macro van repartidas por su grupo.
+            // Las que aún no están hechas no salen (Arsenal050.Ready).
+            ("Explosivos", new[] { WeaponId.Bazooka, WeaponId.Grenade, WeaponId.ClusterBomb, WeaponId.Dynamite, WeaponId.Mortar, WeaponId.Banana, WeaponId.Molotov, WeaponId.Fireworks, WeaponId.Limpet, WeaponId.HolyCheese }),
+            ("Armas de fuego", new[] { WeaponId.Shotgun, WeaponId.MachineGun, WeaponId.Pistol, WeaponId.Roulette, WeaponId.Sniper, WeaponId.Bow, WeaponId.Boomerang, WeaponId.Flamethrower, WeaponId.Fireball, WeaponId.Homing }),
+            ("Cuerpo a cuerpo", new[] { WeaponId.Bat, WeaponId.Bayonet, WeaponId.FirePunch, WeaponId.Prod, WeaponId.Kamikaze, WeaponId.Cart, WeaponId.RatCannon }),
+            ("Animales y trampas", new[] { WeaponId.RatBomb, WeaponId.RabidRat, WeaponId.GrannyRat, WeaponId.StinkRat, WeaponId.Mole, WeaponId.Stampede, WeaponId.Mine, WeaponId.GasCan, WeaponId.Cheese, WeaponId.Hornets }),
+            ("Movimiento y obras", new[] { WeaponId.Rope, WeaponId.Teleport, WeaponId.SuperJump, WeaponId.Parachute, WeaponId.Shovel, WeaponId.Blowtorch, WeaponId.Drill, WeaponId.Sandbags, WeaponId.Girder, WeaponId.Foam }),
+            ("Desde el cielo", new[] { WeaponId.AirStrike, WeaponId.Napalm, WeaponId.Pigeon, WeaponId.MineStrike, WeaponId.Anvil, WeaponId.Meteors, WeaponId.Earthquake, WeaponId.Geyser }),
+            ("Trucos sucios", new[] { WeaponId.Swap, WeaponId.TiedBalloon, WeaponId.Fan, WeaponId.Magnet, WeaponId.Glue, WeaponId.ShrinkRay, WeaponId.GrowRay, WeaponId.Plunger, WeaponId.MysteryBox }),
+            ("Agua, política y utilidades", new[] { WeaponId.WaterGun, WeaponId.WaterBalloon, WeaponId.Promise, WeaponId.Budget, WeaponId.Medkit, WeaponId.Scales, WeaponId.SelectRat, WeaponId.None }),
         };
+
+        /// <summary>0.50: los grupos con solo las armas que ya existen.</summary>
+        private static System.Collections.Generic.IEnumerable<(string group, WeaponId[] ids)> ShownGroups()
+        {
+            foreach (var (g, ids) in Groups)
+            {
+                var list = new System.Collections.Generic.List<WeaponId>();
+                foreach (var id in ids) if (Arsenal050.Ready(id)) list.Add(id);
+                if (list.Count > 0) yield return (g, list.ToArray());
+            }
+        }
 
         /// <summary>Cómo se usa cada arma (una o dos líneas, en español: se traduce).</summary>
         public static string HowTo(WeaponId id) => id switch
@@ -585,7 +604,7 @@ namespace Ratms.Networking
             WeaponId.Girder => "Haz clic para poner una pasarela larga (puente o muro).",
             WeaponId.WaterGun => "W/S apunta. Mantén ESPACIO para echar agua: empuja a las ratas y, si les cae encima, las ahoga. Apaga el fuego.",
             WeaponId.WaterBalloon => "W/S apunta. Mantén ESPACIO para lanzarlo. Revienta al tocar algo: empuja a todos y ahoga a los que pilla debajo.",
-            _ => "Guarda el arma para andar y saltar con las manos libres.",
+            _ => Arsenal050.HowTo(id) ?? "Guarda el arma para andar y saltar con las manos libres.",
         };
 
         private WeaponEntry EntryOf(WeaponId id)
@@ -682,10 +701,10 @@ namespace Ratms.Networking
             float vh = Ratms.UI.TrenchGUI.VH;
 
             // 0.28: 8 columnas y los grupos largos en varias filas (hay 49 armas)
-            const float tile = 54f, gap = 6f, pad = 18f, cols = 8f, groupH = 22f, infoH = 96f;
+            const float tile = 52f, gap = 6f, pad = 18f, cols = 10f, groupH = 22f, infoH = 96f;
             float W = pad * 2f + cols * tile + (cols - 1f) * gap;
             float H = 54f;
-            foreach (var g in Groups) H += groupH + Mathf.Ceil(g.ids.Length / cols) * (tile + gap);
+            foreach (var g in ShownGroups()) H += groupH + Mathf.Ceil(g.ids.Length / cols) * (tile + gap);
             H += infoH + 52f;
             float x = panelOffset.x, y = Mathf.Max(10f, vh - H - panelOffset.y);
             var panel = new Rect(x, y, W, H);
@@ -696,7 +715,7 @@ namespace Ratms.Networking
             if (Event.current.type == EventType.Repaint) hoverId = null;
             float gy = y + 54f;
             var e = Event.current;
-            foreach (var (group, ids) in Groups)
+            foreach (var (group, ids) in ShownGroups())
             {
                 Ratms.UI.TrenchGUI.Small(new Rect(x + pad, gy, W - pad * 2f, groupH), group);
                 gy += groupH;

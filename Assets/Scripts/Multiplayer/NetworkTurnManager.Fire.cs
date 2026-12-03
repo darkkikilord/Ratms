@@ -21,11 +21,11 @@ namespace Ratms.Networking
 
         /// <summary>0.41: nace AGUA (pistola / globo) en todos los clientes. Ver <see cref="WaterSystem"/>.</summary>
         [ClientRpc]
-        public void WaterClientRpc(Vector2[] pos, Vector2[] vel, float life)
+        public void WaterClientRpc(Vector2[] pos, Vector2[] vel, float life, bool dirty = false)
         {
             if (pos == null || vel == null) return;
             int n = Mathf.Min(pos.Length, vel.Length);
-            for (int i = 0; i < n; i++) WaterSystem.Spawn(pos[i], vel[i], life);
+            for (int i = 0; i < n; i++) WaterSystem.Spawn(pos[i], vel[i], life, dirty);
         }
 
         /// <summary>Una rata se está quemando: humo, chispas y un "¡AY!" (local, en todos).</summary>

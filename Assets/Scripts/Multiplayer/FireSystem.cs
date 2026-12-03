@@ -40,6 +40,14 @@ namespace Ratms.Networking
 
         private static FireSystem instance;
         private readonly List<Flame> flames = new();
+
+        /// <summary>0.50: dónde hay llamas ahora mismo (para que alumbren de noche).</summary>
+        public static void CopyFlamePositions(List<Vector2> into)
+        {
+            into.Clear();
+            if (instance == null) return;
+            foreach (var f in instance.flames) into.Add(f.pos);
+        }
         private readonly List<SpriteRenderer> pool = new();
         private float nextDamageTick, nextBurnSound;
         private WaterDeathZone water;
@@ -71,6 +79,7 @@ namespace Ratms.Networking
         public static void ServerIgnite(Vector2 at, Vector2 baseVel, float spread, int count, float minLife = 3.5f, float maxLife = 6f)
         {
             if (count <= 0) return;
+            count = Mathf.CeilToInt(count * WeatherRules.FireSpread);   // 0.50: la ola de calor lo extiende
             var pos = new Vector2[count];
             var vel = new Vector2[count];
             var life = new float[count];

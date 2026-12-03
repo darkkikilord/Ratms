@@ -120,7 +120,7 @@ namespace Ratms.Networking
             DuelWeaponClientRpc((int)pick, CurrentRatId.Value);
         }
 
-        private void SetAmmoServer(int team, WeaponsMenuUI.WeaponId w, int n)
+        public void SetAmmoServer(int team, WeaponsMenuUI.WeaponId w, int n)   // 0.50: también lo usa el Recorte de presupuesto
         {
             if (team < 0 || w == WeaponsMenuUI.WeaponId.None) return;
             int i = team * WeaponCount + (int)w;

@@ -238,6 +238,8 @@ namespace Ratms.Networking
                 DamageType.Fall      => "v",  // caída
                 DamageType.Melee     => "x",  // golpe
                 DamageType.Poison    => "%",  // veneno
+                DamageType.Acid      => "-",  // 0.50 ácido
+                DamageType.Electric  => "!",  // 0.50 rayo
                 _                    => "-",
             };
             return $"{prefix}{amount}";
@@ -253,6 +255,8 @@ namespace Ratms.Networking
                 DamageType.Water     => new Color(0.3f, 0.7f, 1f),   // azul
                 DamageType.Drown     => new Color(0.45f, 0.8f, 1f),  // azul claro (0.41: agua de las armas)
                 DamageType.Poison    => new Color(0.55f, 0.95f, 0.3f), // verde veneno
+                DamageType.Acid      => new Color(0.7f, 1f, 0.2f),    // 0.50: verde ácido
+                DamageType.Electric  => new Color(0.7f, 0.85f, 1f),   // 0.50: azul eléctrico
                 DamageType.Melee     => new Color(1f, 0.9f, 0.3f),   // amarillo cálido
                 _                    => new Color(1f, 0.2f, 0.2f),   // rojo genérico
             };

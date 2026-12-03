@@ -12,7 +12,7 @@ namespace Ratms.Networking
     ///  Todas miran a la DERECHA; el pivote es el punto por donde la rata las
     ///  agarra (así rotan desde la mano).
     /// </summary>
-    public static class WeaponArt
+    public static partial class WeaponArt
     {
         private static readonly Dictionary<string, Sprite> cache = new();
 
@@ -725,7 +725,7 @@ namespace Ratms.Networking
             'e' => new Color32(178, 92, 22, 255),     // naranja oscuro
             'I' => new Color32(120, 196, 255, 230),   // agua clara
             'i' => new Color32(232, 246, 255, 255),   // brillo
-            _ => new Color32(0, 0, 0, 0),
+            _ => Col050(c),   // 0.50: colores de las armas de la macro (WeaponArt.Fun.cs)
         };
     }
 }

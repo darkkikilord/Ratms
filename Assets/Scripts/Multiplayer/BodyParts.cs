@@ -99,6 +99,23 @@ namespace Ratms.Networking
             }
         }
 
+        /// <summary>0.50 (local) El VENTILADOR sopla: los trozos del cono salen rodando.</summary>
+        public static void Blow(Vector2 origin, Vector2 dir, float range, float strength)
+        {
+            if (instance == null) return;
+            foreach (var b in instance.bits)
+            {
+                if (b.sink >= 0f) continue;
+                Vector2 d = b.pos - origin;
+                float dist = d.magnitude;
+                if (dist > range || dist < 0.01f || Vector2.Dot(d / dist, dir) < 0.75f) continue;
+                b.vel += (dir + Vector2.up * 0.25f).normalized * strength * (1f - dist / range);
+                b.spin += Random.Range(-200f, 200f);
+                b.resting = false;
+                b.bounces = Mathf.Max(b.bounces, 1);
+            }
+        }
+
         private int CountFading()
         {
             int n = 0;

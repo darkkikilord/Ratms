@@ -161,6 +161,16 @@ namespace Ratms.Networking
         [ClientRpc]
         private void SandbagsClientRpc(Vector2 center, float w, float h) => DestructibleTerrain.FillSandbagsAll(center, w, h);
 
+        /// <summary>0.50 (Servidor) Bola de espuma expansiva (tierra nueva redonda) en todos los PCs.</summary>
+        public void ServerFoam(Vector2 center, float r)
+        {
+            if (!IsServer) return;
+            FoamClientRpc(center, r);
+        }
+
+        [ClientRpc]
+        private void FoamClientRpc(Vector2 center, float r) => DestructibleTerrain.FillFoamAll(center, r);
+
         [ClientRpc]
         private void CarveClientRpc(Vector2 worldPos, float worldRadius)
         {

@@ -43,7 +43,7 @@ namespace Ratms.World
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     [RequireComponent(typeof(PolygonCollider2D))]
-    public class DestructibleTerrain : MonoBehaviour
+    public partial class DestructibleTerrain : MonoBehaviour
     {
         // ============================================================
         //  CONFIGURACIÓN

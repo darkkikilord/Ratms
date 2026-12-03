@@ -17,6 +17,22 @@ namespace Ratms.Networking
 
         private static GasSystem instance;
         private readonly List<Puff> puffs = new();
+
+        /// <summary>0.50 (local) El VENTILADOR sopla: lo que está en el cono se aleja.</summary>
+        public static void Blow(Vector2 origin, Vector2 dir, float range, float strength)
+        {
+            if (instance == null) return;
+            var l = instance.puffs;
+            for (int i = 0; i < l.Count; i++)
+            {
+                var p = l[i];
+                Vector2 d = p.pos - origin;
+                float dist = d.magnitude;
+                if (dist > range || dist < 0.01f || Vector2.Dot(d / dist, dir) < 0.75f) continue;
+                p.vel += dir * strength * (1f - dist / range);
+                l[i] = p;
+            }
+        }
         private Sprite soft;
         private float nextServerTick;
         private readonly Dictionary<NetworkHealth, float> lastHurt = new();

@@ -153,6 +153,9 @@ namespace Ratms.Testing
             // Las mutilaciones son al azar: fuera de su propia prueba las
             // apagamos para que las mediciones (andar, armas...) sean fiables.
             MatchRules.OverrideMutilations = false;
+            // 0.41: el TNT al morir mete daño extra cerca de las dianas: fuera de
+            // su prueba ("water") va apagado para que las mediciones no cambien.
+            MatchRules.OverrideDeathBlast = false;
             // 0.35: la hoja de servicios de las pruebas va en memoria (no toca la del jugador).
             Career.ResetForTest();
             if (role == "local") { yield return RunLocalMatch(); yield break; }
@@ -173,7 +176,7 @@ namespace Ratms.Testing
             if (role == "client") { yield return RunClientMulti(); yield break; }
             if (role == "practice") { yield return RunPractice(); yield break; }
             if (role == "arsenal") { yield return RunArsenal(); yield break; }
-            if (role == "trench" || role == "trench2") { yield return RunTrench(); yield break; }
+            if (role == "trench" || role == "trench2" || role == "water") { yield return RunTrench(); yield break; }
             if (role == "modes") { yield return RunModes(); yield break; }
             if (role == "show") { yield return RunShow(); yield break; }
             if (role == "promo") { yield return RunPromo(); yield break; }

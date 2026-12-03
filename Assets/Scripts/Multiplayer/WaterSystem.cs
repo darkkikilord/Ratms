@@ -1,0 +1,276 @@
+using System.Collections.Generic;
+using Ratms.World;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace Ratms.Networking
+{
+    /// <summary>
+    ///  0.41 — AGUA DE LAS ARMAS (pistola de agua y globos de agua).
+    ///
+    ///  Funciona igual que el fuego (<see cref="FireSystem"/>):
+    ///   • El SERVIDOR decide de dónde sale el agua y lo manda a todos con
+    ///     <see cref="NetworkTurnManager.WaterClientRpc"/> (posiciones y
+    ///     velocidades). Cada PC simula las gotas por su cuenta (el terreno es
+    ///     idéntico, así que caen casi igual en todos). Son baratas: no son
+    ///     objetos de red, solo un SpriteRenderer reciclado cada una.
+    ///   • Lo que HACE el agua lo decide solo el servidor, con SUS gotas:
+    ///       – EMPUJA: cada gota que choca con una rata le suma un empujoncito
+    ///         en la dirección en que iba. Se junta y se manda cada
+    ///         <see cref="PushTick"/> s (<see cref="NetworkHealth.PushClientRpc"/>),
+    ///         que no frena la caída: un chorro largo te arrastra por el suelo
+    ///         o te tira por un barranco.
+    ///       – AHOGA: las gotas que le caen ENCIMA (desde arriba y bajando)
+    ///         cuentan como tragos de agua → daño de tipo Drown. Si estás
+    ///         debajo de un chorro o de un globo que revienta, te ahogas.
+    ///   • Apaga el FUEGO que toca (<see cref="FireSystem.Douse"/>).
+    /// </summary>
+    [DefaultExecutionOrder(50)]
+    public class WaterSystem : MonoBehaviour
+    {
+        private const int MaxDrops = 400;
+        private const float Gravity = 14f;
+        /// <summary>Cada cuánto el servidor reparte empujones y ahogos (s).</summary>
+        private const float PushTick = 0.2f;
+        /// <summary>Empujón por gota (impulso). Un chorro entero ≈ 65 gotas/s.</summary>
+        private const float PushPerDrop = 0.2f;
+        /// <summary>Tope de empujón por reparto (para que un globo no la mande a la luna).</summary>
+        private const float MaxPushPerTick = 5.5f;
+        /// <summary>Daño por cada gota que cae encima (trago de agua).</summary>
+        private const float DrownPerDrop = 0.35f;
+
+        private struct Drop
+        {
+            public Vector2 pos, vel;
+            public float life, age;
+        }
+
+        private static WaterSystem instance;
+        private readonly List<Drop> drops = new();
+        private readonly List<SpriteRenderer> pool = new();
+        private readonly List<NetworkHealth> rats = new();
+        private float ratsRefreshAt, nextTick, nextSplashSound;
+        private WaterDeathZone sea;
+
+        // Lo que ha recibido cada rata desde el último reparto (servidor).
+        private readonly Dictionary<NetworkHealth, Vector2> pushAcc = new();
+        private readonly Dictionary<NetworkHealth, float> drownAcc = new();
+
+        /// <summary>Gotas vivas ahora mismo (pruebas).</summary>
+        public static int ActiveCount => instance != null ? instance.drops.Count : 0;
+
+        private static WaterSystem I
+        {
+            get
+            {
+                if (instance == null)
+                {
+                    // De la escena (no persistente): al cambiar de escena desaparece.
+                    var go = new GameObject("[Agua de las armas]");
+                    instance = go.AddComponent<WaterSystem>();
+                }
+                return instance;
+            }
+        }
+
+        /// <summary>
+        ///  (SERVIDOR) Echa agua: <paramref name="count"/> gotas desde
+        ///  <paramref name="at"/> con velocidad <paramref name="baseVel"/> ±
+        ///  <paramref name="spread"/>. Las ven y simulan todos los PCs.
+        /// </summary>
+        public static void ServerSpray(Vector2 at, Vector2 baseVel, float spread, int count, float life = 2.5f)
+        {
+            if (count <= 0) return;
+            var pos = new Vector2[count];
+            var vel = new Vector2[count];
+            for (int i = 0; i < count; i++)
+            {
+                pos[i] = at + Random.insideUnitCircle * 0.1f;
+                vel[i] = baseVel + Random.insideUnitCircle * spread;
+            }
+            var tm = NetworkTurnManager.Instance;
+            if (tm != null && tm.IsSpawned) tm.WaterClientRpc(pos, vel, life);
+            else for (int i = 0; i < count; i++) Spawn(pos[i], vel[i], life);   // sin red (pruebas)
+        }
+
+        /// <summary>(Local) Crea una gota. Lo llama el ClientRpc en cada PC.</summary>
+        public static void Spawn(Vector2 pos, Vector2 vel, float life)
+        {
+            var w = I;
+            if (w.drops.Count >= MaxDrops) w.drops.RemoveAt(0);
+            w.drops.Add(new Drop { pos = pos, vel = vel, life = life * Random.Range(0.85f, 1.15f) });
+        }
+
+        /// <summary>SOLO PRUEBAS: borra todas las gotas.</summary>
+        public static void TestClearAll()
+        {
+            if (instance != null) instance.drops.Clear();
+        }
+
+        private void OnDestroy()
+        {
+            if (instance == this) instance = null;
+        }
+
+        private static bool IsServerSide
+        {
+            get
+            {
+                var nm = NetworkManager.Singleton;
+                return nm == null || !nm.IsListening || nm.IsServer;
+            }
+        }
+
+        private void Update()
+        {
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            if (sea == null) sea = FindFirstObjectByType<WaterDeathZone>();
+            if (Time.time >= ratsRefreshAt)
+            {
+                ratsRefreshAt = Time.time + 0.4f;
+                rats.Clear();
+                foreach (var h in FindObjectsByType<NetworkHealth>(FindObjectsSortMode.None))
+                    if (h != null && h.IsSpawned && !h.IsDead.Value) rats.Add(h);
+            }
+
+            bool server = IsServerSide;
+            float wind = NetworkTurnManager.WindAcceleration;
+            for (int i = drops.Count - 1; i >= 0; i--)
+            {
+                var d = drops[i];
+                d.age += dt;
+                d.life -= dt;
+                if (d.life <= 0f || (sea != null && d.pos.y < sea.SurfaceY)) { drops.RemoveAt(i); continue; }
+
+                d.vel.y -= Gravity * dt;
+                d.vel.x += wind * 0.35f * dt;
+                Vector2 next = d.pos + d.vel * dt;
+
+                // Contra el terreno: salpica, apaga el fuego de alrededor y se acaba.
+                if (DestructibleTerrain.IsSolidAtWorld(next))
+                {
+                    if (Random.value < 0.25f) Fx.Sparks(d.pos, 1, new Color(0.7f, 0.88f, 1f, 0.9f), 0.6f, 1.8f);
+                    if (Random.value < 0.15f) DestructibleTerrain.StainAtWorld(next, new Color32(52, 44, 40, 255), 1, 0.25f);   // tierra mojada
+                    FireSystem.Douse(d.pos, 0.45f);
+                    drops.RemoveAt(i);
+                    continue;
+                }
+                d.pos = next;
+
+                // Contra una rata: se acaba y (en el servidor) cuenta.
+                if (d.age > 0.1f && HitRat(d, server))
+                {
+                    drops.RemoveAt(i);
+                    continue;
+                }
+                drops[i] = d;
+            }
+
+            Draw();
+
+            if (server && Time.time >= nextTick)
+            {
+                nextTick = Time.time + PushTick;
+                ServerApply();
+            }
+        }
+
+        /// <summary>¿La gota ha dado a una rata? En el servidor apunta el empujón y el trago.</summary>
+        private bool HitRat(in Drop d, bool server)
+        {
+            foreach (var h in rats)
+            {
+                if (h == null) continue;
+                Vector2 c = h.BodyCenter;
+                if (Mathf.Abs(d.pos.x - c.x) > 0.3f || d.pos.y < c.y - 0.38f || d.pos.y > c.y + 0.42f) continue;
+
+                if (Random.value < 0.3f) Fx.Sparks(d.pos, 1, new Color(0.75f, 0.9f, 1f, 0.9f), 0.5f, 1.5f);
+                FireSystem.Douse(c, 0.5f);   // a la rata que ardía, se le apaga el fuego de encima
+                if (Time.time >= nextSplashSound)
+                {
+                    nextSplashSound = Time.time + 0.18f;
+                    Sfx.Play(Sfx.Id.Plip, 0.35f, 0.25f);
+                }
+                if (server)
+                {
+                    pushAcc.TryGetValue(h, out var p);
+                    pushAcc[h] = p + d.vel.normalized * PushPerDrop;
+                    // Desde ARRIBA y bajando = le cae encima → trago de agua.
+                    if (d.vel.y < -0.5f && d.pos.y > c.y + 0.05f)
+                    {
+                        drownAcc.TryGetValue(h, out var a);
+                        drownAcc[h] = a + DrownPerDrop;
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>(SERVIDOR) Reparte lo acumulado: empujones y daño por ahogo.</summary>
+        private void ServerApply()
+        {
+            if (pushAcc.Count == 0 && drownAcc.Count == 0) return;
+            foreach (var kv in pushAcc)
+            {
+                var h = kv.Key;
+                if (h == null || !h.IsSpawned || h.IsDead.Value) continue;
+                Vector2 f = kv.Value;
+                if (f.sqrMagnitude < 0.0001f) continue;
+                f = Vector2.ClampMagnitude(f, MaxPushPerTick);
+                // Un poquito hacia arriba: así la despega del suelo y la arrastra
+                // en vez de clavarla contra él.
+                if (Mathf.Abs(f.x) > 0.3f) f.y = Mathf.Max(f.y, Mathf.Abs(f.x) * 0.25f);
+                h.PushClientRpc(f, 0.3f);
+            }
+            foreach (var kv in drownAcc)
+            {
+                var h = kv.Key;
+                if (h == null || !h.IsSpawned || h.IsDead.Value) continue;
+                int dmg = Mathf.FloorToInt(kv.Value);
+                if (dmg <= 0) continue;
+                h.ApplyDamageServer(dmg, h.BodyCenter + Vector2.up * 0.3f, DamageType.Drown, h.BodyCenter + Vector2.up);
+            }
+            // Lo que sobra de daño (decimales) se guarda para el siguiente reparto.
+            var keep = new List<(NetworkHealth, float)>();
+            foreach (var kv in drownAcc) { float rest = kv.Value - Mathf.Floor(kv.Value); if (rest > 0.01f && kv.Key != null) keep.Add((kv.Key, rest)); }
+            pushAcc.Clear();
+            drownAcc.Clear();
+            foreach (var (h, r) in keep) drownAcc[h] = r;
+        }
+
+        // ============================================================
+        //  DIBUJO
+        // ============================================================
+        private void Draw()
+        {
+            while (pool.Count < drops.Count)
+            {
+                var go = new GameObject("Gota");
+                go.transform.SetParent(transform, false);
+                var sr = go.AddComponent<SpriteRenderer>();
+                sr.sprite = WeaponArt.WaterDrop();
+                sr.sortingOrder = 71;
+                pool.Add(sr);
+            }
+            for (int i = 0; i < pool.Count; i++)
+            {
+                var sr = pool[i];
+                if (i >= drops.Count)
+                {
+                    if (sr.enabled) sr.enabled = false;
+                    continue;
+                }
+                var d = drops[i];
+                if (!sr.enabled) sr.enabled = true;
+                // Gota estirada en la dirección en que va (parece un chorro).
+                float sp = d.vel.magnitude;
+                float stretch = Mathf.Clamp(1f + sp * 0.08f, 1f, 2.2f);
+                sr.transform.position = new Vector3(d.pos.x, d.pos.y, 0f);
+                sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.vel.y, d.vel.x) * Mathf.Rad2Deg - 90f);
+                sr.transform.localScale = new Vector3(1.4f, 1.4f * stretch, 1f);
+                sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(d.life * 3f));
+            }
+        }
+    }
+}

@@ -238,11 +238,23 @@ namespace Ratms.Networking
             "¡Me cago en tu queso!", "¡Hijo de rata!", "¡Te reviento el hocico!", "¡Ven aquí, sarnosa de mierda!",
             "¡Te voy a hacer paté!", "¡Vas a acabar en una hamburguesa!", "¡Te arranco la cola y me hago un llavero!",
             "¡Tu familia es de laboratorio y lo sabes!",
+            // 0.41: más mala leche
+            "¡Te voy a dar más hostias que pelos tienes!", "¡Vas a volar más que un Ryanair!", "¡Tienes la puntería de un borracho a las seis de la mañana!",
+            "¡Corre, que te cojo y te hago croquetas!", "¡Eres el eslabón perdido entre la rata y la cucaracha!", "¡Hueles a sobaco de topo!",
+            "¡Te parto la cola en tres trozos!", "¡A ti te parió una alcantarilla atascada!", "¡Te mando al hoyo con lazo y todo!",
+            "¡Mira cómo tiemblas, gallina!", "¡Ponte a cubierto, que vengo cargadita!", "¡Tu abuela disparaba mejor, y era un queso!",
+            "¡Más que una rata eres un fiambre con patas!", "¡Te voy a dejar el hocico como un colador!", "¡Prepárate para el chapuzón!",
+            "¡Te pienso usar de alfombra!", "¡Menudo careto de víctima tienes!", "¡Ven a por mí si te quedan patas!",
         };
         public static readonly string[] TurnStart =
         {
             "¡A por ellos!", "¡Por el queso!", "Esto va a doler...", "¡Al ataque!", "¿Quién quiere guerra?",
             "Huele a victoria", "Ni un paso atrás", "¡Que tiemble la cloaca!", "Mamá, ¡mírame!", "Vamos allá...",
+            // 0.41
+            "Que alguien llame a una ambulancia… pero no para mí.", "Hoy alguien acaba de abono.", "Dejadme, que esto lo hago yo.",
+            "Respira hondo… y a reventar.", "Huele a pólvora y a queso. Mi olor favorito.", "¿Quién ha pedido carne picada?",
+            "Tranquilos, tengo un plan. Más o menos.", "Uy, qué ganas tenía.", "Esta vez sí que sí.", "Me he levantado con el pie de palo izquierdo.",
+            "¿Y si apunto con los ojos cerrados?", "Que empiece la carnicería.", "Voy a hacer una tontería, mirad.",
         };
         // ------------------------------------------------------------
         //  0.39 — FRASES DE MEMES Y POLÍTICA (sátira para todos por igual).
@@ -270,6 +282,15 @@ namespace Ratms.Networking
             "Te dura menos la vida que un gobierno en Italia.", "Más falsa que una promesa electoral.",
             "Eres más inútil que el Senado.", "Esta dinamita la pagas tú con tus impuestos, payasa.",
             "Te voy a dar más palos que a un piñata en campaña electoral.", "Tu puntería da más pena que el precio del alquiler.",
+            // 0.41
+            "Te veo más perdida que un ministro en el metro.", "Tienes menos futuro que el bipartidismo.",
+            "Esto va a escocer más que la factura de la luz.", "Te reviento y luego lo llamo ‘misión de paz’.",
+            "Mi bazuca tiene más apoyos que tu partido.", "Tu plan tiene más agujeros que el presupuesto.",
+            "Ni con un rescate de la UE te salvas.", "Vas a durar menos que un tuit borrado.",
+            "Te pongo un arancel del doscientos por cien en la cara.", "Tú no eres rata, eres un bot ruso.",
+            "Esto es más tóxico que un grupo de WhatsApp de padres.", "Menuda chapa me estás dando. Pum.",
+            "Ratilla, no te ofendas, pero eres NPC.", "Te falta más aura que a un lunes.", "POV: estás a punto de palmar.",
+            "Esto no es un ataque, es contenido.", "Le doy like a tu lápida.", "Cállate, que tú eres de los que ponen la piña en la pizza.",
         };
 
         public static readonly string[] MemeTurnStart =
@@ -278,17 +299,29 @@ namespace Ratms.Networking
             "Tranquilos, que esto lo arreglo yo en dos tuits.", "¿Sabe usted con quién está hablando?",
             "Lo que diga el CIS.", "Hoy no toca… ¡bueno, sí toca!", "Modo sigma: activado.",
             "Es mi turno y voy a hacer las cosas… pero bien.", "Esto es un rescate, pero de ratas.",
+            // 0.41
+            "Rueda de prensa sin preguntas: ¡fuego!", "Lo he consultado con la almohada y la almohada dice que dispare.",
+            "Hoy vengo en modo campaña electoral: prometo cráteres.", "Me salto el debate y voy directa a la bazuca.",
+            "Esto es una operación militar especial, no una guerra.", "Bienvenidos a mi TED Talk: cómo reventar ratas.",
+            "Chat, ¿le disparo? Vale, le disparo.", "Main character energy.", "Vengo a cobrar el IVA en metralla.",
+            "Hoy me toca hacer historia… o el ridículo.",
         };
 
         public static readonly string[] MemeHurt =
         {
             "¡Esto es lawfare!", "¡Bulo! ¡Bulo!", "Emotional damage.", "¡Me han hackeado la cola!", "¡Esto no estaba en el programa!",
+            // 0.41
+            "¡Pido una moción de censura!", "¡Esto lo denuncio en Twitter!", "¡Exijo hablar con el encargado!", "Bro, ¿en serio?",
+            "¡Que alguien me grabe, que esto va a TikTok!", "¡Mi abogado se va a enterar!", "¡Esto es un ataque a la democracia ratuna!",
         };
 
         public static readonly string[] MemeLaughs =
         {
             "¡Siuuu!", "Gg ez.", "Get rekt.", "¡Mayoría absoluta!", "Ratatouille, pero de verdad.", "¡Sin pruebas, pero sin dudas!",
             "¡Qué gustazo da reventarte!", "¡Mmm, qué crujiente!", "¡Ñam, carne picada!", "¡Eso ha sonado a gloria!",
+            // 0.41
+            "¡Clip para el TikTok!", "¡Ratio!", "¡Le he hecho un speedrun!", "¡Eso va directo al vídeo de recopilación!",
+            "¡Toma, papel mojado!", "¡Lo he votado y ha salido que revientes!", "¡Desmontado más rápido que un mueble de Ikea!",
         };
 
         public static readonly string[] MemeDeath =
@@ -296,12 +329,46 @@ namespace Ratms.Networking
             "F en el chat.", "Dimito.", "Era un montaje.", "Esto es culpa del gobierno.",
             "Hecha puré.", "Al tupper.", "Ahora es abono.", "Pa' hamburguesas.", "Esparcida por toda la trinchera.",
             "Me voy, pero volveré… en la próxima legislatura.", "Se fue a por tabaco.", "Game over, rata.",
+            // 0.41
+            "Hasta la vista, baby.", "Desconectada del servidor de la vida.", "Respawn en 3… 2… nunca.", "Ha sido un placer, de verdad que no.",
+            "Ahora es contenido para el telediario.", "Puré de rata, receta de la abuela.", "La han dejado como un mapa de carreteras.",
         };
 
         public static readonly string[] MemeVictory =
         {
             "¡Make Ratms Great Again!", "¡Mayoría absoluta!", "¡Viva el vino y vivan las ratas!",
             "Ganamos. Los demás, al Senado.", "¡Exprópiese la victoria!", "Skill issue de los demás.",
+        };
+
+        // ------------------------------------------------------------
+        //  0.41 — ÚLTIMAS PALABRAS (con el detonador de TNT en la mano)
+        // ------------------------------------------------------------
+        public static readonly string[] LastWords =
+        {
+            "Decidle a mi queso que lo quise.", "Si me voy, me llevo a alguien.", "Adiós, mundo cruel…", "Esto no acaba aquí… bueno, sí.",
+            "¡Me llevo a quien pille!", "Apartaos, que voy a hacer una tontería.", "Mi testamento: todo para el gato. Es broma.",
+            "Para mí que esto lleva demasiada mecha…", "¡Si caigo, caigo con estilo!", "¿Y este botón para qué era?",
+            "Ni un paso atrás… ni uno adelante tampoco.", "Recordadme guapa.", "¡Por el queso eterno!", "Contad hasta tres… ¡no, hasta uno!",
+        };
+        public static readonly string[] MemeLastWords =
+        {
+            "Esto es un adiós, no un hasta luego. Dimito.", "F en el chat, chicos.", "Me piro, vampiro.", "Que me entierren con mi bazuca.",
+            "Dadle like y suscribíos.", "Me tomo un descanso indefinido de la política.", "Antes de irme: era bulo.", "Siuuuuu… ¡BUM!",
+            "Último decreto: ¡que exploten todos!", "Ha sido un placer haceros perder el tiempo.",
+        };
+
+        // ------------------------------------------------------------
+        //  0.41 — AHOGÁNDOSE (pistola y globos de agua)
+        // ------------------------------------------------------------
+        public static readonly string[] DrownQuips =
+        {
+            "¡Glu, glu, glu!", "¡Que no sé nadar!", "¡Agua no, que encojo!", "¡Me cago en el fontanero!", "¡Que me ahogo, cabrón!",
+            "¡Brrr, qué frío!", "¡Me has mojado el bigote!", "¡Mi pelo! ¡Mi precioso pelo!", "¡Ahora huelo a perro mojado!",
+        };
+        public static readonly string[] MemeDrown =
+        {
+            "¡Esto es la DANA!", "¡Me han hecho un ice bucket challenge!", "¡Glu, glu… era bulo!", "¡Que alguien llame a Protección Civil!",
+            "Modo sirena: activado.", "¡Que esto no es una piscina municipal!",
         };
 
         /// <summary>

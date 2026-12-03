@@ -191,7 +191,7 @@ namespace Ratms.Networking
         /// </summary>
         private void TryInjureServer(int amount, int newHp, DamageType type, Vector2? source)
         {
-            if (!MatchRules.EffectiveMutilations || type == DamageType.Water || newHp <= 0) return;
+            if (!MatchRules.EffectiveMutilations || type == DamageType.Water || type == DamageType.Drown || newHp <= 0) return;
             float hpFrac = newHp / (float)Mathf.Max(1, MaxHealth);
             float chance = type == DamageType.Fall ? (amount >= 20 ? 0.5f : 0f)
                          : amount >= 35 ? 0.75f : amount >= 25 ? 0.45f : (amount >= 12 && hpFrac <= 0.4f) ? 0.3f : 0f;
@@ -265,6 +265,23 @@ namespace Ratms.Networking
                 return bodyCollider != null && bodyCollider.enabled
                     ? (Vector2)bodyCollider.bounds.center
                     : (Vector2)transform.position;
+            }
+        }
+
+        /// <summary>
+        ///  0.41 — Altura de los PIES de la rata (borde de abajo de su collider).
+        ///  El agua mata en cuanto los pies se mojan: antes se miraba el centro
+        ///  del cuerpo y, en un fondo poco hondo (playa, canal), la rata se
+        ///  quedaba de pie "encima del agua" sin morir.
+        /// </summary>
+        public float FeetY
+        {
+            get
+            {
+                if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
+                return bodyCollider != null && bodyCollider.enabled
+                    ? bodyCollider.bounds.min.y
+                    : transform.position.y;
             }
         }
 
@@ -371,6 +388,13 @@ namespace Ratms.Networking
 
             if (newHp <= 0)
             {
+                // 0.41: como en Worms, la rata que muere en tierra (no en el
+                // agua) saca un detonador de TNT y REVIENTA al cabo de un
+                // momento, haciendo daño alrededor. Se apunta ANTES de avisar
+                // de la muerte: así el turno y la victoria esperan al bombazo.
+                var tmD = NetworkTurnManager.Instance;
+                if (type != DamageType.Water && tmD != null && tmD.DeathBlastNet.Value)
+                    tmD.ScheduleDeathBlastServer(BodyCenter);
                 IsDead.Value = true;
                 OnDiedServer?.Invoke(this);
             }
@@ -441,6 +465,25 @@ namespace Ratms.Networking
             if (move != null) move.BeginKnockbackFlight(freeFlightSeconds);
         }
 
+        /// <summary>
+        ///  0.41 — EMPUJÓN SUAVE Y CONTINUO (chorro y globos de agua). A
+        ///  diferencia de <see cref="ApplyKnockbackClientRpc"/> NO pone a cero
+        ///  la velocidad vertical: llegan varios seguidos (uno cada pocas
+        ///  décimas) y, si la frenasen, la rata se quedaría flotando en el aire.
+        ///  Lo aplica solo el dueño, como el resto de la física de la rata.
+        /// </summary>
+        [ClientRpc]
+        public void PushClientRpc(Vector2 force, float freeFlightSeconds = 0.3f)
+        {
+            if (!IsOwner || IsDead.Value) return;
+            var rb = GetComponent<Rigidbody2D>();
+            if (rb == null) return;
+            var mv = GetComponent<NetworkPlayerMovement>();
+            if (mv != null) force *= mv.Body.knock;
+            rb.AddForce(force, ForceMode2D.Impulse);
+            if (mv != null) mv.BeginKnockbackFlight(freeFlightSeconds);
+        }
+
         // ==============================================================
         // POPUPS
         // ==============================================================
@@ -456,6 +499,19 @@ namespace Ratms.Networking
             lastDamageType = type;
             WorldDamagePopup.Spawn(hitPoint, amount, type);
             if (type == DamageType.Water) { Fx.Splash(hitPoint); Sfx.Play(Sfx.Id.Splash); RatVoice.Say(this, RatVoice.Kind.Splash); return; }
+            if (type == DamageType.Drown)
+            {
+                // 0.41: el agua de las armas ahoga, pero no hace sangre: gárgaras.
+                Career.OnHit(CurrentTurnRat(), GetComponent<NetworkPlayerMovement>(), amount);
+                Fx.Splash(BodyCenter + Vector2.up * 0.25f);
+                Sfx.Play(Sfx.Id.Splash, 0.35f, 0.2f);
+                RatVoice.Say(this, RatVoice.Kind.Splash, 0.7f);
+                var lookW = GetComponent<RatAppearance>();
+                if (lookW != null) lookW.HitFlash();
+                if (!lethal && PlayerPrefs.GetInt("opt_laughs", 1) == 1 && Random.value < 0.3f)
+                    WorldDamagePopup.SpawnImpact(BodyCenter + Vector2.up * 0.9f, RatLines.Mix(RatLines.DrownQuips, RatLines.MemeDrown), new Color(0.6f, 0.85f, 1f));
+                return;
+            }
             bool laughs = PlayerPrefs.GetInt("opt_laughs", 1) == 1;
 
             Career.OnHit(CurrentTurnRat(), GetComponent<NetworkPlayerMovement>(), amount);   // 0.35
@@ -496,16 +552,24 @@ namespace Ratms.Networking
         {
             "¡Mi cola!", "¡Eso escuece!", "¡Mis bigotes!", "¡Que me desangro!", "¡Auch, cabrón!",
             "¡Ratas!", "¡Mamáaa!", "¡Me has dejado tuerta!", "¡Eso no se hace!", "¡Uy, la víscera!",
+            // 0.41
+            "¡Mis riñones!", "¡Que era nuevo este pellejo!", "¡Me cago en tu estampa!", "¡Eso ha dolido hasta en el alma!",
+            "¡Ay, que me desmonto!", "¡Hijo de la gran rata!", "¡Mi cola no, por favor!", "¡Que me pongo de mal humor!",
         };
         private static readonly string[] Laughs =
         {
             "¡JA, JA, JA!", "¡JIJIJIJI!", "¡Chúpate esa!", "¡Toma ya!", "¡Al hoyo!", "¡Ñiec, ñiec!", "¡JE, JE!",
             "¡Qué gustazo!", "¡Toma, guarra!", "¡Revienta, cabrona!",
+            // 0.41
+            "¡Ahí te quedas!", "¡Por listilla!", "¡Ese ha dolido, eh!", "¡A tomar por saco!", "¡Para que aprendas!", "¡Jo, jo, jo, carnicería!",
         };
         private static readonly string[] DeathQuips =
         {
             "¡Al queso eterno!", "Fiambre de trinchera", "Otra para el foso", "Ratatouille", "Se acabó la guerra para esta",
             "Tanto queso para esto...", "Directa al hoyo", "Requiescat in pizza", "Carne de cañón", "¡Adiós, mundo cruel!",
+            // 0.41
+            "Esparcida en cómodos trocitos", "Ahora es decoración", "Que la tierra le sea ligera… y explosiva", "Ratita a la plancha",
+            "Ya no huele a queso, huele a pólvora", "Murió como vivió: haciendo el idiota",
         };
 
         private static string Pick(string[] arr) => arr[Random.Range(0, arr.Length)];
@@ -538,7 +602,31 @@ namespace Ratms.Networking
             // En el agua no: ya hay salpicadura.
             if (lastDamageType != DamageType.Water)
             {
-                Vector2 b = BodyCenter;
+                Vector2 b0 = BodyCenter;
+                var tmD = NetworkTurnManager.Instance;
+                if (tmD != null && tmD.DeathBlastNet.Value)
+                {
+                    // 0.41: antes de reventar, el detonador de TNT (como en Worms).
+                    // DeathBomb dibuja una copia de la rata (esta se apaga ya) y,
+                    // al acabar la cuenta, llama a BurstGore.
+                    DeathBomb.Play(this, b0);
+                }
+                else BurstGore(b0);
+            }
+            Sfx.Play(Sfx.Id.Squeak, 0.35f);
+            RatVoice.Say(this, RatVoice.Kind.Death);   // 0.33: su último grito
+            ApplyDeathVisual();
+        }
+
+        /// <summary>
+        ///  La rata REVIENTA: vísceras, sangre a las vecinas, lápida, cámara
+        ///  lenta y frase. Desde 0.41 lo llama <see cref="DeathBomb"/> al
+        ///  explotar el TNT (o directamente si la regla está apagada).
+        ///  <paramref name="b"/> = centro del cuerpo al morir (la rata ya está apagada).
+        /// </summary>
+        public void BurstGore(Vector2 b)
+        {
+            {
                 var look = GetComponent<RatAppearance>();
                 Fx.Gibs(b, look != null ? look.Team : (Color32?)null);
                 // Las vecinas acaban PRINGADAS de la que ha reventado.
@@ -557,9 +645,6 @@ namespace Ratms.Networking
                 if (PlayerPrefs.GetInt("opt_laughs", 1) == 1)
                     WorldDamagePopup.SpawnImpact(b + Vector2.up * 1.3f, RatLines.Mix(DeathQuips, RatLines.MemeDeath), new Color(0.95f, 0.25f, 0.2f));
             }
-            Sfx.Play(Sfx.Id.Squeak, 0.35f);
-            RatVoice.Say(this, RatVoice.Kind.Death);   // 0.33: su último grito
-            ApplyDeathVisual();
         }
 
         private void ApplyDeathVisual()

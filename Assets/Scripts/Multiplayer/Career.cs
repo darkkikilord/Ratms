@@ -79,7 +79,7 @@ namespace Ratms.Networking
             new() { id = "winner", name = "Primera victoria", desc = "Gana una partida.", progress = d => d.wins, goal = 1 },
             new() { id = "champion", name = "Campeón", desc = "Gana 10 partidas.", progress = d => d.wins, goal = 10, hat = RatLook.HatType.Corona },
             new() { id = "flawless", name = "Sin un rasguño", desc = "Gana sin perder ninguna rata.", progress = d => d.flawless, goal = 1 },
-            new() { id = "drown", name = "Al agua, patos", desc = "Ahoga a 10 ratas enemigas.", progress = d => d.killsByType[(int)DamageType.Water], goal = 10 },
+            new() { id = "drown", name = "Al agua, patos", desc = "Ahoga a 10 ratas enemigas.", progress = d => d.killsByType[(int)DamageType.Water] + d.killsByType[(int)DamageType.Drown], goal = 10 },
             new() { id = "fire", name = "Pirómano", desc = "15 bajas con fuego.", progress = d => d.killsByType[(int)DamageType.Fire], goal = 15 },
             new() { id = "melee", name = "Cuerpo a cuerpo", desc = "10 bajas a golpes.", progress = d => d.killsByType[(int)DamageType.Melee], goal = 10, hat = RatLook.HatType.Bicornio },
             new() { id = "sniper", name = "Ojo de halcón", desc = "10 bajas a balazos.", progress = d => d.killsByType[(int)DamageType.Bullet], goal = 10, hat = RatLook.HatType.Vaquero },

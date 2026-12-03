@@ -73,6 +73,7 @@ namespace Ratms.Networking
             bool hold = w == WeaponsMenuUI.WeaponId.Flamethrower;
             string fire = charge ? T("ESPACIO: mantén para cargar, suelta para disparar")
                         : hold ? T("ESPACIO: mantén para echar fuego")
+                        : w == WeaponsMenuUI.WeaponId.WaterGun ? T("ESPACIO: mantén para echar agua")
                         : w == WeaponsMenuUI.WeaponId.Dynamite ? T("ESPACIO: soltarla y ¡a correr!")
                         : w == WeaponsMenuUI.WeaponId.Rope ? T("ESPACIO: lanzar la cuerda")
                         : w == WeaponsMenuUI.WeaponId.Bat ? T("ESPACIO: batazo")

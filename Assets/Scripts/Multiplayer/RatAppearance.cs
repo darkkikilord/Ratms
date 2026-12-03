@@ -63,6 +63,9 @@ namespace Ratms.Networking
         /// <summary>Aspecto de esta rata.</summary>
         public RatLook Look { get; private set; }
 
+        /// <summary>0.41: el SpriteRenderer que dibuja la rata (DeathBomb copia su último fotograma).</summary>
+        public SpriteRenderer BodyRenderer => sr;
+
         private float flashUntil;
         private NetworkHealth health;
         private int wound;

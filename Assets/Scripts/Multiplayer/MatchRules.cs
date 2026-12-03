@@ -28,6 +28,8 @@ namespace Ratms.Networking
         Minas,
         /// <summary>Munición infinita de todo.</summary>
         BarraLibre,
+        /// <summary>0.41: casi sin armas al empezar; el arsenal sale de las cajas.</summary>
+        Escasez,
     }
 
     /// <summary>
@@ -172,14 +174,14 @@ namespace Ratms.Networking
 
         /// <summary>El editor de reglas: cambia el modo y lo recuerda.</summary>
         public static void SaveGame(GameMode g) { game = g; PlayerPrefs.SetInt("rule_mode", (int)g); }
-        public const int GameModeCount = 6;
+        public const int GameModeCount = 7;
         /// <summary>Modo que se juega DE VERDAD (en práctica, siempre normal).</summary>
         public static GameMode EffectiveGame => Mode == MatchMode.Practice ? GameMode.Normal : Game;
 
         public static string GameName(GameMode g) => g switch
         {
             GameMode.Fuertes => "Fuertes", GameMode.Colina => "Colina", GameMode.Duelo => "Duelo",
-            GameMode.Minas => "Minas", GameMode.BarraLibre => "Barra libre", _ => "Normal",
+            GameMode.Minas => "Minas", GameMode.BarraLibre => "Barra libre", GameMode.Escasez => "Escasez", _ => "Normal",
         };
         public static string GameDescription(GameMode g) => g switch
         {
@@ -188,6 +190,7 @@ namespace Ratms.Networking
             GameMode.Duelo => "Una rata por equipo y un arma al azar en cada turno.",
             GameMode.Minas => "El mapa empieza sembrado de minas. Pisa con cuidado.",
             GameMode.BarraLibre => "Munición infinita de todas las armas. Caos total.",
+            GameMode.Escasez => "Empiezas con bate, cuerda y poco más. Las armas salen de las cajas: ¡ve a por ellas!",
             _ => "Todos contra todos: gana el último equipo en pie.",
         };
 
@@ -262,6 +265,7 @@ namespace Ratms.Networking
         {
             if (Mode == MatchMode.Practice) return w == WeaponsMenuUI.WeaponId.SelectRat ? 0 : -1;
             if (EffectiveGame == GameMode.BarraLibre) return w == WeaponsMenuUI.WeaponId.SelectRat ? 2 : -1;
+            if (EffectiveGame == GameMode.Escasez) return ScarceAmmo(w);
             return w switch
             {
                 WeaponsMenuUI.WeaponId.Grenade => 3,
@@ -307,9 +311,44 @@ namespace Ratms.Networking
                 WeaponsMenuUI.WeaponId.Blowtorch => 1,
                 WeaponsMenuUI.WeaponId.Drill => 1,
                 WeaponsMenuUI.WeaponId.Girder => 2,
+                // 0.41 — agua
+                WeaponsMenuUI.WeaponId.WaterGun => 2,
+                WeaponsMenuUI.WeaponId.WaterBalloon => 2,
                 _ => -1,   // bayoneta infinita, como el bate   // bazuca, escopeta, bate, cuerda y metralleta: infinitas
             };
         }
+
+        /// <summary>
+        ///  0.41 — MODO ESCASEZ: se empieza casi con las manos vacías para que
+        ///  la partida vaya más despacio y no se use siempre lo mismo. Infinito
+        ///  solo lo básico para no quedarse sin nada que hacer (bate, empujón,
+        ///  cuerda); un par de tiros de bazuca, granada y escopeta, y TODO lo
+        ///  demás sale de las cajas, que caen casi cada turno.
+        /// </summary>
+        public static int ScarceAmmo(WeaponsMenuUI.WeaponId w) => w switch
+        {
+            WeaponsMenuUI.WeaponId.Bat => -1,
+            WeaponsMenuUI.WeaponId.Prod => -1,
+            WeaponsMenuUI.WeaponId.Rope => -1,
+            WeaponsMenuUI.WeaponId.Bazooka => 1,
+            WeaponsMenuUI.WeaponId.Grenade => 1,
+            WeaponsMenuUI.WeaponId.Shotgun => 1,
+            WeaponsMenuUI.WeaponId.SelectRat => 1,
+            _ => 0,
+        };
+
+        /// <summary>
+        ///  0.41 — TNT AL MORIR: la rata que muere en tierra saca un detonador
+        ///  y revienta al momento, haciendo daño alrededor (como en Worms).
+        /// </summary>
+        public static bool DeathBlast
+        {
+            get => PlayerPrefs.GetInt("rule_deathtnt", 1) == 1;
+            set => PlayerPrefs.SetInt("rule_deathtnt", value ? 1 : 0);
+        }
+        /// <summary>(Pruebas) fuerza la regla sin tocar las preferencias.</summary>
+        public static bool? OverrideDeathBlast;
+        public static bool EffectiveDeathBlast => OverrideDeathBlast ?? DeathBlast;
 
         /// <summary>Barriles de gasolina en el mapa al empezar.</summary>
         public static int Barrels

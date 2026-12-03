@@ -19,6 +19,15 @@ namespace Ratms.Networking
             for (int i = 0; i < n; i++) FireSystem.Spawn(pos[i], vel[i], life[i]);
         }
 
+        /// <summary>0.41: nace AGUA (pistola / globo) en todos los clientes. Ver <see cref="WaterSystem"/>.</summary>
+        [ClientRpc]
+        public void WaterClientRpc(Vector2[] pos, Vector2[] vel, float life)
+        {
+            if (pos == null || vel == null) return;
+            int n = Mathf.Min(pos.Length, vel.Length);
+            for (int i = 0; i < n; i++) WaterSystem.Spawn(pos[i], vel[i], life);
+        }
+
         /// <summary>Una rata se está quemando: humo, chispas y un "¡AY!" (local, en todos).</summary>
         [ClientRpc]
         public void BurningFxClientRpc(ulong ratId)

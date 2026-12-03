@@ -93,7 +93,13 @@ namespace Ratms.UI
             MatchRules.SuddenDeathMinutes = Sd[TrenchGUI.Choice(new Rect(r.x, y, r.width, rowH), "Muerte súbita", new[] { "5 min", "10 min", "15 min", "Nunca" }, Idx(Sd, MatchRules.SuddenDeathMinutes, 1))]; y += gap;
             MatchRules.Barrels = Barrels[TrenchGUI.Choice(new Rect(r.x, y, r.width, rowH), "Barriles", new[] { "Ninguno", "Pocos", "Normal", "Muchos" }, Idx(Barrels, MatchRules.Barrels, 2))]; y += gap;
             MatchRules.CrateChance = Crates[TrenchGUI.Choice(new Rect(r.x, y, r.width, rowH), "Cajas", new[] { "Nunca", "Pocas", "Normal", "Muchas" }, Idx(Crates, MatchRules.CrateChance, 2))]; y += gap;
-            MatchRules.Mutilations = TrenchGUI.Toggle(new Rect(r.x, y, r.width, rowH), "Mutilaciones", MatchRules.Mutilations, 230f); y += gap;
+            {
+                // 0.41: "TNT al morir" en la misma fila que las mutilaciones (no cabe otra fila)
+                float half = (r.width - 10f) * 0.5f;
+                MatchRules.Mutilations = TrenchGUI.Toggle(new Rect(r.x, y, half, rowH), "Mutilaciones", MatchRules.Mutilations, 230f);
+                MatchRules.DeathBlast = TrenchGUI.Toggle(new Rect(r.x + half + 10f, y, half, rowH), "TNT al morir", MatchRules.DeathBlast, 190f);
+                y += gap;
+            }
             {
                 // 0.30.2: a la derecha, "Niebla: sí/no" (apagada por defecto)
                 float fw = 190f;

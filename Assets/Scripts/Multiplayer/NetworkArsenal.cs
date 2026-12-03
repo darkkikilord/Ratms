@@ -34,6 +34,14 @@ namespace Ratms.Networking
         [Tooltip("Velocidad de salida del fuego (u/s). Más = llega más lejos.")]
         [SerializeField] private float flameSpeed = 10.5f;
 
+        [Header("Pistola de agua (0.41)")]
+        [Tooltip("Segundos de agua por uso (lo que dura el chorro manteniendo ESPACIO).")]
+        [SerializeField] private float waterTankSeconds = 2.6f;
+        [Tooltip("Cada cuánto se manda un chorro de gotas al servidor (s).")]
+        [SerializeField] private float waterInterval = 0.06f;
+        [Tooltip("Velocidad de salida del agua (u/s). Más = llega más lejos.")]
+        [SerializeField] private float waterSpeed = 12.5f;
+
         [Header("Metralleta")]
         [SerializeField] private int burstBullets = 14;
         [SerializeField] private float burstInterval = 0.065f;
@@ -58,12 +66,15 @@ namespace Ratms.Networking
         // Estado del dueño
         private bool flaming;
         private float fuelLeft, nextFlameSend;
+        private bool spraying;
+        private float waterLeft, nextWaterSend;
 
         /// <summary>¿Está escupiendo fuego ahora mismo? (dueño)</summary>
         public bool Flaming => flaming;
 
         /// <summary>Gasolina que queda (0-1) para la barrita del HUD.</summary>
-        public float Fuel01 => flaming ? Mathf.Clamp01(fuelLeft / flameFuelSeconds) : 1f;
+        public float Fuel01 => flaming ? Mathf.Clamp01(fuelLeft / flameFuelSeconds)
+                             : spraying ? Mathf.Clamp01(waterLeft / waterTankSeconds) : 1f;
 
         /// <summary>PRUEBA AUTOMÁTICA: punto del mapa donde "hace clic" el ataque aéreo.</summary>
         public Vector2? TestStrikeTarget { get; set; }
@@ -81,7 +92,8 @@ namespace Ratms.Networking
         /// <summary>¿Es un arma de este componente?</summary>
         public static bool Handles(WeaponsMenuUI.WeaponId id) =>
             id == WeaponsMenuUI.WeaponId.Flamethrower || id == WeaponsMenuUI.WeaponId.MachineGun ||
-            id == WeaponsMenuUI.WeaponId.AirStrike || id == WeaponsMenuUI.WeaponId.Napalm;
+            id == WeaponsMenuUI.WeaponId.AirStrike || id == WeaponsMenuUI.WeaponId.Napalm ||
+            id == WeaponsMenuUI.WeaponId.WaterGun;
 
         // ==============================================================
         //  ENTRADA (solo el dueño, lo llama NetworkPlayerMovement)
@@ -114,6 +126,24 @@ namespace Ratms.Networking
                     }
                     return false;
 
+                case WeaponsMenuUI.WeaponId.WaterGun:
+                    // 0.41: como el lanzallamas, pero con agua (empuja y ahoga).
+                    if (fireDown && !spraying) { spraying = true; waterLeft = waterTankSeconds; nextWaterSend = 0f; }
+                    if (!spraying) return false;
+                    waterLeft -= Time.deltaTime;
+                    if (Time.time >= nextWaterSend)
+                    {
+                        nextWaterSend = Time.time + waterInterval;
+                        WaterServerRpc(dir);
+                    }
+                    if (fireUp || waterLeft <= 0f)
+                    {
+                        spraying = false;
+                        endTurnIn = 3f;   // que se vea caer el agua (y te dé tiempo a apartarte)
+                        return true;
+                    }
+                    return false;
+
                 case WeaponsMenuUI.WeaponId.MachineGun:
                     if (!fireDown) return false;
                     BurstServerRpc(dir);
@@ -137,7 +167,7 @@ namespace Ratms.Networking
         }
 
         /// <summary>Se acabó el turno a medias: deja de echar fuego.</summary>
-        public void CancelAll() => flaming = false;
+        public void CancelAll() { flaming = false; spraying = false; }
 
         // ==============================================================
         //  LANZALLAMAS
@@ -177,6 +207,36 @@ namespace Ratms.Networking
                 Sfx.Play(Sfx.Id.Flame, 0.8f);
             }
             if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.03f, 0.08f);
+        }
+
+        // ==============================================================
+        //  PISTOLA DE AGUA (0.41)
+        // ==============================================================
+        private float lastWaterServer, nextWaterSound;
+
+        [ServerRpc]
+        private void WaterServerRpc(Vector2 dir, ServerRpcParams rpc = default)
+        {
+            var tm = NetworkTurnManager.Instance;
+            if (tm != null && !tm.CanAct(rpc.Receive.SenderClientId, NetworkObjectId)) return;
+            if (Time.time - lastWaterServer < waterInterval * 0.6f) return;   // anti-spam
+            lastWaterServer = Time.time;
+
+            dir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right;
+            Vector2 nozzle = Nozzle(dir);
+            WaterSystem.ServerSpray(nozzle, dir * waterSpeed + Vector2.up * 0.6f, 0.55f, 4, 2.6f);
+            WaterFxClientRpc(nozzle, dir);
+        }
+
+        [ClientRpc]
+        private void WaterFxClientRpc(Vector2 at, Vector2 dir)
+        {
+            if (Random.value < 0.4f) Fx.Sparks(at, 1, new Color(0.75f, 0.9f, 1f, 0.9f), 1f, 2.5f);
+            if (Time.time >= nextWaterSound)
+            {
+                nextWaterSound = Time.time + 0.2f;
+                Sfx.PlayPitched(Sfx.Id.Flame, 0.45f, 1.9f);   // el "fsss" del lanzallamas, agudo = chorro de agua
+            }
         }
 
         // ==============================================================
@@ -349,7 +409,7 @@ namespace Ratms.Networking
         private void LateUpdate()
         {
             var id = Equipped;
-            bool inHand = (id == WeaponsMenuUI.WeaponId.Flamethrower || id == WeaponsMenuUI.WeaponId.MachineGun)
+            bool inHand = (id == WeaponsMenuUI.WeaponId.Flamethrower || id == WeaponsMenuUI.WeaponId.MachineGun || id == WeaponsMenuUI.WeaponId.WaterGun)
                           && movement != null && (ownHealth == null || !ownHealth.IsDead.Value);
             if (inHand && held == null)
             {
@@ -367,7 +427,8 @@ namespace Ratms.Networking
                     if (heldId != id)
                     {
                         heldId = id;
-                        heldSr.sprite = id == WeaponsMenuUI.WeaponId.Flamethrower ? WeaponArt.Flamethrower() : WeaponArt.MachineGun();
+                        heldSr.sprite = id == WeaponsMenuUI.WeaponId.Flamethrower ? WeaponArt.Flamethrower()
+                                      : id == WeaponsMenuUI.WeaponId.WaterGun ? WeaponArt.WaterGun() : WeaponArt.MachineGun();
                     }
                     Vector2 fwd = movement.WeaponForward;
                     Vector3 hand = movement.HandPosition;

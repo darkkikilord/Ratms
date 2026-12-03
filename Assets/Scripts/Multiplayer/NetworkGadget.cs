@@ -35,6 +35,8 @@ namespace Ratms.Networking
             // 0.28
             Banana = 10, BananaShard = 11, Molotov = 12, Fireball = 13, Homing = 14, Anvil = 15, Meteor = 16,
             RabidRat = 17, GrannyRat = 18, StinkRat = 19, Mole = 20,
+            // 0.41
+            WaterBalloon = 21,
         }
 
         /// <summary>¿Es una rata que anda sola?</summary>
@@ -156,6 +158,7 @@ namespace Ratms.Networking
             Kind.Banana => 3.5f,
             Kind.BananaShard => 1.4f,
             Kind.Molotov => 8f,
+            Kind.WaterBalloon => 8f,
             Kind.Fireball => 6f,
             Kind.Homing => 9f,
             Kind.Anvil => 7f,
@@ -277,7 +280,7 @@ namespace Ratms.Networking
                 case Kind.Pigeon: FlyTick(); break;
                 case Kind.Homing: HomeTick(); break;
                 case Kind.Mole: MoleTick(); break;
-                case Kind.Meteor: case Kind.Banana: case Kind.Molotov:
+                case Kind.Meteor: case Kind.Banana: case Kind.Molotov: case Kind.WaterBalloon:
                     rb.AddForce(new Vector2(NetworkTurnManager.WindAcceleration * 0.25f, 0f));
                     break;
                 case Kind.GasCan: case Kind.MortarShell: case Kind.Shrapnel: case Kind.HolyCheese: case Kind.Cheese:
@@ -343,6 +346,7 @@ namespace Ratms.Networking
                     break;
                 case Kind.BananaShard: Explode(at, 1.5f, 25, 6f); break;
                 case Kind.Molotov: MolotovBurst(at); break;
+                case Kind.WaterBalloon: BalloonBurst(at); break;
                 case Kind.Fireball: Explode(at, 1.5f, 30, 7f); break;
                 case Kind.Anvil: Shorten(1f); Despawn(); break;
                 case Kind.GasCan:
@@ -421,6 +425,49 @@ namespace Ratms.Networking
             Explode(at, 0.9f, 8, 3f, quiet: true);
         }
 
+        /// <summary>
+        ///  0.41 GLOBO DE AGUA: revienta sin hacer agujero. Una ola que EMPUJA a
+        ///  todos los de alrededor (y moja un poco), y un montón de gotas hacia
+        ///  arriba que caen encima de quien esté cerca: los que pilla debajo,
+        ///  se ahogan (ver <see cref="WaterSystem"/>).
+        /// </summary>
+        private void BalloonBurst(Vector2 at)
+        {
+            if (exploded) return;
+            exploded = true;
+            const float radius = 2.4f;
+            var done = new HashSet<NetworkHealth>();
+            foreach (var col in Physics2D.OverlapCircleAll(at, radius))
+            {
+                var nh = col != null ? col.GetComponentInParent<NetworkHealth>() : null;
+                if (nh == null || done.Contains(nh) || nh.IsDead.Value) continue;
+                done.Add(nh);
+                float t = Mathf.Clamp01(1f - nh.BlastDistance(at) / radius);
+                if (t <= 0f) continue;
+                Vector2 away = nh.BodyCenter - at;
+                if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
+                nh.PushClientRpc((away.normalized + Vector2.up * 0.6f).normalized * 9f * Mathf.Max(0.35f, t), 0.5f);
+                int dmg = Mathf.CeilToInt(14f * t);
+                if (dmg > 0) nh.ApplyDamageServer(dmg, nh.BodyCenter, DamageType.Drown, at + Vector2.up);
+            }
+            // Lluvia de gotas hacia arriba y a los lados: caen sobre la zona.
+            WaterSystem.ServerSpray(at + Vector2.up * 0.25f, Vector2.up * 5.5f, 4.2f, 46, 2.8f);
+            BalloonFxClientRpc(at);
+            Shorten(2.8f);
+            Despawn();
+        }
+
+        [ClientRpc]
+        private void BalloonFxClientRpc(Vector2 at)
+        {
+            Fx.Splash(at);
+            Fx.Sparks(at + Vector2.up * 0.2f, 10, new Color(0.7f, 0.88f, 1f, 0.95f), 2f, 5f);
+            Sfx.Play(Sfx.Id.Splash, 1f, 0.1f);
+            WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.5f, "¡SPLASH!", new Color(0.55f, 0.85f, 1f));
+            if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.12f, 0.2f);
+            FireSystem.Douse(at, 2.6f);   // el globo apaga el fuego de alrededor
+        }
+
         private void SpawnChildren(Kind kind, Vector2 at, int n, float speed)
         {
             if (gadgetPrefab == null) return;
@@ -479,6 +526,9 @@ namespace Ratms.Networking
                 // 0.28
                 case Kind.Molotov:
                     if (Time.time - spawnTime > 0.1f) MolotovBurst(at);
+                    break;
+                case Kind.WaterBalloon:
+                    if (Time.time - spawnTime > 0.1f) BalloonBurst(at);
                     break;
                 case Kind.Fireball:
                     FireSystem.ServerIgnite(at, Vector2.up * 1.2f, 1f, 6, 3f, 5f);
@@ -742,6 +792,7 @@ namespace Ratms.Networking
                 case Kind.Banana: s = WeaponArt.Banana(); size = 0.9f; spin = 300f; break;
                 case Kind.BananaShard: s = WeaponArt.Banana(); size = 0.6f; spin = 420f; break;
                 case Kind.Molotov: s = WeaponArt.Molotov(); size = 0.8f; spin = 260f; break;
+                case Kind.WaterBalloon: s = WeaponArt.WaterBalloon(); size = 0.85f; spin = 160f; break;
                 case Kind.Fireball: s = WeaponArt.Fireball(); size = 0.9f; spin = 200f; break;
                 case Kind.Homing: s = WeaponArt.Missile(); size = 0.8f; face = true; break;
                 case Kind.Anvil: s = WeaponArt.Anvil(); size = 1.1f; break;

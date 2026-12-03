@@ -58,13 +58,15 @@ namespace Ratms.Networking
             ownHealth = GetComponent<NetworkHealth>();
         }
 
-        public static bool Handles(WeaponsMenuUI.WeaponId id) => id >= WeaponsMenuUI.WeaponId.RatBomb && id <= WeaponsMenuUI.WeaponId.Girder;
+        public static bool Handles(WeaponsMenuUI.WeaponId id) => (id >= WeaponsMenuUI.WeaponId.RatBomb && id <= WeaponsMenuUI.WeaponId.Girder)
+                                                                  || id == WeaponsMenuUI.WeaponId.WaterBalloon;   // 0.41
 
         /// <summary>¿Esta arma usa la parábola de puntos al apuntar?</summary>
         public static bool UsesTrajectory(WeaponsMenuUI.WeaponId id) =>
             id == WeaponsMenuUI.WeaponId.Mortar || id == WeaponsMenuUI.WeaponId.GasCan || id == WeaponsMenuUI.WeaponId.Cheese ||
             id == WeaponsMenuUI.WeaponId.HolyCheese || id == WeaponsMenuUI.WeaponId.Bow ||
-            id == WeaponsMenuUI.WeaponId.Banana || id == WeaponsMenuUI.WeaponId.Molotov;
+            id == WeaponsMenuUI.WeaponId.Banana || id == WeaponsMenuUI.WeaponId.Molotov ||
+            id == WeaponsMenuUI.WeaponId.WaterBalloon;
 
         private float MaxForce(WeaponsMenuUI.WeaponId id) =>
             id == WeaponsMenuUI.WeaponId.Bow ? maxBow : id == WeaponsMenuUI.WeaponId.Mortar ? maxMortar : maxThrow;
@@ -244,6 +246,7 @@ namespace Ratms.Networking
             WeaponsMenuUI.WeaponId.Bow => WeaponArt.Bow(),
             WeaponsMenuUI.WeaponId.Banana => WeaponArt.Banana(),
             WeaponsMenuUI.WeaponId.Molotov => WeaponArt.Molotov(),
+            WeaponsMenuUI.WeaponId.WaterBalloon => WeaponArt.WaterBalloon(),
             WeaponsMenuUI.WeaponId.Fireball => WeaponArt.Fireball(),
             WeaponsMenuUI.WeaponId.Homing => WeaponArt.Missile(),
             WeaponsMenuUI.WeaponId.Pistol => WeaponArt.Pistol(),
@@ -486,6 +489,7 @@ namespace Ratms.Networking
             {
                 WeaponsMenuUI.WeaponId.Banana => NetworkGadget.Kind.Banana,
                 WeaponsMenuUI.WeaponId.Molotov => NetworkGadget.Kind.Molotov,
+                WeaponsMenuUI.WeaponId.WaterBalloon => NetworkGadget.Kind.WaterBalloon,
                 WeaponsMenuUI.WeaponId.Mortar => NetworkGadget.Kind.MortarShell,
                 WeaponsMenuUI.WeaponId.GasCan => NetworkGadget.Kind.GasCan,
                 WeaponsMenuUI.WeaponId.Cheese => NetworkGadget.Kind.Cheese,

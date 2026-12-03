@@ -57,10 +57,12 @@ namespace Ratms.Networking
             Earthquake = 32, RabidRat = 33, GrannyRat = 34, StinkRat = 35, Mole = 36, Stampede = 37, Pistol = 38,
             FirePunch = 39, Prod = 40, Kamikaze = 41, Medkit = 42, SuperJump = 43, Parachute = 44, Scales = 45,
             Blowtorch = 46, Drill = 47, Girder = 48,
+            // 0.41 — agua
+            WaterGun = 49, WaterBalloon = 50,
         }
 
         /// <summary>Número de armas (tamaño del bloque de munición por equipo en la red).</summary>
-        public const int Count = 49;
+        public const int Count = 51;
 
         private struct WeaponEntry
         {
@@ -146,6 +148,8 @@ namespace Ratms.Networking
             new WeaponEntry { id = WeaponId.Blowtorch,  displayName = "Soplete",              implemented = true, shortcut = KeyCode.None },
             new WeaponEntry { id = WeaponId.Drill,      displayName = "Martillo neumático",   implemented = true, shortcut = KeyCode.None },
             new WeaponEntry { id = WeaponId.Girder,     displayName = "Pasarela",             implemented = true, shortcut = KeyCode.None },
+            new WeaponEntry { id = WeaponId.WaterGun,     displayName = "Pistola de agua",    implemented = true, shortcut = KeyCode.None },
+            new WeaponEntry { id = WeaponId.WaterBalloon, displayName = "Globo de agua",      implemented = true, shortcut = KeyCode.None },
         };
 
         /// <summary>Tecla que se pinta en el arsenal.</summary>
@@ -216,6 +220,8 @@ namespace Ratms.Networking
             WeaponId.Blowtorch  => "Soplete",
             WeaponId.Drill      => "Martillo neumático",
             WeaponId.Girder     => "Pasarela",
+            WeaponId.WaterGun     => "Pistola de agua",
+            WeaponId.WaterBalloon => "Globo de agua",
             _                 => "Ninguna",
         };
 
@@ -504,6 +510,8 @@ namespace Ratms.Networking
             WeaponId.Blowtorch => WeaponArt.Blowtorch(),
             WeaponId.Drill => WeaponArt.Drill(),
             WeaponId.Girder => WeaponArt.Sandbags(),
+            WeaponId.WaterGun => WeaponArt.WaterGun(),
+            WeaponId.WaterBalloon => WeaponArt.WaterBalloon(),
             _ => null,
         };
 
@@ -519,7 +527,8 @@ namespace Ratms.Networking
             ("Animales y trampas", new[] { WeaponId.RatBomb, WeaponId.RabidRat, WeaponId.GrannyRat, WeaponId.StinkRat, WeaponId.Mole, WeaponId.Stampede, WeaponId.Mine, WeaponId.GasCan, WeaponId.Cheese }),
             ("Movimiento y obras", new[] { WeaponId.Rope, WeaponId.Teleport, WeaponId.SuperJump, WeaponId.Parachute, WeaponId.Shovel, WeaponId.Blowtorch, WeaponId.Drill, WeaponId.Sandbags, WeaponId.Girder }),
             ("Desde el cielo", new[] { WeaponId.AirStrike, WeaponId.Napalm, WeaponId.Pigeon, WeaponId.MineStrike, WeaponId.Anvil, WeaponId.Meteors, WeaponId.Earthquake }),
-            ("Utilidades", new[] { WeaponId.Medkit, WeaponId.Scales, WeaponId.SelectRat, WeaponId.None }),
+            // 0.41: el agua va con las utilidades (un grupo más no cabía en pantallas bajas)
+            ("Agua y utilidades", new[] { WeaponId.WaterGun, WeaponId.WaterBalloon, WeaponId.Medkit, WeaponId.Scales, WeaponId.SelectRat, WeaponId.None }),
         };
 
         /// <summary>Cómo se usa cada arma (una o dos líneas, en español: se traduce).</summary>
@@ -574,6 +583,8 @@ namespace Ratms.Networking
             WeaponId.Blowtorch => "W/S apunta y ESPACIO: abre un túnel largo quemando todo lo que hay delante.",
             WeaponId.Drill => "ESPACIO: el martillo neumático cava un pozo hacia abajo.",
             WeaponId.Girder => "Haz clic para poner una pasarela larga (puente o muro).",
+            WeaponId.WaterGun => "W/S apunta. Mantén ESPACIO para echar agua: empuja a las ratas y, si les cae encima, las ahoga. Apaga el fuego.",
+            WeaponId.WaterBalloon => "W/S apunta. Mantén ESPACIO para lanzarlo. Revienta al tocar algo: empuja a todos y ahoga a los que pilla debajo.",
             _ => "Guarda el arma para andar y saltar con las manos libres.",
         };
 

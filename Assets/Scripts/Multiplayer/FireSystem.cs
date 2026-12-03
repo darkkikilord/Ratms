@@ -103,6 +103,24 @@ namespace Ratms.Networking
             return n;
         }
 
+        /// <summary>
+        ///  0.41 — El AGUA apaga las llamas a menos de <paramref name="radius"/>
+        ///  (con una nubecilla de vapor). Lo llaman las gotas de
+        ///  <see cref="WaterSystem"/> en cada PC, igual que el fuego se simula en
+        ///  cada PC; el daño del fuego sigue saliendo de las llamas del servidor.
+        /// </summary>
+        public static void Douse(Vector2 at, float radius)
+        {
+            if (instance == null || instance.flames.Count == 0) return;
+            float r2 = radius * radius;
+            for (int i = instance.flames.Count - 1; i >= 0; i--)
+            {
+                if ((instance.flames[i].pos - at).sqrMagnitude > r2) continue;
+                Fx.Sparks(instance.flames[i].pos, 2, new Color(0.85f, 0.9f, 1f, 0.8f), 0.5f, 1.5f);
+                instance.flames.RemoveAt(i);
+            }
+        }
+
         /// <summary>SOLO PRUEBAS: apaga todo el fuego local de golpe.</summary>
         public static void TestClearAll()
         {

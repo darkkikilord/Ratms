@@ -39,6 +39,7 @@ namespace Ratms.Networking
             WeaponsMenuUI.WeaponId.Banana, WeaponsMenuUI.WeaponId.Molotov, WeaponsMenuUI.WeaponId.Fireball, WeaponsMenuUI.WeaponId.Homing,
             WeaponsMenuUI.WeaponId.Anvil, WeaponsMenuUI.WeaponId.RabidRat, WeaponsMenuUI.WeaponId.GrannyRat, WeaponsMenuUI.WeaponId.Pistol,
             WeaponsMenuUI.WeaponId.FirePunch, WeaponsMenuUI.WeaponId.Mole,
+            WeaponsMenuUI.WeaponId.WaterGun, WeaponsMenuUI.WeaponId.WaterBalloon,   // 0.41
         };
 
         partial void ModesAwake() => HillScore = new NetworkList<int>();
@@ -47,6 +48,7 @@ namespace Ratms.Networking
         {
             if (GetComponent<ModeVisuals>() == null) gameObject.AddComponent<ModeVisuals>();
             if (IsServer) GameModeNet.Value = (byte)MatchRules.EffectiveGame;
+            if (IsServer) DeathBlastNet.Value = MatchRules.EffectiveDeathBlast;   // 0.41
         }
 
         partial void ModesOnGameStart()
@@ -78,6 +80,11 @@ namespace Ratms.Networking
                     break;
                 case GameMode.BarraLibre:
                     AnnounceClientRpc("¡BARRA LIBRE!\nMunición infinita", new Color(1f, 0.85f, 0.3f));
+                    break;
+                case GameMode.Escasez:
+                    // 0.41: un par de cajas ya en el suelo para que haya carrera desde el principio.
+                    for (int i = 0; i < 2; i++) DropRandomCrateServer();
+                    AnnounceClientRpc("¡ESCASEZ!\nLas armas caen del cielo: ¡a por las cajas!", new Color(1f, 0.85f, 0.3f));
                     break;
             }
         }

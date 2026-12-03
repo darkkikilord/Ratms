@@ -447,6 +447,9 @@ namespace Ratms.World
         /// <summary>Altura letal ACTUAL del agua (incluye la subida de la muerte súbita).</summary>
         public float SurfaceY => waterY + currentRise;
 
+        /// <summary>0.41: cuánto pueden meterse los pies bajo la línea antes de ahogarse (u).</summary>
+        public const float FeetMargin = 0.08f;
+
         private void Update()
         {
             var tm = Ratms.Networking.NetworkTurnManager.Instance;
@@ -500,11 +503,15 @@ namespace Ratms.World
                 if (hp == null) continue;
                 if (hp.IsDead.Value) continue;
 
-                // Usamos el CENTRO DEL CUERPO: el pivote del prefab está ~0.8 u
-                // por debajo, así que antes la rata moría con el cuerpo todavía
-                // por encima del agua. Ahora muere cuando se hunde de verdad.
+                // 0.41: miramos los PIES (borde de abajo del collider), no el
+                // centro del cuerpo. Con el centro, una rata de pie en un fondo
+                // poco hondo (playa, canal, cráter inundado) tenía las patas
+                // bajo el agua pero el cuerpo justo por encima de la línea y
+                // se quedaba ahí "flotando" sin morir. Como en Worms: si te
+                // mojas, te ahogas. El pequeño margen evita matar a la que
+                // pisa la orilla justo en la línea.
                 Vector2 body = hp.BodyCenter;
-                if (body.y >= SurfaceY) continue;
+                if (hp.FeetY >= SurfaceY - FeetMargin) continue;
 
                 // 9999 fuerza la muerte aunque la vida máxima sea menor.
                 // Tipo Water → el popup saldrá en azul con texto "AGUA!".

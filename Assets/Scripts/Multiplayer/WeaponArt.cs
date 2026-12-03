@@ -611,6 +611,60 @@ namespace Ratms.Networking
             "..oMmo..",
             "...oo...");
 
+        // ============================================================
+        //  0.41 — AGUA Y TNT DE LA MUERTE
+        // ============================================================
+        /// <summary>Pistola de agua de plástico (naranja y azul) con su depósito encima.</summary>
+        public static Sprite WaterGun() => Make("watergun", new Vector2(3.5f, 2.5f), 32f,
+            "...oooooo.......",
+            "..oIiIIIIo......",
+            "..oIIIIIIo......",
+            "ooooooooooooooo.",
+            "oEEEEEEEEEEEEAAo",
+            "oeeeeeeeeeeeeeo.",
+            "..oEEo.oEo......",
+            "..oEEo..o.......",
+            "..oooo..........");
+
+        /// <summary>Globo de agua azul con el nudo abajo.</summary>
+        public static Sprite WaterBalloon() => Make("waterballoon", new Vector2(4f, 4.5f), 32f,
+            "..oooo..",
+            ".oIIIIo.",
+            "oIiIIIAo",
+            "oIiIIIAo",
+            "oIIIIIAo",
+            "oAIIIAAo",
+            ".oAAAAo.",
+            "..oaao..",
+            "...oo...");
+
+        /// <summary>Gota de agua (las del chorro y el globo).</summary>
+        public static Sprite WaterDrop() => Make("waterdrop", new Vector2(1.5f, 1.5f), 32f,
+            ".I.",
+            "IiI",
+            ".A.");
+
+        /// <summary>Caja del detonador de TNT (la rata moribunda aprieta el émbolo).</summary>
+        public static Sprite DetonatorBox() => Make("detbox", new Vector2(6f, 0f), 32f,
+            "oooooooooooo",
+            "oRRRRRRRRRRo",
+            "oRYYYYYYYYRo",
+            "oRYoYoYYoYRo",
+            "oRYYYYYYYYRo",
+            "orrrrrrrrrro",
+            "oooooooooooo");
+
+        /// <summary>Émbolo del detonador (barra en T). Pivote abajo en el centro.</summary>
+        public static Sprite DetonatorHandle() => Make("dethandle", new Vector2(5f, 0f), 32f,
+            "oooooooooo",
+            "oWWWWWWWWo",
+            "oooooooooo",
+            "....oo....",
+            "....Mo....",
+            "....Mo....",
+            "....Mo....",
+            "....Mo....");
+
         private static Sprite Make(string key, Vector2 pivotPx, float ppu, params string[] rows)
         {
             if (cache.TryGetValue(key, out var s)) return s;
@@ -664,6 +718,13 @@ namespace Ratms.Networking
             'T' => new Color32(196, 170, 118, 255),   // saco terrero
             't' => new Color32(150, 124, 80, 255),
             'U' => new Color32(140, 132, 126, 255),   // pelo de rata gris
+            // 0.41: plástico de juguete y agua
+            'A' => new Color32(54, 112, 222, 255),    // azul plástico / globo
+            'a' => new Color32(30, 66, 150, 255),     // azul oscuro (nudo)
+            'E' => new Color32(242, 142, 32, 255),    // naranja plástico
+            'e' => new Color32(178, 92, 22, 255),     // naranja oscuro
+            'I' => new Color32(120, 196, 255, 230),   // agua clara
+            'i' => new Color32(232, 246, 255, 255),   // brillo
             _ => new Color32(0, 0, 0, 0),
         };
     }

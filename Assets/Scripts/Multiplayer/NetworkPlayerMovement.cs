@@ -564,6 +564,7 @@ namespace Ratms.Networking
         public override void OnNetworkSpawn()
         {
             Ratms.World.DestructibleTerrain.ShapeChanged += OnTerrainShapeChanged;
+            nextRatIgnoreAt = 0f;   // 0.41: rata nueva → que no choque con las demás
             if (IsServer && SpawnNextAsTestDummy)
             {
                 IsTestDummy = true;
@@ -986,6 +987,7 @@ namespace Ratms.Networking
             {
                 bool chargeable = equipped == WeaponsMenuUI.WeaponId.Bazooka || equipped == WeaponsMenuUI.WeaponId.Grenade
                                   || equipped == WeaponsMenuUI.WeaponId.ClusterBomb || equipped == WeaponsMenuUI.WeaponId.Flamethrower
+                                  || equipped == WeaponsMenuUI.WeaponId.WaterGun
                                   || NetworkTrenchArsenal.UsesTrajectory(equipped);
                 if (!chargeable || equipped != tapWeapon) tapHeld = false;
                 tapWeapon = equipped;
@@ -1287,6 +1289,7 @@ namespace Ratms.Networking
         private void FixedUpdate()
         {
             if (rb == null) return;
+            RatsIgnoreEachOther();   // 0.41: las ratas no se empujan entre ellas
 
             // RED DE SEGURIDAD: el terreno es de bordes (EdgeCollider2D), que no
             // tienen "dentro". Si por lo que sea el cuerpo acaba DENTRO de la
@@ -1537,6 +1540,57 @@ namespace Ratms.Networking
                 || WallAhead(new Vector2(frontX, b.center.y), dir, 0.06f);
         }
 
+        // ==================================================================
+        // 0.41 — LAS RATAS SE ATRAVIESAN (como los gusanos de Worms)
+        // ==================================================================
+        // Antes las ratas chocaban entre ellas: la del turno, al andar, empujaba
+        // "sin querer" a las demás (sobre todo a las de su mismo dueño, que en
+        // su PC son dinámicas) y a veces las tiraba por un barranco o al agua.
+        // Ahora ninguna rata choca con otra: solo las explosiones, los golpes y
+        // las armas las mueven. Physics2D.IgnoreCollision se pierde si un
+        // collider se apaga y se vuelve a encender, así que se repasa a menudo
+        // (barato: con 40 ratas son ~800 pares, dos veces por segundo).
+        private static float nextRatIgnoreAt;
+        private static readonly System.Collections.Generic.List<Collider2D> ratColliders = new();
+
+        /// <summary>¿Este collider es de OTRA rata (no de esta)?</summary>
+        private bool IsOtherRat(Collider2D c)
+        {
+            var other = c.GetComponentInParent<NetworkPlayerMovement>();
+            return other != null && other != this;
+        }
+
+        private static void RatsIgnoreEachOther()
+        {
+            // Se repasa cada 0,5 s (y en cuanto aparece una rata nueva: OnNetworkSpawn
+            // pone el reloj a cero). Lo hace la primera rata que llegue: es estático.
+            if (Time.time < nextRatIgnoreAt) return;
+            nextRatIgnoreAt = Time.time + 0.5f;
+            var all = FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None);
+
+            ratColliders.Clear();
+            var tmp = new System.Collections.Generic.List<Collider2D>();
+            foreach (var m in all)
+            {
+                if (m == null) continue;
+                m.GetComponentsInChildren(true, tmp);
+                foreach (var c in tmp)
+                {
+                    if (c == null || c.isTrigger) continue;
+                    ratColliders.Add(c);
+                }
+            }
+            for (int i = 0; i < ratColliders.Count; i++)
+                for (int j = i + 1; j < ratColliders.Count; j++)
+                {
+                    var a = ratColliders[i];
+                    var b = ratColliders[j];
+                    if (a.transform.root == b.transform.root) continue;   // misma rata
+                    if (a.attachedRigidbody != null && a.attachedRigidbody == b.attachedRigidbody) continue;
+                    Physics2D.IgnoreCollision(a, b, true);
+                }
+        }
+
         /// <summary>¿Hay una superficie casi vertical (no una cuesta suave) delante, que no sea de esta rata?</summary>
         private bool WallAhead(Vector2 origin, float dir, float dist)
         {
@@ -1548,6 +1602,7 @@ namespace Ratms.Networking
                 var c = stepHits[i].collider;
                 if (c == null || c.isTrigger) continue;
                 if (c.transform == transform || c.transform.IsChildOf(transform)) continue;
+                if (IsOtherRat(c)) continue;   // 0.41: las ratas se atraviesan
                 if (Mathf.Abs(stepHits[i].normal.x) > 0.6f) return true;   // pared/escalón, no rampa
             }
             return false;
@@ -1832,6 +1887,7 @@ namespace Ratms.Networking
                     if (c == null) continue;
                     if (c.transform == transform) continue;
                     if (c.transform.IsChildOf(transform)) continue;
+                    if (IsOtherRat(c)) continue;   // 0.41: otra rata no es suelo (se atraviesan)
                     if (groundCheckIgnoreTags != null && groundCheckIgnoreTags.Length > 0)
                     {
                         bool ignored = false;
@@ -1869,6 +1925,7 @@ namespace Ratms.Networking
                 if (c == null) continue;
                 if (c.transform == transform) continue;
                 if (c.transform.IsChildOf(transform)) continue;
+                if (IsOtherRat(c)) continue;
                 return true;
             }
 

@@ -289,6 +289,7 @@ namespace Ratms.Networking
         private void Update()
         {
             ItemsUpdate();
+            DeathBlastUpdate();   // 0.41: ratas muertas que revientan con TNT
             if (!IsServer || !gameStarted || GameEnded.Value) return;
             AwayUpdateServer();
             if (GameEnded.Value) return;
@@ -303,7 +304,8 @@ namespace Ratms.Networking
             if (InTransition.Value)
             {
                 transitionTimer -= Time.deltaTime;
-                if (transitionTimer <= 0f)
+                // 0.41: si queda alguna rata muerta por reventar, se espera al bombazo.
+                if (transitionTimer <= 0f && !DeathBlastsPending)
                 {
                     InTransition.Value = false;
                     BeginNextTurnServer();
@@ -337,6 +339,8 @@ namespace Ratms.Networking
             transitionTimer = transitionDelay;
             // 0.30: si ha reventado alguna rata, la transición dura lo que la REPETICIÓN
             if ((deathsThisTurn > 0 || bigHitsThisTurn > 0) && SlowMotion.Enabled) transitionTimer += DeathReplay.Length;
+            // 0.41: la repetición de una muerte empieza al reventar el TNT, que llega más tarde.
+            if (deathsThisTurn > 0 && DeathBlastNet.Value && SlowMotion.Enabled) transitionTimer += DeathBomb.Fuse;
             deathsThisTurn = 0;
             bigHitsThisTurn = 0;
             CurrentTurnClientId.Value = ulong.MaxValue;
@@ -499,7 +503,9 @@ namespace Ratms.Networking
                 AnnounceClientRpc(killStreak == 2 ? "¡DOBLE BAJA!" : killStreak == 3 ? "¡TRIPLE BAJA!" : "¡MASACRE EN LA TRINCHERA!", new Color(1f, 0.25f, 0.2f));
             var team = teams.Find(t => t.rats.Contains(rat));
             if (team != null && !team.eliminated && !TeamAlive(team)) EliminateTeam(team);
-            if (CheckVictoryServer()) return;
+            // 0.41: con TNT pendiente, la victoria se mira DESPUÉS del bombazo
+            // (DeathBlastUpdate): primero que se vea reventar la última rata.
+            if (!DeathBlastsPending && CheckVictoryServer()) return;
             if (CurrentRatId.Value == rat.NetworkObjectId) AdvanceTurnServer();
         }
 

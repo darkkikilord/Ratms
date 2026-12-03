@@ -17,6 +17,7 @@ namespace Ratms.Networking
         Water     = 4,  // muerte por agua
         Melee     = 5,  // cuerpo a cuerpo (bate, bayoneta)
         Poison    = 6,  // veneno (flechas, gas): cada turno
-        Bullet    = 7   // francotirador, flechas
+        Bullet    = 7,  // francotirador, flechas
+        Drown     = 8   // 0.41: pistola y globos de agua (ahoga sin matar de golpe)
     }
 }

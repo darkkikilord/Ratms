@@ -163,6 +163,9 @@ namespace Ratms.Networking
             (WeaponsMenuUI.WeaponId.Sniper, 1, "+1 Francotirador"),
             (WeaponsMenuUI.WeaponId.Bow, 2, "+2 Flechas"),
             (WeaponsMenuUI.WeaponId.Sandbags, 1, "+1 Sacos terreros"),
+            // 0.41 — agua
+            (WeaponsMenuUI.WeaponId.WaterGun, 1, "+1 Pistola de agua"),
+            (WeaponsMenuUI.WeaponId.WaterBalloon, 2, "+2 Globos de agua"),
             (WeaponsMenuUI.WeaponId.HolyCheese, 1, "¡BOMBA BÍBLICA DE QUESO!"),   // la rara: sale lo mismo que las demás, pero solo hay UNA entrada
         };
         private const byte TrapContent = 250;
@@ -215,10 +218,47 @@ namespace Ratms.Networking
         partial void ItemsOnTurnBegin()
         {
             if (MatchRules.Mode == MatchMode.Practice) return;
-            if (ItemCount(ItemKind.WeaponCrate) + ItemCount(ItemKind.HealthCrate) >= 3) return;
-            if (Random.value > MatchRules.CrateChance) return;
+            bool scarce = CurrentGame == GameMode.Escasez;
+            // 0.41 ESCASEZ: las armas salen de las cajas → caen casi cada turno,
+            // caben más a la vez y a veces llegan dos.
+            int maxCrates = scarce ? 6 : 3;
+            float chance = scarce ? Mathf.Max(0.85f, MatchRules.CrateChance) : MatchRules.CrateChance;
+            if (ItemCount(ItemKind.WeaponCrate) + ItemCount(ItemKind.HealthCrate) >= maxCrates) return;
+            if (Random.value > chance) return;
             DropRandomCrateServer();
+            if (scarce && Random.value < 0.35f && ItemCount(ItemKind.WeaponCrate) + ItemCount(ItemKind.HealthCrate) < maxCrates)
+                DropRandomCrateServer();
         }
+
+        /// <summary>
+        ///  0.41 — Caja del modo ESCASEZ: cualquier arma del arsenal (no solo
+        ///  las de la lista normal). El contenido va como 100 + arma.
+        /// </summary>
+        private const byte ScarceContentBase = 100;
+        private static readonly WeaponsMenuUI.WeaponId[] ScarceLoot =
+        {
+            // Las de siempre salen más (dos entradas): que haya con qué pelear.
+            WeaponsMenuUI.WeaponId.Bazooka, WeaponsMenuUI.WeaponId.Bazooka, WeaponsMenuUI.WeaponId.Grenade, WeaponsMenuUI.WeaponId.Grenade,
+            WeaponsMenuUI.WeaponId.Shotgun, WeaponsMenuUI.WeaponId.Shotgun, WeaponsMenuUI.WeaponId.Dynamite, WeaponsMenuUI.WeaponId.Teleport,
+            WeaponsMenuUI.WeaponId.ClusterBomb, WeaponsMenuUI.WeaponId.Flamethrower, WeaponsMenuUI.WeaponId.MachineGun,
+            WeaponsMenuUI.WeaponId.AirStrike, WeaponsMenuUI.WeaponId.Napalm, WeaponsMenuUI.WeaponId.RatBomb, WeaponsMenuUI.WeaponId.Mine,
+            WeaponsMenuUI.WeaponId.Pigeon, WeaponsMenuUI.WeaponId.Mortar, WeaponsMenuUI.WeaponId.GasCan, WeaponsMenuUI.WeaponId.Cheese,
+            WeaponsMenuUI.WeaponId.Bayonet, WeaponsMenuUI.WeaponId.Shovel, WeaponsMenuUI.WeaponId.Sandbags, WeaponsMenuUI.WeaponId.Sniper,
+            WeaponsMenuUI.WeaponId.Bow, WeaponsMenuUI.WeaponId.Banana, WeaponsMenuUI.WeaponId.Molotov, WeaponsMenuUI.WeaponId.Fireball,
+            WeaponsMenuUI.WeaponId.Homing, WeaponsMenuUI.WeaponId.Anvil, WeaponsMenuUI.WeaponId.MineStrike, WeaponsMenuUI.WeaponId.Earthquake,
+            WeaponsMenuUI.WeaponId.RabidRat, WeaponsMenuUI.WeaponId.GrannyRat, WeaponsMenuUI.WeaponId.StinkRat, WeaponsMenuUI.WeaponId.Mole,
+            WeaponsMenuUI.WeaponId.Pistol, WeaponsMenuUI.WeaponId.FirePunch, WeaponsMenuUI.WeaponId.Kamikaze, WeaponsMenuUI.WeaponId.Medkit,
+            WeaponsMenuUI.WeaponId.SuperJump, WeaponsMenuUI.WeaponId.Parachute, WeaponsMenuUI.WeaponId.Blowtorch, WeaponsMenuUI.WeaponId.Drill,
+            WeaponsMenuUI.WeaponId.Girder, WeaponsMenuUI.WeaponId.WaterGun, WeaponsMenuUI.WeaponId.WaterBalloon, WeaponsMenuUI.WeaponId.WaterBalloon,
+            // Las gordas, una sola vez (raras)
+            WeaponsMenuUI.WeaponId.HolyCheese, WeaponsMenuUI.WeaponId.Meteors, WeaponsMenuUI.WeaponId.Stampede, WeaponsMenuUI.WeaponId.Scales,
+        };
+
+        /// <summary>Cuántas trae una caja de Escasez: de las de tirar muchas, dos.</summary>
+        private static int ScarceAmount(WeaponsMenuUI.WeaponId w) =>
+            w == WeaponsMenuUI.WeaponId.Grenade || w == WeaponsMenuUI.WeaponId.Shotgun || w == WeaponsMenuUI.WeaponId.Bazooka
+            || w == WeaponsMenuUI.WeaponId.Mine || w == WeaponsMenuUI.WeaponId.Bow || w == WeaponsMenuUI.WeaponId.Pistol
+            || w == WeaponsMenuUI.WeaponId.WaterBalloon ? 2 : 1;
 
         /// <summary>Deja caer una caja al azar desde el cielo sobre un sitio pisable.</summary>
         public void DropRandomCrateServer()
@@ -231,6 +271,8 @@ namespace Ratms.Networking
             float top = Mathf.Min(terrain.transform.position.y + terrain.WorldSize.y - 0.5f, p.Value.y + 7f);
             bool health = Random.value < 0.3f;
             byte content = health ? (byte)0 : Random.value < 0.12f ? TrapContent : (byte)Random.Range(0, CrateLoot.Length);
+            if (!health && content != TrapContent && CurrentGame == GameMode.Escasez)
+                content = (byte)(ScarceContentBase + (int)ScarceLoot[Random.Range(0, ScarceLoot.Length)]);
             SpawnItemServer(health ? ItemKind.HealthCrate : ItemKind.WeaponCrate, content, new Vector2(p.Value.x, top));
             AnnounceClientRpc(health ? "¡Botiquín en camino!" : "¡Caja de suministros!", new Color(0.95f, 0.85f, 0.5f));
         }
@@ -380,6 +422,13 @@ namespace Ratms.Networking
             {
                 string pt = h.GiveProsthesisServer();
                 if (pt != null) { AnnounceServer(Ratms.UI.Loc.Pack(pt.Contains("PATA") ? "¡{0} se pone una pata de palo!" : "¡{0} se pone un garfio!", rat.RatName.Value), new Color(0.95f, 0.85f, 0.5f)); return (it.id, pt, new Color(1f, 0.9f, 0.4f)); }
+            }
+            if (it.content >= ScarceContentBase && it.content < TrapContent)
+            {
+                var w = (WeaponsMenuUI.WeaponId)(it.content - ScarceContentBase);
+                int n = ScarceAmount(w);
+                AddAmmoServer(team.index, w, n);
+                return (it.id, Ratms.UI.Loc.Pack("+{0} {1}", n, WeaponsMenuUI.ShortNameEs(w)), new Color(1f, 0.9f, 0.4f));
             }
             var loot = CrateLoot[it.content % CrateLoot.Length];
             AddAmmoServer(team.index, loot.w, loot.n);

@@ -23,6 +23,8 @@ namespace Ratms.Testing
             MatchRules.OverrideTurnSeconds = 90;
             MatchRules.OverrideSuddenDeathSeconds = 0f;
             MatchRules.OverrideMutilations = true;   // la bayoneta y las flechas amputan
+            bool waterRole = GetArg("-autoTestRole") == "water";
+            if (waterRole) { MatchRules.OverrideMutilations = false; MatchRules.OverrideDeathBlast = true; }   // 0.41
             yield return new WaitForSeconds(2.5f);
 
             NetworkManager nm = null;
@@ -77,6 +79,15 @@ namespace Ratms.Testing
             }
             void Select(WeaponsMenuUI.WeaponId w) => weapons.SelectedIndexNet.Value = (int)w;
             int Hp() => dh != null ? dh.CurrentHealth.Value : 0;
+
+            // 0.41: "-Role water" prueba el agua, el TNT al morir y las ratas que se atraviesan
+            if (waterRole)
+            {
+                yield return RunWater(rat, tm, weapons, (l, d) => Prepare(l, d), () => dh, Select);
+                Log("Agua y TNT (0.41): fin ✓");
+                Finish(null);
+                yield break;
+            }
 
             // 0.28: "-Role trench2" prueba SOLO las armas nuevas
             if (GetArg("-autoTestRole") == "trench2")

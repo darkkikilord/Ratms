@@ -22,7 +22,7 @@ namespace Ratms.Testing
             MatchRules.OverrideRatsPerTeam = 2;
             MatchRules.OverrideTurnSeconds = 30;
             MatchRules.OverrideSuddenDeathSeconds = 0f;
-            var modes = new[] { GameMode.Fuertes, GameMode.Colina, GameMode.Duelo, GameMode.Minas, GameMode.BarraLibre };
+            var modes = new[] { GameMode.Fuertes, GameMode.Colina, GameMode.Duelo, GameMode.Minas, GameMode.BarraLibre, GameMode.Escasez };
             foreach (var mode in modes)
             {
                 if (finished) yield break;
@@ -109,6 +109,19 @@ namespace Ratms.Testing
                     {
                         bool inf = tm.AmmoOf(0, WeaponsMenuUI.WeaponId.Grenade) < 0 && tm.AmmoOf(1, WeaponsMenuUI.WeaponId.HolyCheese) < 0;
                         Check($"Barra libre → granadas y bomba bíblica infinitas: {inf}", modeOk && inf, "Barra libre: la munición no es infinita");
+                        break;
+                    }
+                    case GameMode.Escasez:
+                    {
+                        // 0.41: casi sin armas y cajas desde el principio.
+                        bool few = tm.AmmoOf(0, WeaponsMenuUI.WeaponId.Grenade) == 1 && tm.AmmoOf(0, WeaponsMenuUI.WeaponId.Dynamite) == 0
+                                   && tm.AmmoOf(1, WeaponsMenuUI.WeaponId.Bat) < 0;
+                        int crates = tm.ItemCount(NetworkTurnManager.ItemKind.WeaponCrate) + tm.ItemCount(NetworkTurnManager.ItemKind.HealthCrate);
+                        Check($"Escasez → munición escasa: {few} · cajas al empezar: {crates}", modeOk && few && crates >= 2, "Escasez: la munición o las cajas no son las esperadas");
+                        CameraFollow.Instance?.ToggleOverview();
+                        yield return new WaitForSeconds(1.5f);
+                        yield return Capture("Z6_escasez_cajas");
+                        CameraFollow.Instance?.ToggleOverview();
                         break;
                     }
                 }

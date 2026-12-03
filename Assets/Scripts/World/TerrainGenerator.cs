@@ -1238,6 +1238,8 @@ namespace Ratms.World
                         if (DestructibleTerrain.IsSolidPixel(pixels[(y + dy) * width + x])) { hasHeadroom = false; break; }
                     }
                     if (!hasHeadroom) continue;
+                    // 0.50: nunca dentro (ni justo encima) de lava o arenas movedizas
+                    if (TerrainFeatures050.HazardNear(pixels, width, height, x, y)) continue;
                     // Suelo sólido bajo los pies (para no caer inmediatamente)
                     bool hasGround = true;
                     for (int dy = 1; dy <= GROUND_DEPTH_PX; dy++)

@@ -163,7 +163,7 @@ namespace Ratms.World
         public const byte DecorAlpha = 254;
 
         /// <summary>¿Este píxel es terreno SÓLIDO (choca)? Aire y decoración no.</summary>
-        public static bool IsSolidPixel(Color32 c) => c.a > 0 && c.a != DecorAlpha;
+        public static bool IsSolidPixel(Color32 c) => c.a > 0 && c.a != DecorAlpha && c.a != LavaAlpha && c.a != QuicksandAlpha;   // 0.50: la lava y las arenas movedizas no son suelo
 
         /// <summary>¿Este píxel es decoración (visible pero sin física)?</summary>
         public static bool IsDecorPixel(Color32 c) => c.a == DecorAlpha;
@@ -357,6 +357,7 @@ namespace Ratms.World
             System.Array.Copy(srcPixels, pixels, srcPixels.Length);
 
             solidChangedAll = true;
+            ComputeAnchors();   // 0.50: qué es "suelo" y qué son islas flotantes de por sí
             Rebuild();
             dirty = false;
         }
@@ -464,7 +465,7 @@ namespace Ratms.World
                     int dx = x - center.x;
                     int dy = y - center.y;
                     if (dx * dx + dy * dy <= r2)
-                        pixels[row + x] = air;
+                        if (pixels[row + x].a != HardAlpha) pixels[row + x] = air;   // 0.50: la roca dura no se rompe
                 }
             }
             MarkSolidChanged(xmin, ymin, xmax, ymax);
@@ -581,7 +582,7 @@ namespace Ratms.World
                     int idx = row + x;
                     if (outside <= 0f)
                     {
-                        pixels[idx] = air;
+                        if (pixels[idx].a != HardAlpha) pixels[idx] = air;   // 0.50: la roca dura no se rompe
                     }
                     else if (scorch > 0 && outside <= scorch && IsSolidPixel(pixels[idx]))
                     {
@@ -723,7 +724,7 @@ namespace Ratms.World
         ///  levantar una pared y comprobar que la rata la escala). Local: no
         ///  pasa por la red.
         /// </summary>
-        public static void TestFillRectWorld(Vector2 min, Vector2 max, Color32 color)
+        public static void TestFillRectWorld(Vector2 min, Vector2 max, Color32 color, bool anchor = true)
         {
             foreach (var t in s_all)
             {
@@ -736,6 +737,7 @@ namespace Ratms.World
                 for (int y = y0; y <= y1; y++)
                     for (int x = x0; x <= x1; x++)
                         t.pixels[y * t.textureWidth + x] = color;
+                if (anchor && color.a > 0) t.AnchorPixelRect(x0, y0, x1, y1);   // 0.50: las plataformas de prueba no se desploman
                 t.solidChangedAll = true;
                 t.dirty = true;
             }
@@ -796,6 +798,7 @@ namespace Ratms.World
                 }
             }
             MarkSolidChanged(x0, y0, x1, y1);
+            AnchorPixelRect(x0, y0, x1, y1);   // 0.50: los sacos y pasarelas no se desploman
             dirty = true;
         }
 

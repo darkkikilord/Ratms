@@ -458,7 +458,7 @@ namespace Ratms.World
         private void Update()
         {
             var tm = Ratms.Networking.NetworkTurnManager.Instance;
-            float targetRise = tm != null ? tm.WaterRise.Value : 0f;
+            float targetRise = tm != null ? tm.WaterRise.Value + tm.Tide.Value : 0f;   // 0.50: + la marea
             currentRise = Mathf.MoveTowards(currentRise, targetRise, 0.6f * Time.deltaTime);
 
             if (!drawWaterVisual) return;

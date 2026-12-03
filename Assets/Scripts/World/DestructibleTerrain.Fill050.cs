@@ -21,6 +21,10 @@ namespace Ratms.World
         public const byte MudAlpha = 252;
         /// <summary>Roca dura / metal: las explosiones no la rompen.</summary>
         public const byte HardAlpha = 253;
+        /// <summary>Lava (líquida: NO es suelo; quema a quien se mete).</summary>
+        public const byte LavaAlpha = 250;
+        /// <summary>Arenas movedizas (NO es suelo: te hundes despacito).</summary>
+        public const byte QuicksandAlpha = 249;
 
         /// <summary>Alfa del píxel en ese punto (0 = aire). Sirve para saber el material.</summary>
         public static byte AlphaAtWorld(Vector2 worldPos)
@@ -71,6 +75,7 @@ namespace Ratms.World
                     pixels[idx] = c;
                 }
             MarkSolidChanged(x0, y0, x1, y1);
+            AnchorPixelRect(x0, y0, x1, y1);   // 0.50: la espuma no se desploma
             dirty = true;
         }
 

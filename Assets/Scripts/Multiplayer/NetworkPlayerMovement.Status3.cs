@@ -72,6 +72,9 @@ namespace Ratms.Networking
             if (rb != null) rb.linearVelocity = new Vector2(cartDir * 3f, rb.linearVelocity.y);
         }
 
+        /// <summary>SOLO PRUEBAS: baja del carrito.</summary>
+        public void TestStopCart() => EndCart(false);
+
         private void EndCart(bool crash)
         {
             if (!IsOwner || !CartOn.Value) return;
@@ -160,8 +163,8 @@ namespace Ratms.Networking
                 {
                     // Cuesta abajo acelera, cuesta arriba frena; ← → acelera o frena un poco.
                     float slope = TryGetGroundNormal(cartDir, out Vector2 n) ? -n.x * cartDir : 0f;   // >0 = baja
-                    float push = 2.2f + slope * 16f + inputX * cartDir * 2.5f;
-                    v.x = Mathf.Clamp(v.x + cartDir * push * Time.fixedDeltaTime, -11f, 11f);
+                    float push = 1.2f + slope * 12f + inputX * cartDir * 2f;
+                    v.x = Mathf.Clamp(v.x + cartDir * push * Time.fixedDeltaTime, -8.5f, 8.5f);
                     if (v.x * cartDir < 0f) v.x = 0f;
                 }
                 // ¿Se estampa contra una pared yendo rápido?

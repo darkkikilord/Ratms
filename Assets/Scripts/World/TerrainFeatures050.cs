@@ -1,25 +1,280 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Ratms.World
 {
     /// <summary>
     ///  0.50 — COSAS QUE SE AÑADEN AL TERRENO DESPUÉS DE GENERARLO (justo antes
-    ///  de volcarlo a la textura), igual en todos los PCs porque solo dependen
-    ///  de la semilla, del clima y del tamaño del mapa (que llegan por red antes
-    ///  de generar):
-    ///   · HELADA: el mar se congela. Una franja de hielo a la altura del agua,
-    ///     en todo lo que sea aire: se anda por encima (resbala) y las
-    ///     explosiones la rompen como cualquier tierra.
+    ///  de volcarlo a la textura). Son IGUALES en todos los PCs porque solo
+    ///  dependen de la semilla, del clima, de la forma y del tamaño del mapa,
+    ///  que llegan por red antes de generar.
+    ///
+    ///  Los materiales se marcan con el ALFA del píxel (ver
+    ///  <see cref="DestructibleTerrain.IceAlpha"/> y compañía):
+    ///   · ROCA DURA y METAL: rocas y planchas remachadas que no se rompen.
+    ///   · BARRO: manchas en la superficie; se anda despacio y se salta poco.
+    ///   · ARENAS MOVEDIZAS: hoyos de arena que no son suelo: te hundes.
+    ///   · LAVA: charcas que queman (líquida, tampoco es suelo).
+    ///   · GÉISERES: bocas en el suelo que escupen agua cada pocos turnos
+    ///     (la erupción la decide el servidor; aquí solo se apuntan).
+    ///   · HELADA: el mar se congela (hielo de verdad que se rompe).
     /// </summary>
     public static class TerrainFeatures050
     {
+        /// <summary>Bocas de géiser de este mapa (mundo), las mismas en todos los PCs.</summary>
+        public static readonly List<Vector2> GeyserVents = new();
+        /// <summary>Unos cuantos puntos de lava (mundo), para las chispas y el resplandor.</summary>
+        public static readonly List<Vector2> LavaGlow = new();
+        /// <summary>SOLO PRUEBAS: pon todos los elementos sí o sí.</summary>
+        public static bool TestForceAll;
+
         /// <summary>Lo llama <see cref="TerrainGenerator"/> antes de <c>ApplyPixels</c>.</summary>
         public static void Apply(Color32[] px, int w, int h, int seed, DestructibleTerrain terrain)
         {
+            GeyserVents.Clear();
+            LavaGlow.Clear();
             if (px == null || terrain == null) return;
+            var rng = new System.Random(seed ^ 0x0505);
+            int[] top = SurfaceTops(px, w, h);
+            var shape = TerrainGenerator.MatchShape;
+            Vector2 origin = terrain.transform.position;
+            float ppu = terrain.PixelsPerUnit;
+
+            bool all = TestForceAll;
+            HardRocks(px, w, h, top, rng);
+            if (all || rng.NextDouble() < 0.55) Mud(px, w, h, top, rng);
+            if (all || shape == MapShape.Volcan || rng.NextDouble() < 0.3) Lava(px, w, h, top, rng, origin, ppu, shape == MapShape.Volcan ? 3 : 1);
+            if (all || rng.NextDouble() < 0.35) Quicksand(px, w, h, top, rng);
+            if (all || rng.NextDouble() < 0.4) Geysers(px, w, h, top, rng, origin, ppu);
             if (Ratms.Networking.WeatherFx.Current == Ratms.Networking.Weather.Helada) FreezeSea(px, w, h, seed, terrain);
         }
 
+        /// <summary>¿Hay lava o arenas movedizas pegadas a este píxel? (para no aparecer ahí)</summary>
+        public static bool HazardNear(Color32[] px, int w, int h, int x, int y)
+        {
+            for (int dy = -3; dy <= 12; dy += 3)
+                for (int dx = -6; dx <= 6; dx += 3)
+                {
+                    int xx = x + dx, yy = y + dy;
+                    if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                    byte a = px[yy * w + xx].a;
+                    if (a == DestructibleTerrain.LavaAlpha || a == DestructibleTerrain.QuicksandAlpha) return true;
+                }
+            return false;
+        }
+
+        // ------------------------------------------------------------
+        private static int[] SurfaceTops(Color32[] px, int w, int h)
+        {
+            var top = new int[w];
+            for (int x = 0; x < w; x++)
+            {
+                top[x] = -1;
+                for (int y = h - 1; y >= 0; y--)
+                    if (DestructibleTerrain.IsSolidPixel(px[y * w + x])) { top[x] = y; break; }
+            }
+            return top;
+        }
+
+        /// <summary>Un tramo de superficie más o menos llano de <paramref name="len"/> px (o -1).</summary>
+        private static int FlatSpot(int[] top, int w, int len, System.Random rng, int maxBump = 6)
+        {
+            for (int tries = 0; tries < 60; tries++)
+            {
+                int x0 = rng.Next(len + 8, w - len - 8);
+                if (top[x0] < 20) continue;
+                int lo = top[x0], hi = top[x0];
+                bool ok = true;
+                for (int x = x0; x < x0 + len; x++)
+                {
+                    if (top[x] < 20) { ok = false; break; }
+                    lo = Mathf.Min(lo, top[x]); hi = Mathf.Max(hi, top[x]);
+                    if (hi - lo > maxBump) { ok = false; break; }
+                }
+                if (ok) return x0;
+            }
+            return -1;
+        }
+
+        private static void Set(Color32[] px, int i, Color32 c, byte alpha) { c.a = alpha; px[i] = c; }
+
+        // ---- Roca dura y metal ----
+        private static void HardRocks(Color32[] px, int w, int h, int[] top, System.Random rng)
+        {
+            int n = 3 + w / 700;
+            var rock = new Color32(118, 116, 122, 255);
+            var rockL = new Color32(150, 148, 156, 255);
+            var rockD = new Color32(78, 76, 84, 255);
+            for (int k = 0; k < n; k++)
+            {
+                int cx = rng.Next(40, w - 40);
+                if (top[cx] < 60) continue;
+                int cy = top[cx] - rng.Next(10, 70);
+                int rx = rng.Next(12, 26), ry = rng.Next(9, 18);
+                for (int y = cy - ry; y <= cy + ry; y++)
+                    for (int x = cx - rx; x <= cx + rx; x++)
+                    {
+                        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                        float nx = (x - cx) / (float)rx, ny = (y - cy) / (float)ry;
+                        float d = nx * nx + ny * ny + Mathf.Sin(x * 0.7f + y * 0.4f) * 0.06f;
+                        if (d > 1f) continue;
+                        int i = y * w + x;
+                        if (!DestructibleTerrain.IsSolidPixel(px[i])) continue;
+                        Color32 c = d > 0.82f ? rockD : (nx < -0.2f && ny > 0.2f ? rockL : rock);
+                        if (((x * 5 + y * 3) % 17) == 0) c = rockD;   // vetas
+                        Set(px, i, c, DestructibleTerrain.HardAlpha);
+                    }
+            }
+            // Una plancha de metal remachada en la superficie (un "búnker" improvisado)
+            if (rng.NextDouble() < 0.6)
+            {
+                int len = rng.Next(46, 80);
+                int x0 = FlatSpot(top, w, len, rng, 10);
+                if (x0 >= 0)
+                {
+                    var steel = new Color32(126, 134, 142, 255);
+                    var steelD = new Color32(84, 90, 98, 255);
+                    var rivet = new Color32(186, 192, 198, 255);
+                    for (int x = x0; x < x0 + len; x++)
+                        for (int dy = 0; dy < 8; dy++)
+                        {
+                            int y = top[x] - dy;
+                            if (y < 0) continue;
+                            int i = y * w + x;
+                            if (!DestructibleTerrain.IsSolidPixel(px[i])) continue;
+                            Color32 c = dy == 0 || dy == 7 ? steelD : steel;
+                            if ((x - x0) % 10 == 4 && (dy == 2 || dy == 5)) c = rivet;
+                            Set(px, i, c, DestructibleTerrain.HardAlpha);
+                        }
+                }
+            }
+        }
+
+        // ---- Barro ----
+        private static void Mud(Color32[] px, int w, int h, int[] top, System.Random rng)
+        {
+            int n = 1 + rng.Next(3);
+            var mud = new Color32(78, 56, 34, 255);
+            var mudD = new Color32(56, 38, 22, 255);
+            var shine = new Color32(128, 100, 70, 255);
+            for (int k = 0; k < n; k++)
+            {
+                int len = rng.Next(40, 90);
+                int x0 = FlatSpot(top, w, len, rng, 8);
+                if (x0 < 0) continue;
+                for (int x = x0; x < x0 + len; x++)
+                {
+                    float edge = Mathf.Min(x - x0, x0 + len - 1 - x) / 8f;
+                    int depth = Mathf.RoundToInt(Mathf.Lerp(3f, 10f, Mathf.Clamp01(edge)));
+                    for (int dy = 0; dy < depth; dy++)
+                    {
+                        int y = top[x] - dy;
+                        if (y < 0) continue;
+                        int i = y * w + x;
+                        if (!DestructibleTerrain.IsSolidPixel(px[i]) || px[i].a == DestructibleTerrain.HardAlpha) continue;
+                        Color32 c = dy == 0 ? ((x * 7) % 9 == 0 ? shine : mud) : (dy > depth - 2 ? mudD : mud);
+                        if (dy == 1 && (x * 13) % 11 == 0) c = shine;   // charquitos que brillan
+                        Set(px, i, c, DestructibleTerrain.MudAlpha);
+                    }
+                }
+            }
+        }
+
+        // ---- Lava ----
+        private static void Lava(Color32[] px, int w, int h, int[] top, System.Random rng, Vector2 origin, float ppu, int pools)
+        {
+            var lava = new Color32(255, 110, 20, 255);
+            var lavaL = new Color32(255, 204, 70, 255);
+            var lavaD = new Color32(196, 52, 12, 255);
+            var crust = new Color32(60, 28, 20, 255);
+            for (int k = 0; k < pools; k++)
+            {
+                int len = rng.Next(50, 90);
+                int x0 = FlatSpot(top, w, len, rng, 14);
+                if (x0 < 0) continue;
+                int depth = rng.Next(22, 34);
+                int surf = int.MaxValue;
+                for (int x = x0; x < x0 + len; x++) surf = Mathf.Min(surf, top[x]);
+                for (int x = x0; x < x0 + len; x++)
+                {
+                    float u = (x - x0) / (float)(len - 1) * 2f - 1f;       // -1..1
+                    int d = Mathf.RoundToInt(depth * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u)));
+                    for (int dy = 0; dy <= d + 2; dy++)
+                    {
+                        int y = surf - 2 - dy;
+                        if (y < 0) continue;
+                        int i = y * w + x;
+                        if (dy > d) { if (DestructibleTerrain.IsSolidPixel(px[i])) Set(px, i, crust, px[i].a); continue; }   // borde chamuscado
+                        Color32 c = dy < 2 ? lavaL : dy > d - 3 ? lavaD : lava;
+                        if (((x * 11 + y * 7) % 23) == 0) c = lavaL;   // burbujas
+                        Set(px, i, c, DestructibleTerrain.LavaAlpha);
+                    }
+                    // y se vacía lo que había encima (la charca queda a la vista)
+                    for (int y = surf - 1; y <= top[x]; y++)
+                        if (y >= 0 && y < h) px[y * w + x] = new Color32(0, 0, 0, 0);
+                    if ((x - x0) % 12 == 6) LavaGlow.Add(origin + new Vector2(x + 0.5f, surf - 2f) / ppu);
+                }
+            }
+        }
+
+        // ---- Arenas movedizas ----
+        private static void Quicksand(Color32[] px, int w, int h, int[] top, System.Random rng)
+        {
+            var sand = new Color32(204, 172, 112, 255);
+            var sandD = new Color32(170, 138, 84, 255);
+            var sandL = new Color32(228, 202, 146, 255);
+            int n = 1 + rng.Next(2);
+            for (int k = 0; k < n; k++)
+            {
+                int len = rng.Next(56, 84);
+                int x0 = FlatSpot(top, w, len, rng, 6);
+                if (x0 < 0) continue;
+                int depth = rng.Next(34, 46);   // más hondo que una rata: si te quedas, te hundes del todo
+                for (int x = x0; x < x0 + len; x++)
+                {
+                    float u = (x - x0) / (float)(len - 1) * 2f - 1f;
+                    int d = Mathf.RoundToInt(depth * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u)));
+                    for (int dy = 0; dy <= d; dy++)
+                    {
+                        int y = top[x] - dy;
+                        if (y < 0) continue;
+                        int i = y * w + x;
+                        if (px[i].a == DestructibleTerrain.HardAlpha) continue;
+                        Color32 c = dy == 0 ? sandL : ((x + dy * 3) % 13 == 0 ? sandD : sand);   // ondas
+                        Set(px, i, c, DestructibleTerrain.QuicksandAlpha);
+                    }
+                }
+            }
+        }
+
+        // ---- Géiseres naturales ----
+        private static void Geysers(Color32[] px, int w, int h, int[] top, System.Random rng, Vector2 origin, float ppu)
+        {
+            int n = 1 + rng.Next(3);
+            var stone = new Color32(110, 104, 96, 255);
+            var stoneD = new Color32(72, 68, 62, 255);
+            for (int k = 0; k < n; k++)
+            {
+                int x0 = FlatSpot(top, w, 16, rng, 4);
+                if (x0 < 0) continue;
+                int cx = x0 + 8, ty = top[cx];
+                // Boca: un agujero con brocal de piedra dura
+                for (int x = cx - 7; x <= cx + 7; x++)
+                    for (int dy = -3; dy <= 6; dy++)
+                    {
+                        int y = ty - dy;
+                        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+                        int i = y * w + x;
+                        bool hole = Mathf.Abs(x - cx) <= 2 && dy >= 0;
+                        bool rim = !hole && Mathf.Abs(x - cx) <= 6 && dy <= 2 && dy >= -2 + Mathf.Abs(x - cx) / 3;
+                        if (hole) px[i] = new Color32(0, 0, 0, 0);
+                        else if (rim) Set(px, i, (x + dy) % 3 == 0 ? stoneD : stone, DestructibleTerrain.HardAlpha);
+                    }
+                GeyserVents.Add(origin + new Vector2(cx + 0.5f, ty - 4f) / ppu);
+            }
+        }
+
+        // ---- Helada ----
         /// <summary>Fila (píxeles) de la superficie del mar en este terreno, o -1 si no hay mar.</summary>
         private static int SeaRow(DestructibleTerrain terrain, int h)
         {
@@ -37,12 +292,11 @@ namespace Ratms.World
             if (top < 0) return;
             const int thick = 14;
             var rng = new System.Random(seed ^ 0x1CE);
-            var ice = new Color32(196, 226, 240, DestructibleTerrain.IceAlpha);
-            var iceL = new Color32(232, 246, 255, DestructibleTerrain.IceAlpha);
-            var iceD = new Color32(146, 190, 214, DestructibleTerrain.IceAlpha);
-            var crack = new Color32(110, 150, 178, DestructibleTerrain.IceAlpha);
-            // Grietas: unas cuantas columnas al azar con una raya en zigzag
-            var cracks = new System.Collections.Generic.HashSet<int>();
+            var ice = new Color32(196, 226, 240, 255);
+            var iceL = new Color32(232, 246, 255, 255);
+            var iceD = new Color32(146, 190, 214, 255);
+            var crack = new Color32(110, 150, 178, 255);
+            var cracks = new HashSet<int>();
             for (int k = 0; k < w / 40; k++) cracks.Add(rng.Next(w));
             for (int y = Mathf.Max(0, top - thick); y <= Mathf.Min(h - 1, top); y++)
             {
@@ -51,10 +305,10 @@ namespace Ratms.World
                 {
                     int i = y * w + x;
                     if (px[i].a != 0) continue;   // solo donde había agua (aire)
-                    Color32 c = depth == 0 ? iceL : depth <= 2 ? ice : depth >= thick - 1 ? iceD : ice;
+                    Color32 c = depth == 0 ? iceL : depth >= thick - 1 ? iceD : ice;
                     if (depth > 2 && ((x * 31 + y * 17) % 29 == 0)) c = iceL;                       // burbujas atrapadas
                     if (cracks.Contains(x + ((depth / 3) % 2 == 0 ? 0 : 1)) && depth > 0) c = crack;  // grieta
-                    px[i] = c;
+                    Set(px, i, c, DestructibleTerrain.IceAlpha);
                 }
             }
         }

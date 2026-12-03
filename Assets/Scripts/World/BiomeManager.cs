@@ -22,7 +22,7 @@ namespace Ratms.World
     ///  cargando la escena con el bioma correcto para todos.
     /// </summary>
     [DisallowMultipleComponent]
-    public class BiomeManager : MonoBehaviour
+    public partial class BiomeManager : MonoBehaviour
     {
         public static BiomeManager Instance { get; private set; }
 
@@ -101,7 +101,7 @@ namespace Ratms.World
         // ==============================================================
         private static BiomeDefinition[] BuildDefaultBiomes()
         {
-            return new[] { BuildMeadow(), BuildSewer() };
+            return new[] { BuildMeadow(), BuildSewer(), BuildKitchen(), BuildDump(), BuildArctic(), BuildDesert(), BuildGraveyard(), BuildFactory(), BuildHemicycle() };   // 0.50
         }
 
         private static BiomeDefinition BuildMeadow()

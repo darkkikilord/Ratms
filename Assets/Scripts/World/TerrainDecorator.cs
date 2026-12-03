@@ -24,7 +24,7 @@ namespace Ratms.World
     ///  DETERMINISTA: usa solo la semilla del mapa → todos los jugadores ven
     ///  exactamente las mismas flores en el mismo sitio.
     /// </summary>
-    public static class TerrainDecorator
+    public static partial class TerrainDecorator
     {
         public struct Settings
         {
@@ -42,6 +42,14 @@ namespace Ratms.World
             float d = Mathf.Max(0f, s.density);
             if (d <= 0f) return;
 
+            if ((int)s.biome >= 2)
+            {
+                // 0.50: los ambientes nuevos tienen su piel, sus cosas enterradas y su decoración
+                Skin050(px, w, h, rng, s);
+                PaintBuried050(px, w, h, heightLine, rng, s, d);
+                PaintSurfaces050(px, w, h, rng, s, d);
+                return;
+            }
             PaintBuried(px, w, h, heightLine, rng, s, d);
             PaintSurfaces(px, w, h, rng, s, d);
         }

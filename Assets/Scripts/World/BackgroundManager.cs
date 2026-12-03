@@ -16,7 +16,7 @@ namespace Ratms.World
     ///   3) Los sortingOrder son MUY negativos para que quede detrás de todo.
     /// </summary>
     [DisallowMultipleComponent]
-    public class BackgroundManager : MonoBehaviour
+    public partial class BackgroundManager : MonoBehaviour
     {
         [Header("Tamaño del fondo (unidades de mundo)")]
         [Tooltip("Ancho total del fondo. Debe ser mayor que el mapa + zoom-out máximo de la cámara.")]
@@ -156,13 +156,13 @@ namespace Ratms.World
             {
                 var child = transform.GetChild(i).gameObject;
                 if (child.name == "Sky" || child.name == "Clouds"
-                    || child.name == "SilhouetteFar" || child.name == "SilhouetteNear")
+                    || child.name == "SilhouetteFar" || child.name == "SilhouetteNear" || child.name == "SkyFeature")
                 {
                     DestroyImmediate(child);
                 }
             }
             skyGO = null; cloudsGO = null;
-            silhouetteFarGO = null; silhouetteNearGO = null;
+            silhouetteFarGO = null; silhouetteNearGO = null; skyFeatureGO = null;
 
             // Ancla del parallax: si tenemos el centro del terreno guardado, lo
             // usamos (es estable). Si no, usamos la posición actual (puede ser
@@ -172,6 +172,7 @@ namespace Ratms.World
                 : transform.position;
 
             BuildSky();
+            BuildSkyFeature();   // 0.50: sol, luna, aurora, lámparas...
             BuildSilhouetteFar();
             BuildSilhouetteNear();
             if (biome.hasClouds) BuildClouds();
@@ -195,13 +196,13 @@ namespace Ratms.World
             {
                 var child = transform.GetChild(i).gameObject;
                 if (child.name == "Sky" || child.name == "Clouds"
-                    || child.name == "SilhouetteFar" || child.name == "SilhouetteNear")
+                    || child.name == "SilhouetteFar" || child.name == "SilhouetteNear" || child.name == "SkyFeature")
                 {
                     DestroyImmediate(child);
                 }
             }
             skyGO = null; cloudsGO = null;
-            silhouetteFarGO = null; silhouetteNearGO = null;
+            silhouetteFarGO = null; silhouetteNearGO = null; skyFeatureGO = null;
 
             Build();
         }
@@ -311,9 +312,11 @@ namespace Ratms.World
                                                  float amplitude, float frequency, int seed,
                                                  float yOffset, int sortingOrder)
         {
-            var tex = biome.parallaxStyle == ParallaxStyle.Buildings
+            // 0.50: los ambientes nuevos tienen sus propias siluetas (BiomeArt050)
+            var tex = BiomeArt050.Silhouette(biome.type, name == "SilhouetteNear", width, height, color, seed)
+                ?? (biome.parallaxStyle == ParallaxStyle.Buildings
                 ? GenerateBuildingSilhouette(width, height, color, seed)
-                : GenerateHillSilhouette(width, height, color, amplitude, frequency, seed);
+                : GenerateHillSilhouette(width, height, color, amplitude, frequency, seed));
 
             var sprite = Sprite.Create(tex, new Rect(0, 0, width, height),
                                        new Vector2(0.5f, 0.5f), 32f,
@@ -717,6 +720,7 @@ namespace Ratms.World
             float extraFar  = (260 - 128) * 0.5f / 32f;
             float extraNear = (340 - 180) * 0.5f / 32f;
             ApplyParallaxLayer(skyGO,            delta, skyParallax,           yBase: 0f);
+            ApplyParallaxLayer(skyFeatureGO,     delta, 0.03f,                 yBase: halfCam * skyFeatureY);   // 0.50
             ApplyParallaxLayer(silhouetteFarGO,  delta, silhouetteFarParallax,  yBase: halfCam * 0.35f + extraFar);
             ApplyParallaxLayer(silhouetteNearGO, delta, silhouetteNearParallax, yBase: halfCam * 0.15f + extraNear);
             ApplyParallaxLayer(cloudsGO,         delta, cloudsParallax,         yBase: halfCam * 0.95f,

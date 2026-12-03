@@ -87,6 +87,13 @@ namespace Ratms.UI
                 GUI.color = c;
                 y += gap - rowH + 26f;
             }
+            {
+                // 0.50: ambiente (pradera, alcantarilla, cocina, vertedero, ártico, desierto, cementerio, fábrica, hemiciclo o al azar)
+                int bs = MatchRules.BiomeSetting;
+                int st = TrenchGUI.Stepper(new Rect(r.x, y, r.width, rowH), "Ambiente", Loc.T(MatchRules.BiomeName(bs)));
+                if (st != 0) MatchRules.BiomeSetting = (bs + st + MatchRules.BiomeChoices) % MatchRules.BiomeChoices;
+                y += gap;
+            }
             MatchRules.RatsPerTeam = TrenchGUI.Choice(new Rect(r.x, y, r.width, rowH), "Ratas por equipo", new[] { "1", "2", "3", "4" }, MatchRules.RatsPerTeam - 1) + 1; y += gap;
             MatchRules.StartHealth = Hp[TrenchGUI.Choice(new Rect(r.x, y, r.width, rowH), "Vida inicial", new[] { "50", "100", "150", "200" }, Idx(Hp, MatchRules.StartHealth, 1))]; y += gap;
             MatchRules.TurnSeconds = Turn[TrenchGUI.Choice(new Rect(r.x, y, r.width, rowH), "Tiempo de turno", new[] { "20 s", "30 s", "45 s", "60 s" }, Idx(Turn, MatchRules.TurnSeconds, 1))]; y += gap;
@@ -95,9 +102,11 @@ namespace Ratms.UI
             MatchRules.CrateChance = Crates[TrenchGUI.Choice(new Rect(r.x, y, r.width, rowH), "Cajas", new[] { "Nunca", "Pocas", "Normal", "Muchas" }, Idx(Crates, MatchRules.CrateChance, 2))]; y += gap;
             {
                 // 0.41: "TNT al morir" en la misma fila que las mutilaciones (no cabe otra fila)
-                float half = (r.width - 10f) * 0.5f;
-                MatchRules.Mutilations = TrenchGUI.Toggle(new Rect(r.x, y, half, rowH), "Mutilaciones", MatchRules.Mutilations, 230f);
-                MatchRules.DeathBlast = TrenchGUI.Toggle(new Rect(r.x + half + 10f, y, half, rowH), "TNT al morir", MatchRules.DeathBlast, 190f);
+                // 0.50: y "Derrumbes" (lo que queda colgando se cae), en tercios
+                float third = (r.width - 20f) / 3f;
+                MatchRules.Mutilations = TrenchGUI.Toggle(new Rect(r.x, y, third, rowH), "Mutilaciones", MatchRules.Mutilations, 160f);
+                MatchRules.DeathBlast = TrenchGUI.Toggle(new Rect(r.x + third + 10f, y, third, rowH), "TNT al morir", MatchRules.DeathBlast, 150f);
+                MatchRules.CollapseSetting = TrenchGUI.Toggle(new Rect(r.x + (third + 10f) * 2f, y, third, rowH), "Derrumbes", MatchRules.CollapseSetting, 130f);
                 y += gap;
             }
             {

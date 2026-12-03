@@ -67,6 +67,39 @@ namespace Ratms.Networking
             set => game = value;
         }
         // ------------------------------------------------------------
+        //  0.50 — AMBIENTE (regla "Ambiente", rule_biome: 0-8, 9 = al azar)
+        // ------------------------------------------------------------
+        public const int BiomeChoices = Ratms.World.BiomeManager.BiomeCount + 1;
+        /// <summary>(Pruebas) ambiente fijo sin tocar las preferencias.</summary>
+        public static Ratms.World.BiomeType? OverrideBiome;
+        public static int BiomeSetting
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt("rule_biome", BiomeChoices - 1), 0, BiomeChoices - 1);
+            set => PlayerPrefs.SetInt("rule_biome", Mathf.Clamp(value, 0, BiomeChoices - 1));
+        }
+        public static string BiomeName(int setting) => setting >= BiomeChoices - 1 ? "Al azar" : Ratms.World.BiomeManager.NameOf((Ratms.World.BiomeType)setting);
+        /// <summary>(Servidor) Ambiente que se juega.</summary>
+        public static Ratms.World.BiomeType PickBiome()
+        {
+            if (OverrideBiome.HasValue) return OverrideBiome.Value;
+            int s = BiomeSetting;
+            if (s < BiomeChoices - 1) return (Ratms.World.BiomeType)s;
+            return (Ratms.World.BiomeType)Random.Range(0, Ratms.World.BiomeManager.BiomeCount);
+        }
+
+        // ------------------------------------------------------------
+        //  0.50 — TERRENO QUE SE DESPLOMA (regla "Derrumbes", rule_collapse)
+        // ------------------------------------------------------------
+        public static bool? OverrideCollapse;
+        public static bool CollapseSetting
+        {
+            get => PlayerPrefs.GetInt("rule_collapse", 1) == 1;
+            set => PlayerPrefs.SetInt("rule_collapse", value ? 1 : 0);
+        }
+        /// <summary>¿Se caen los trozos que se quedan colgando? (lo decide el host)</summary>
+        public static bool Collapse => OverrideCollapse ?? CollapseSetting;
+
+        // ------------------------------------------------------------
         //  CLIMA (0.27): 0-10 = Weather, 11 = al azar (0.50: 6 climas nuevos)
         // ------------------------------------------------------------
         public const int WeatherChoices = 12;

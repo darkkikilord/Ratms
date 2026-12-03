@@ -81,6 +81,8 @@ namespace Ratms.World
     {
         Meadow = 0,   // clásico Worms: hierba, cielo azul, colinas
         Sewer  = 1,   // alcantarilla: hormigón, agua verdosa, edificios
+        // 0.50 (BiomeManager.Biomes050.cs / BiomeArt050.cs)
+        Kitchen = 2, Dump = 3, Arctic = 4, Desert = 5, Graveyard = 6, Factory = 7, Hemicycle = 8,
     }
 
     public enum ParallaxStyle

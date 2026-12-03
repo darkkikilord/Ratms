@@ -16,7 +16,7 @@ namespace Ratms.Networking
     /// </summary>
     public static class Weather050
     {
-        private static GameObject night, tornado, heat;
+        private static GameObject night, tornado, heat, ice;
 
         /// <summary>Lo llama <see cref="WeatherFx"/> al cambiar el clima.</summary>
         public static void Rebuild(Weather w)
@@ -24,6 +24,7 @@ namespace Ratms.Networking
             Toggle(ref night, w == Weather.Noche, "Noche", typeof(NightOverlay));
             Toggle(ref tornado, w == Weather.Tornado, "Tornado", typeof(TornadoFx));
             Toggle(ref heat, w == Weather.Calor, "Calima", typeof(HeatHaze));
+            Toggle(ref ice, w == Weather.Helada, "MarHelado", typeof(IceSheets));
         }
 
         private static void Toggle(ref GameObject go, bool on, string name, System.Type comp)
@@ -316,6 +317,95 @@ namespace Ratms.Networking
                 t.localScale = new Vector3(0.6f, 3.2f, 1f) * Mathf.Max(0.7f, hh / 7f);
                 wisp[i].color = new Color(1f, 0.85f, 0.6f, 0.05f + 0.03f * Mathf.Sin(Time.time * 3f + i));
             }
+        }
+    }
+
+    // =====================================================================
+    //  AMBIENTE DEL TERRENO ESPECIAL (local): chispas de la lava y vapor de los géiseres
+    // =====================================================================
+    public class TerrainAmbience : MonoBehaviour
+    {
+        private static TerrainAmbience instance;
+        private float nextEmber, nextSteam;
+
+        public static void Ensure()
+        {
+            if (instance == null) instance = new GameObject("AmbienteTerreno").AddComponent<TerrainAmbience>();
+        }
+
+        private void Update()
+        {
+            var lava = TerrainFeatures050.LavaGlow;
+            if (lava.Count > 0 && Time.time >= nextEmber)
+            {
+                nextEmber = Time.time + 0.12f;
+                var p = lava[Random.Range(0, lava.Count)];
+                Fx.Sparks(p + new Vector2(Random.Range(-0.3f, 0.3f), 0.05f), 1, new Color(1f, Random.Range(0.4f, 0.8f), 0.1f, 1f), 0.6f, 2f);
+                if (WeatherFx.Current == Weather.Noche) NightOverlay.Flash(p, 2.2f, 0.25f);
+            }
+            var vents = TerrainFeatures050.GeyserVents;
+            if (vents.Count > 0 && Time.time >= nextSteam)
+            {
+                nextSteam = Time.time + 0.35f;
+                var v = vents[Random.Range(0, vents.Count)];
+                Fx.Dust(v + Vector2.up * 0.1f, Vector2.up, 1);
+            }
+        }
+    }
+
+    // =====================================================================
+    //  HELADA: el mar de fuera del mapa también se congela
+    // =====================================================================
+    /// <summary>
+    ///  El mar que se ve a los lados del mapa está FUERA de la textura del
+    ///  terreno, así que no puede ser hielo de píxeles. Ahí ponemos dos
+    ///  planchas de hielo (sprite + colisionador) a la altura del agua: se anda
+    ///  por encima resbalando. Dentro del mapa, el hielo es de píxeles
+    ///  (<see cref="TerrainFeatures050"/>) y las explosiones lo rompen.
+    /// </summary>
+    public class IceSheets : MonoBehaviour
+    {
+        public static bool OutsideMap(Vector2 p)
+        {
+            var t = FindFirstObjectByType<DestructibleTerrain>();
+            return t != null && (p.x < t.transform.position.x || p.x > t.transform.position.x + t.WorldSize.x);
+        }
+
+        private float y;
+
+        private void Start()
+        {
+            var t = FindFirstObjectByType<DestructibleTerrain>();
+            var sea = WaterDeathZone.Current;
+            if (t == null || sea == null) { Destroy(this); return; }
+            y = sea.SurfaceY;
+            float x0 = t.transform.position.x, x1 = x0 + t.WorldSize.x;
+            Make(x0 - 30f, x0, y);
+            Make(x1, x1 + 30f, y);
+        }
+
+        private void Make(float a, float b, float top)
+        {
+            var go = new GameObject("PlanchaDeHielo");
+            go.transform.SetParent(transform, false);
+            go.transform.position = new Vector3((a + b) * 0.5f, top - 0.22f, 0f);
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = new Vector2(b - a, 0.44f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            var tex = new Texture2D(32, 14) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat };
+            for (int yy = 0; yy < 14; yy++)
+                for (int xx = 0; xx < 32; xx++)
+                {
+                    Color32 c = yy == 13 ? new Color32(232, 246, 255, 255) : yy == 0 ? new Color32(146, 190, 214, 255) : new Color32(196, 226, 240, 255);
+                    if ((xx * 31 + yy * 17) % 29 == 0) c = new Color32(232, 246, 255, 255);
+                    if (xx == 9 && yy > 2 && yy < 12) c = new Color32(110, 150, 178, 255);
+                    tex.SetPixel(xx, yy, c);
+                }
+            tex.Apply();
+            sr.sprite = Sprite.Create(tex, new Rect(0, 0, 32, 14), new Vector2(0.5f, 0.5f), 32f);
+            sr.drawMode = SpriteDrawMode.Tiled;
+            sr.size = new Vector2(b - a, 0.44f);
+            sr.sortingOrder = 6;
         }
     }
 }

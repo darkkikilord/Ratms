@@ -334,7 +334,9 @@ namespace Ratms.Testing
             yield return Press(W.Cart);
             yield return new WaitForSeconds(1.2f);
             yield return Capture("F17_carrito");
-            yield return new WaitForSeconds(2.5f);
+            yield return new WaitForSeconds(1.2f);
+            rat.TestStopCart();   // que no se salga del campo de tiro
+            yield return new WaitForSeconds(0.8f);
             float rode = (me.BodyCenter.x - p0.x) * side();
             Check($"Carrito → avanza {rode:0.00} u · la diana pierde {k0 - Hp()} (atropello)", rode > 1.5f && k0 - Hp() > 0, "Carrito: no avanza o no atropella");
 
@@ -393,6 +395,194 @@ namespace Ratms.Testing
             yield return Capture("F20c_todas_a_la_vez");
             yield return new WaitForSeconds(4f);
             Check("Caja misteriosa → ruleta y disparo de todas sin errores", true, "");
+
+            yield return RunWeather050(rat, tm, prepare, diana, select);
+        }
+
+        /// <summary>Los 6 climas nuevos, uno detrás de otro en la misma partida.</summary>
+        private IEnumerator RunWeather050(NetworkPlayerMovement rat, NetworkTurnManager tm, Func<string, float, IEnumerator> prepare,
+                                          Func<NetworkHealth> diana, Action<W> select)
+        {
+            var me = rat.GetComponent<NetworkHealth>();
+            // Los climas de "al raso" necesitan un sitio sin techo (sin islas encima)
+            IEnumerator ToOpenSky()
+            {
+                var terr = FindFirstObjectByType<Ratms.World.DestructibleTerrain>();
+                var sea = Ratms.World.WaterDeathZone.Current;
+                if (terr == null) yield break;
+                float cx = terr.transform.position.x + terr.WorldSize.x * 0.5f;
+                for (float off = 0f; off < terr.WorldSize.x * 0.5f; off += 0.7f)
+                    foreach (float x in new[] { cx + off, cx - off })
+                    {
+                        float y = Weather050.GroundBelow(x, terr);
+                        if (sea != null && y < sea.SurfaceY + 1f) continue;
+                        if (Mathf.Abs(Weather050.GroundBelow(x - 0.6f, terr) - y) > 0.3f || Mathf.Abs(Weather050.GroundBelow(x + 0.6f, terr) - y) > 0.3f) continue;
+                        rat.ForceMoveClientRpc(new Vector2(x, y + 0.75f));
+                        yield return new WaitForSeconds(0.8f);
+                        yield break;
+                    }
+            }
+
+            // ---- Lluvia ácida: al acabar el turno quema a la que está al raso ----
+            Log("---- Clima: lluvia ácida ----");
+            WeatherFx.Current = Weather.Acido;
+            yield return prepare("ácido", 0f);
+            yield return ToOpenSky();
+            yield return new WaitForSeconds(1f);
+            yield return Capture("C01_lluvia_acida");
+            int h0 = me.CurrentHealth.Value;
+            bool roof = NetworkTurnManager.Roofed(me.BodyCenter);
+            tm.EndTurnServerRpc();
+            yield return new WaitForSeconds(2.5f);
+            yield return WaitFreshTurn(NetworkManager.Singleton, rat);
+            Check($"Lluvia ácida → al raso ({!roof}) pierdo {h0 - me.CurrentHealth.Value} al acabar el turno", roof || h0 - me.CurrentHealth.Value >= 3,
+                  "Lluvia ácida: no quema a la rata al raso");
+
+            // ---- Ola de calor ----
+            Log("---- Clima: ola de calor ----");
+            WeatherFx.Current = Weather.Calor;
+            yield return new WaitForSeconds(0.5f);
+            FireSystem.ServerIgnite(me.BodyCenter + new Vector2(2.5f, 0.5f), Vector2.up, 1f, 6, 3f, 4f);
+            yield return new WaitForSeconds(1.2f);
+            yield return Capture("C02_ola_de_calor");
+            Check($"Ola de calor → fuego x{WeatherRules.FireLife:0.0}, se extiende x{WeatherRules.FireSpread:0.0}, agua x{WeatherRules.WaterLife:0.00}",
+                  WeatherRules.FireLife > 1.5f && WeatherRules.FireSpread > 1.2f && WeatherRules.WaterLife < 0.7f, "Ola de calor: no cambia el fuego ni el agua");
+
+            // ---- Granizo ----
+            Log("---- Clima: granizo ----");
+            WeatherFx.Current = Weather.Granizo;
+            yield return prepare("granizo", 0f);
+            yield return ToOpenSky();
+            h0 = me.CurrentHealth.Value;
+            int d0 = 0;
+            yield return new WaitForSeconds(2f);
+            yield return Capture("C03_granizo");
+            yield return new WaitForSeconds(5f);
+            int lost = h0 - me.CurrentHealth.Value;
+            Check($"Granizo → las de fuera pierden {lost} en 7 s", lost > 0, "Granizo: no le da a nadie");
+
+            // ---- Tornado ----
+            Log("---- Clima: tornado ----");
+            WeatherFx.Current = Weather.Tornado;
+            yield return prepare("tornado", 0f);
+            yield return ToOpenSky();
+            float y0 = me.BodyCenter.y, maxUp = 0f;
+            tm.TornadoX.Value = me.BodyCenter.x - 0.5f;
+            for (float t = 0f; t < 4f; t += 0.1f)
+            {
+                maxUp = Mathf.Max(maxUp, me.BodyCenter.y - y0);
+                if (Mathf.Abs(t - 1.5f) < 0.05f) yield return Capture("C04_tornado");
+                yield return new WaitForSeconds(0.1f);
+            }
+            Check($"Tornado → me levanta {maxUp:0.00} u", maxUp > 2f, "Tornado: no se lleva a la rata");
+            yield return new WaitForSeconds(2f);
+
+            // ---- Noche cerrada ----
+            Log("---- Clima: noche ----");
+            WeatherFx.Current = Weather.Noche;
+            yield return prepare("noche", 4f);
+            yield return new WaitForSeconds(0.6f);
+            Fx.Explosion(diana() != null ? diana().BodyCenter : me.BodyCenter + Vector2.right * 4f, 2f);
+            yield return new WaitForSeconds(0.15f);
+            yield return Capture("C05_noche");
+            Check($"Noche → capa de oscuridad: {FindFirstObjectByType<NightOverlay>() != null}", FindFirstObjectByType<NightOverlay>() != null, "Noche: no se oscurece");
+
+            // ---- Helada (la última: rehace el mapa con el mar congelado) ----
+            Log("---- Clima: helada ----");
+            WeatherFx.Current = Weather.Helada;
+            var gen = FindFirstObjectByType<Ratms.World.TerrainGenerator>();
+            var sea = Ratms.World.WaterDeathZone.Current;
+            if (gen != null) gen.RegenerateSameSeed();
+            yield return new WaitForSeconds(1.5f);
+            int ice = 0;
+            var terr = FindFirstObjectByType<Ratms.World.DestructibleTerrain>();
+            if (terr != null && sea != null)
+                for (float x = terr.transform.position.x; x < terr.transform.position.x + terr.WorldSize.x; x += 0.5f)
+                    if (Ratms.World.DestructibleTerrain.AlphaAtWorld(new Vector2(x, sea.SurfaceY - 0.05f)) == Ratms.World.DestructibleTerrain.IceAlpha) ice++;
+            if (CameraFollow.Instance != null) CameraFollow.Instance.ToggleOverview();
+            yield return new WaitForSeconds(1f);
+            yield return Capture("C06_helada");
+            bool sheets = FindFirstObjectByType<IceSheets>() != null && FindObjectsByType<BoxCollider2D>(FindObjectsSortMode.None).Any(b => b.name == "PlanchaDeHielo");
+            Check($"Helada → hielo de píxeles en los canales: {ice} · planchas de hielo sobre el mar de fuera: {sheets}", sheets, "Helada: el mar no se congela");
+            WeatherFx.Current = Weather.Despejado;
+            yield return RunTerrain050(rat, tm, prepare, diana);
+        }
+
+        /// <summary>Terreno especial (todo a la fuerza) y trozos que se desploman.</summary>
+        private IEnumerator RunTerrain050(NetworkPlayerMovement rat, NetworkTurnManager tm, Func<string, float, IEnumerator> prepare, Func<NetworkHealth> diana)
+        {
+            Log("---- Terreno especial ----");
+            var terr = FindFirstObjectByType<Ratms.World.DestructibleTerrain>();
+            var gen = FindFirstObjectByType<Ratms.World.TerrainGenerator>();
+            Ratms.World.TerrainFeatures050.TestForceAll = true;
+            if (gen != null) gen.RegenerateSameSeed();
+            Ratms.World.TerrainFeatures050.TestForceAll = false;
+            yield return new WaitForSeconds(1f);
+            int hard = 0, mud = 0, lava = 0, sand = 0;
+            if (terr != null)
+                for (float x = terr.transform.position.x; x < terr.transform.position.x + terr.WorldSize.x; x += 0.2f)
+                    for (float y = terr.transform.position.y; y < terr.transform.position.y + terr.WorldSize.y; y += 0.2f)
+                    {
+                        byte a = Ratms.World.DestructibleTerrain.AlphaAtWorld(new Vector2(x, y));
+                        if (a == Ratms.World.DestructibleTerrain.HardAlpha) hard++;
+                        else if (a == Ratms.World.DestructibleTerrain.MudAlpha) mud++;
+                        else if (a == Ratms.World.DestructibleTerrain.LavaAlpha) lava++;
+                        else if (a == Ratms.World.DestructibleTerrain.QuicksandAlpha) sand++;
+                    }
+            int vents = Ratms.World.TerrainFeatures050.GeyserVents.Count;
+            if (CameraFollow.Instance != null) CameraFollow.Instance.ToggleOverview();
+            yield return new WaitForSeconds(1f);
+            yield return Capture("T01_terreno_especial");
+            if (CameraFollow.Instance != null) CameraFollow.Instance.ToggleOverview();
+            Check($"Terreno → roca dura {hard} · barro {mud} · lava {lava} · arenas movedizas {sand} · géiseres {vents}",
+                  hard > 0 && mud > 0 && lava > 0 && sand > 0 && vents > 0, "Terreno especial: falta algún elemento");
+
+            // Lava: una diana encima → se quema
+            var glow = Ratms.World.TerrainFeatures050.LavaGlow;
+            if (glow.Count > 0)
+            {
+                var dm = SpawnDummy(glow[glow.Count / 2] + Vector2.up * 1.2f);
+                var dh = dm != null ? dm.GetComponent<NetworkHealth>() : null;
+                int l0 = dh != null ? dh.CurrentHealth.Value : 0;
+                if (CameraFollow.Instance != null) CameraFollow.Instance.FocusOnImpact(glow[glow.Count / 2], 3f);
+                yield return new WaitForSeconds(2.5f);
+                yield return Capture("T02_lava");
+                int lost = dh != null ? l0 - dh.CurrentHealth.Value : 0;
+                Check($"Lava → la diana pierde {lost}", lost > 0, "Lava: no quema");
+                if (dh != null && dh.IsSpawned) dh.GetComponent<NetworkObject>().Despawn(true);
+            }
+
+            // Roca dura: una explosión no la rompe
+            Vector2? rock = null;
+            if (terr != null)
+                for (float x = terr.transform.position.x; x < terr.transform.position.x + terr.WorldSize.x && rock == null; x += 0.3f)
+                    for (float y = terr.transform.position.y; y < terr.transform.position.y + terr.WorldSize.y; y += 0.3f)
+                        if (Ratms.World.DestructibleTerrain.AlphaAtWorld(new Vector2(x, y)) == Ratms.World.DestructibleTerrain.HardAlpha) { rock = new Vector2(x, y); break; }
+            if (rock.HasValue)
+            {
+                NetworkDestructibleTerrain.Instance?.ServerCarveAt(rock.Value, 1.2f);
+                yield return new WaitForSeconds(0.5f);
+                bool still = Ratms.World.DestructibleTerrain.AlphaAtWorld(rock.Value) == Ratms.World.DestructibleTerrain.HardAlpha;
+                Check($"Roca dura → sigue ahí tras la explosión: {still}", still, "Roca dura: la rompe una explosión");
+            }
+
+            // Trozo colgando que se desploma: un bloque sujeto por un pilar fino; se vuela el pilar.
+            Log("---- Derrumbe ----");
+            yield return prepare("derrumbe", 0f);
+            Vector2 b = rat.GetComponent<NetworkHealth>().BodyCenter + new Vector2(rat.FacingRight ? 3.5f : -3.5f, 0f);
+            var dirt = new Color32(120, 84, 50, 255);
+            Ratms.World.DestructibleTerrain.TestFillRectWorld(b + new Vector2(-0.25f, -0.6f), b + new Vector2(0.25f, 2.2f), dirt, anchor: false);   // pilar
+            Ratms.World.DestructibleTerrain.TestFillRectWorld(b + new Vector2(-1.6f, 2.2f), b + new Vector2(1.6f, 3.2f), dirt, anchor: false);       // bloque
+            yield return new WaitForSeconds(0.5f);
+            if (CameraFollow.Instance != null) CameraFollow.Instance.FocusOnImpact(b + Vector2.up * 1.5f, 4f);
+            yield return Capture("T03a_bloque_colgando");
+            NetworkDestructibleTerrain.Instance?.ServerCarveAt(b + Vector2.up * 1.2f, 0.6f);
+            yield return new WaitForSeconds(0.35f);
+            yield return Capture("T03b_se_desploma");
+            yield return new WaitForSeconds(1.5f);
+            yield return Capture("T03c_en_el_suelo");
+            bool gone = !Ratms.World.DestructibleTerrain.IsSolidAtWorld(b + new Vector2(1.2f, 2.7f));
+            Check($"Derrumbe → el bloque ya no está arriba: {gone}", gone, "Derrumbe: el bloque se queda flotando");
         }
     }
 }

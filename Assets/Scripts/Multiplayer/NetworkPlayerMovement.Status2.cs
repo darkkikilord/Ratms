@@ -150,12 +150,36 @@ namespace Ratms.Networking
             return true;
         }
 
+        /// <summary>0.50: ¿pisa barro? (despacio y salta poco)</summary>
+        private bool OnMud()
+        {
+            var col = GetComponent<Collider2D>();
+            if (col == null) return false;
+            Vector2 feet = new Vector2(col.bounds.center.x, col.bounds.min.y);
+            return Ratms.World.DestructibleTerrain.AlphaAtWorld(feet + Vector2.down * 0.06f) == Ratms.World.DestructibleTerrain.MudAlpha;
+        }
+
+        /// <summary>0.50: ¿está metida en arenas movedizas?</summary>
+        public bool InQuicksand
+        {
+            get
+            {
+                var col = GetComponent<Collider2D>();
+                if (col == null) return false;
+                byte q = Ratms.World.DestructibleTerrain.QuicksandAlpha;
+                Vector2 c = col.bounds.center;
+                return Ratms.World.DestructibleTerrain.AlphaAtWorld(new Vector2(c.x, col.bounds.min.y + 0.05f)) == q
+                    || Ratms.World.DestructibleTerrain.AlphaAtWorld(c) == q;
+            }
+        }
+
         /// <summary>0.50: ¿pisa el hielo de la helada? (resbala como en la nieve)</summary>
         private bool OnIce()
         {
             var col = GetComponent<Collider2D>();
             if (col == null) return false;
             Vector2 feet = new Vector2(col.bounds.center.x, col.bounds.min.y);
+            if (WeatherFx.Current == Weather.Helada && IceSheets.OutsideMap(feet)) return true;   // las planchas de fuera del mapa
             return Ratms.World.DestructibleTerrain.IsIceAtWorld(feet);
         }
 
@@ -171,6 +195,17 @@ namespace Ratms.Networking
         private bool Status2FixedTick()
         {
             if (Status3FixedTick()) return true;
+            // Arenas movedizas: te hundes despacito; andar cuesta y saltar casi no sirve.
+            if (InQuicksand && (health == null || !health.IsDead.Value))
+            {
+                Unpark();
+                Vector2 v = rb.linearVelocity;
+                v.x = Mathf.MoveTowards(v.x, CanControl() ? inputX * 1.3f : 0f, 6f * Time.fixedDeltaTime);
+                v.y = Mathf.Clamp(v.y, -0.55f, 2.4f);
+                rb.linearVelocity = v;
+                rb.linearDamping = 0f;
+                return true;
+            }
             if (WindBlown)
             {
                 var tm = NetworkTurnManager.Instance;

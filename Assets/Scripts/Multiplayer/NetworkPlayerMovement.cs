@@ -823,6 +823,7 @@ namespace Ratms.Networking
             // SIN PATAS no se salta (a rastras). Coja: salta menos.
             float jumpMul = health != null ? health.JumpFactor : 1f;
             if (jumpMul > 0f) jumpMul *= Body.jump;   // 0.24: cada cuerpo salta distinto
+            if (jumpMul > 0f && OnMud()) jumpMul *= 0.5f;   // 0.50: en el barro se salta poco
             if (jumpMul <= 0f && jumpKeyDown && canCoyoteJump && health != null)
             {
                 WorldDamagePopup.SpawnImpact(health.BodyCenter + Vector2.up * 0.9f, "¡No tengo patas!", new Color(1f, 0.6f, 0.4f));
@@ -1371,7 +1372,7 @@ namespace Ratms.Networking
             // siente mucho más "jugoso" que el impulso+drag.
             // ----------------------------------------------------------------
             // Mutilaciones: coja va más lenta y sin patas, a rastras.
-            float targetVx = inputX * maxSpeed * Body.speed * (health != null ? health.SpeedFactor : 1f);
+            float targetVx = inputX * maxSpeed * Body.speed * (health != null ? health.SpeedFactor : 1f) * (OnMud() ? 0.45f : 1f);   // 0.50: barro
             float accel = Mathf.Abs(targetVx) > 0.01f ? moveAcceleration : moveDeceleration;
             // 0.30 NIEVE: cuesta arrancar y, sobre todo, frenar (la rata patina un poco).
             if ((WeatherRules.Slippery || OnIce()) && HasFootContact()) accel *= Mathf.Abs(targetVx) > 0.01f ? 0.45f : 0.16f;   // 0.50: el hielo de la helada también

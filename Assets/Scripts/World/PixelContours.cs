@@ -102,7 +102,7 @@ namespace Ratms.World
                 for (int x = x0; x <= x1; x++)
                 {
                     var c = pixels[src + x];
-                    solid[dst + 1 + x] = (c.a > 0 && c.a != DestructibleTerrain.DecorAlpha) ? (byte)1 : (byte)0;
+                    solid[dst + 1 + x] = DestructibleTerrain.IsSolidPixel(c) ? (byte)1 : (byte)0;   // 0.50: lava y arenas movedizas no tienen colisión
                 }
                 int count = 0;
                 for (int x = 1; x <= w; x++) count += solid[dst + x];

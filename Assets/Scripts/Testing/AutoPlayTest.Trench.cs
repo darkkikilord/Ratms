@@ -90,6 +90,15 @@ namespace Ratms.Testing
                 yield break;
             }
 
+            // 0.50: "-Role biomes" enseña los 9 ambientes
+            if (GetArg("-autoTestRole") == "biomes")
+            {
+                yield return RunBiomes050(rat, (l, d) => Prepare(l, d));
+                Log("Ambientes 0.50: fin ✓");
+                Finish(null);
+                yield break;
+            }
+
             // 0.50: "-Role fun" prueba las armas de la macro actualización
             if (GetArg("-autoTestRole") == "fun")
             {

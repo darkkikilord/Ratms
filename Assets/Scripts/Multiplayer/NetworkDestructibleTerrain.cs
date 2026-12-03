@@ -32,7 +32,7 @@ namespace Ratms.Networking
     ///  Start normal → puedes probar el terreno sin red.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
-    public class NetworkDestructibleTerrain : NetworkBehaviour
+    public partial class NetworkDestructibleTerrain : NetworkBehaviour
     {
         /// <summary>Singleton para que misil/granada lo encuentren sin referencias explícitas.</summary>
         public static NetworkDestructibleTerrain Instance { get; private set; }
@@ -139,6 +139,7 @@ namespace Ratms.Networking
             if (worldRadius <= 0f) return;
             CarveClientRpc(worldPos, worldRadius);
             OnServerExplosion?.Invoke(worldPos, worldRadius);
+            QueueCollapseCheck(worldPos, worldRadius);   // 0.50: ¿ha quedado algo colgando?
         }
 
         /// <summary>(Servidor) Cava un agujero limpio (pala). No cuenta como explosión: no revienta barriles.</summary>
@@ -146,6 +147,7 @@ namespace Ratms.Networking
         {
             if (!IsServer || worldRadius <= 0f) return;
             DigClientRpc(worldPos, worldRadius);
+            QueueCollapseCheck(worldPos, worldRadius);   // 0.50: ¿ha quedado algo colgando?
         }
 
         [ClientRpc]

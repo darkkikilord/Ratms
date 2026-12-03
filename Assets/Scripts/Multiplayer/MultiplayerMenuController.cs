@@ -608,24 +608,25 @@ namespace Ratms.Networking
             if (biomeDropdown == null) return;
 
             biomeDropdown.ClearOptions();
-            var options = new System.Collections.Generic.List<string> { Ratms.UI.Loc.T("Pradera"), Ratms.UI.Loc.T("Alcantarilla") };
+            // 0.50: los 9 ambientes y "Al azar" (el último), enlazados con la regla "Ambiente"
+            var options = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < MatchRules.BiomeChoices; i++) options.Add(Ratms.UI.Loc.T(MatchRules.BiomeName(i)));
             biomeDropdown.AddOptions(options);
-            biomeDropdown.value = 0;
+            biomeDropdown.value = MatchRules.BiomeSetting;
             // Si cambian el idioma con el menú abierto, rehacemos los nombres.
             Ratms.UI.Loc.Changed -= RelabelBiomes;
             Ratms.UI.Loc.Changed += RelabelBiomes;
 
             biomeDropdown.onValueChanged.AddListener(OnBiomeDropdownChanged);
-            // Aplicamos el valor inicial (Meadow) para que el static ya tenga algo
-            OnBiomeDropdownChanged(0);
+            // Aplicamos el valor inicial para que el static ya tenga algo
+            OnBiomeDropdownChanged(biomeDropdown.value);
         }
 
         private void RelabelBiomes()
         {
             if (biomeDropdown == null) { Ratms.UI.Loc.Changed -= RelabelBiomes; return; }
-            string[] es = { "Pradera", "Alcantarilla" };
-            for (int i = 0; i < biomeDropdown.options.Count && i < es.Length; i++)
-                biomeDropdown.options[i].text = Ratms.UI.Loc.T(es[i]);
+            for (int i = 0; i < biomeDropdown.options.Count && i < MatchRules.BiomeChoices; i++)
+                biomeDropdown.options[i].text = Ratms.UI.Loc.T(MatchRules.BiomeName(i));
             biomeDropdown.RefreshShownValue();
         }
 
@@ -643,8 +644,9 @@ namespace Ratms.Networking
                 return;
             }
 
-            // El índice mapea directamente al enum BiomeType (0=Meadow, 1=Sewer)
-            BiomeManager.SelectedBiomeType = (BiomeType)index;
+            // 0.50: el índice es la regla "Ambiente" (0-8 = BiomeType, el último = al azar)
+            MatchRules.BiomeSetting = index;
+            if (index < MatchRules.BiomeChoices - 1) BiomeManager.SelectedBiomeType = (BiomeType)index;
         }
 
         /// <summary>

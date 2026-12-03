@@ -278,6 +278,7 @@ namespace Ratms.Networking
             if (rat != null && rat.Glued.Value) rat.UnglueServer(false);
             LimpetOnTurnEnd();
             WeatherTurnEnd();   // 0.50: lluvia ácida
+            TerrainTurnEnd();   // 0.50: mareas y géiseres
         }
 
         partial void FunOnTurnBegin() { }
@@ -289,8 +290,9 @@ namespace Ratms.Networking
                 LeashServerUpdate();
                 LimpetServerUpdate();
                 WeatherServerUpdate();   // 0.50: granizo y tornado
+                TerrainServerUpdate();   // 0.50: lava y arenas movedizas
             }
-            if (IsSpawned) DrawLeashes();
+            if (IsSpawned) { DrawLeashes(); TerrainAmbience.Ensure(); }
         }
 
         partial void LimpetOnTurnEnd();

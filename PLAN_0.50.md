@@ -5,56 +5,56 @@ Al final: versión 0.50 (etiqueta `v0.50`, .exe en Ratms Versiones, publicar en 
 Marca `[x]` lo terminado y apunta notas para seguir si se corta la sesión.
 
 ## B1 — Armas sencillas
-- [ ] Cambiazo (intercambia posición con una rata, clic)
-- [ ] Globo atado (rata enemiga sube flotando con el viento; si lo pinchas cae)
-- [ ] Géiser de cloaca (chorro desde el suelo que lanza hacia arriba)
-- [ ] Ruleta rusa (revólver enorme; 1/6 te sale por la culata)
-- [ ] Promesa electoral (anuncia el mayor ataque… y casi nunca pasa nada)
-- [ ] Recorte de presupuesto (al rival le desaparece la munición de un arma al azar)
-- [ ] Fuegos artificiales (sube en zigzag, estalla en estrellas de colores que caen)
-- [ ] Bumerán (va, golpea y vuelve; puede golpear dos veces o al que lo lanza)
+- [x] Cambiazo (intercambia posición con una rata, clic)
+- [x] Globo atado (rata enemiga sube flotando con el viento; si lo pinchas cae)
+- [x] Géiser de cloaca (chorro desde el suelo que lanza hacia arriba)
+- [x] Ruleta rusa (revólver enorme; 1/6 te sale por la culata)
+- [x] Promesa electoral (anuncia el mayor ataque… y casi nunca pasa nada)
+- [x] Recorte de presupuesto (al rival le desaparece la munición de un arma al azar)
+- [x] Fuegos artificiales (sube en zigzag, estalla en estrellas de colores que caen)
+- [x] Bumerán (va, golpea y vuelve; puede golpear dos veces o al que lo lanza)
 
 ## B2 — Armas con efectos
-- [ ] Ventilador (cono que empuja ratas, granadas, globos, gas y trozos)
-- [ ] Imán (atrae minas, granadas y ratas con metal)
-- [ ] Espuma expansiva (bola de tierra que crece donde cae)
-- [ ] Lanzapegamento (rata pegada: su próximo turno no anda ni salta; el agua la despega)
-- [ ] Avispero (enjambre persigue a la rata más cercana, picotazos; el agua lo ahuyenta)
-- [ ] Rayo encogedor/agrandador SIN LÍMITE (diminuta → se la lleva el viento; enorme → rompe terreno al andar)
+- [x] Ventilador (cono que empuja ratas, granadas, globos, gas y trozos)
+- [x] Imán (atrae minas, granadas y ratas con metal)
+- [x] Espuma expansiva (bola de tierra que crece donde cae)
+- [x] Lanzapegamento (rata pegada: su próximo turno no anda ni salta; el agua la despega)
+- [x] Avispero (enjambre persigue a la rata más cercana, picotazos; el agua lo ahuyenta)
+- [x] Rayo encogedor/agrandador SIN LÍMITE (diminuta → se la lleva el viento; enorme → rompe terreno al andar)
 
 ## B3 — Armas gordas
-- [ ] Cañón de rata (te disparas a ti misma; daño al caer encima de otra)
-- [ ] Carrito de supermercado (bajas cuesta abajo arrollando)
-- [ ] Desatascador con correa: un extremo a una rata y el otro a otra rata / terreno / estructura. Correa de ~1 m que limita el movimiento. Si se destruye el anclaje del suelo, se rompe. Dos ratas unidas hasta que una muera.
-- [ ] Lapa: se pega a una rata y explota en un turno AL AZAR (máx. ~4 turnos), sin aviso de cuándo; se puede pasar tocando a otra rata
-- [ ] Mystery box: ruleta visual rápida y TODAS las ratas disparan la misma arma a la vez. Solo en cajas (como la bomba bíblica)
+- [x] Cañón de rata (te disparas a ti misma; daño al caer encima de otra)
+- [x] Carrito de supermercado (bajas cuesta abajo arrollando)
+- [x] Desatascador con correa: un extremo a una rata y el otro a otra rata / terreno / estructura. Correa de ~1 m que limita el movimiento. Si se destruye el anclaje del suelo, se rompe. Dos ratas unidas hasta que una muera.
+- [x] Lapa: se pega a una rata y explota en un turno AL AZAR (máx. ~4 turnos), sin aviso de cuándo; se puede pasar tocando a otra rata
+- [x] Mystery box: ruleta visual rápida y TODAS las ratas disparan la misma arma a la vez. Solo en cajas (como la bomba bíblica)
 
 ## B4 — Climas
-- [ ] Lluvia ácida (daño a las ratas a cielo abierto al acabar el turno)
-- [ ] Ola de calor (fuego ×2 y se extiende; el agua se evapora)
-- [ ] Helada (el mar se congela, se anda resbalando; las explosiones rompen el hielo)
-- [ ] Granizo (piedras que rebotan y hacen 1-3)
-- [ ] Tornado (remolino que cruza el mapa y lleva ratas/objetos)
-- [ ] Noche cerrada (oscuro; luz de explosiones, fuego y lámpara de minero)
+- [x] Lluvia ácida (daño a las ratas a cielo abierto al acabar el turno)
+- [x] Ola de calor (fuego ×2 y se extiende; el agua se evapora)
+- [x] Helada (el mar se congela, se anda resbalando; las explosiones rompen el hielo)
+- [x] Granizo (piedras que rebotan y hacen 1-3)
+- [x] Tornado (remolino que cruza el mapa y lleva ratas/objetos)
+- [x] Noche cerrada (oscuro; luz de explosiones, fuego y lámpara de minero)
 
 ## B5 — Terreno
-- [ ] Barriles explosivos (ya existen: revisar que se vean y salgan)
-- [ ] Roca dura / metal (no se rompe con explosiones)
-- [ ] Lava (quema)
-- [ ] Arenas movedizas (te hundes si te paras)
-- [ ] Barro (lento, salto corto)
-- [ ] Géiseres naturales (cada pocos turnos lanzan hacia arriba)
-- [ ] Mareas (el mar sube y baja)
-- [ ] Terreno que se desploma — CUIDADO: las islas flotantes de por sí NO caen. Distinguir "suelo" (conectado al fondo/bordes del mapa) de islas flotantes generadas; solo cae lo que se queda colgando por explosiones.
+- [x] Barriles explosivos (ya existen: revisar que se vean y salgan)
+- [x] Roca dura / metal (no se rompe con explosiones)
+- [x] Lava (quema)
+- [x] Arenas movedizas (te hundes si te paras)
+- [x] Barro (lento, salto corto)
+- [x] Géiseres naturales (cada pocos turnos lanzan hacia arriba)
+- [x] Mareas (el mar sube y baja)
+- [x] Terreno que se desploma — CUIDADO: las islas flotantes de por sí NO caen. Distinguir "suelo" (conectado al fondo/bordes del mapa) de islas flotantes generadas; solo cae lo que se queda colgando por explosiones.
 
 ## B6 — Ambientes nuevos (currados, nada cutre)
-- [ ] Cocina gigante
-- [ ] Vertedero
-- [ ] Ártico
-- [ ] Desierto
-- [ ] Cementerio
-- [ ] Fábrica
-- [ ] Hemiciclo satírico (genérico, sin personas reales)
+- [x] Cocina gigante
+- [x] Vertedero
+- [x] Ártico
+- [x] Desierto
+- [x] Cementerio
+- [x] Fábrica
+- [x] Hemiciclo satírico (genérico, sin personas reales)
 
 ## B7 — Formas de mapa
 - [ ] Alcantarilla inundada (agua alta, tuberías que cruzan)
@@ -82,6 +82,7 @@ Marca `[x]` lo terminado y apunta notas para seguir si se corta la sesión.
 - [ ] Revisar objetos que se ven mal o no se entienden (cajas, barriles, proyectiles, iconos del TAB...) y rehacerlos
 
 ## Notas para retomar
+- B1-B6 hechos y probados (-Role fun: 20 armas + 6 climas + terreno; -Role biomes: 9 ambientes). Regla nueva "Ambiente" y "Derrumbes".
 
 ## B11 — Menú principal (pedido a mitad de noche)
 - [ ] Rehacer el fondo/menú del inicio donde sale RATMS: que convenza

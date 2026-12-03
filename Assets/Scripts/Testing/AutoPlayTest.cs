@@ -93,6 +93,8 @@ namespace Ratms.Testing
             string biomeArg = GetArg("-autoTestBiome");
             if (biomeArg != null && Enum.TryParse(biomeArg, true, out BiomeType b))
                 forcedBiome = b;
+            MatchRules.OverrideBiome = forcedBiome ?? BiomeType.Meadow;   // 0.50: sin -Biome, pradera (capturas comparables)
+            MatchRules.OverrideCollapse = GetArg("-autoTestRole") == "fun";  // 0.50: los derrumbes, solo en su prueba
 
             Log($"Prueba automática iniciada. Salida: {outDir}");
             Log($"Escena: {gameScene} · Bioma: {(forcedBiome?.ToString() ?? "por defecto")} · Resolución: {Screen.width}x{Screen.height}");
@@ -176,7 +178,7 @@ namespace Ratms.Testing
             if (role == "client") { yield return RunClientMulti(); yield break; }
             if (role == "practice") { yield return RunPractice(); yield break; }
             if (role == "arsenal") { yield return RunArsenal(); yield break; }
-            if (role == "trench" || role == "trench2" || role == "water" || role == "fun") { yield return RunTrench(); yield break; }
+            if (role == "trench" || role == "trench2" || role == "water" || role == "fun" || role == "biomes") { yield return RunTrench(); yield break; }
             if (role == "modes") { yield return RunModes(); yield break; }
             if (role == "show") { yield return RunShow(); yield break; }
             if (role == "promo") { yield return RunPromo(); yield break; }
@@ -197,6 +199,7 @@ namespace Ratms.Testing
             if (finished) yield break;
 
             if (forcedBiome.HasValue) BiomeManager.SelectedBiomeType = forcedBiome.Value;
+            MatchRules.OverrideBiome = forcedBiome ?? BiomeType.Meadow;   // 0.50: las pruebas, en la pradera salvo que se pida otro
 
             var menu = FindFirstObjectByType<MultiplayerMenuController>();
             if (menu != null) menu.HideAllPanels();
@@ -337,6 +340,7 @@ namespace Ratms.Testing
             if (finished) yield break;
             Log($"Cliente conectado ({nm.ConnectedClientsIds.Count} jugadores).");
             if (forcedBiome.HasValue) BiomeManager.SelectedBiomeType = forcedBiome.Value;   // -autoTestBiome (lo manda el host)
+            MatchRules.OverrideBiome = forcedBiome ?? BiomeType.Meadow;   // 0.50
             if (Coop) LobbySync.LocalSide = 0;   // 0.26: host y cliente en el mismo bando
             yield return WaitFor(() => LobbySync.Roster.Count >= 2 && LobbySync.AllReady, 20f, "que el cliente marque ¡Listo!", fatal: false);
             Log($"Sala de espera: {string.Join(", ", LobbySync.Roster.Select(e => $"{e.name}{(e.ready ? " (listo)" : "")}"))} · todos listos: {(LobbySync.AllReady ? "✓" : "⚠")}");

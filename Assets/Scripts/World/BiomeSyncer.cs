@@ -105,7 +105,7 @@ namespace Ratms.World
             if (IsServer)
             {
                 // El servidor lee lo que el menú guardó y publica.
-                BiomeType t = BiomeManager.SelectedBiomeType ?? BiomeType.Meadow;
+                BiomeType t = Ratms.Networking.MatchRules.PickBiome();   // 0.50: regla "Ambiente" (o al azar)
                 biomeTypeNet.Value = (byte)t;
                 Debug.Log($"[BiomeSyncer] Servidor publica bioma: {t}");
 

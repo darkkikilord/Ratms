@@ -79,7 +79,7 @@ Marca `[x]` lo terminado y apunta notas para seguir si se corta la sesión.
 - [x] Editor de píxeles para crear tu rata a mano (viaja por red a los demás)
 
 ## B10 — Gráficos de objetos
-- [ ] Revisar objetos que se ven mal o no se entienden (cajas, barriles, proyectiles, iconos del TAB...) y rehacerlos
+- [x] Revisar objetos que se ven mal o no se entienden (cajas, barriles, proyectiles, iconos del TAB...) y rehacerlos
 
 ## Notas para retomar
 - B1-B6 hechos y probados (-Role fun: 20 armas + 6 climas + terreno; -Role biomes: 9 ambientes). Regla nueva "Ambiente" y "Derrumbes".
@@ -87,10 +87,16 @@ Marca `[x]` lo terminado y apunta notas para seguir si se corta la sesión.
 - B9 hecho: 2 cuerpos, 2 pelajes, 5 sombreros, color/patrón (Mi equipo), 4 emotes, editor de píxeles (CustomRatArt, viaja por red). Galería R05.
 
 ## B11 — Menú principal (pedido a mitad de noche)
-- [ ] Rehacer el fondo/menú del inicio donde sale RATMS: que convenza
+- [x] Rehacer el fondo/menú del inicio donde sale RATMS: que convenza
 
 ## B12 — Ayudas para novatos
-- [ ] Ayudas claras de cómo apuntar y disparar cada tipo de arma (los amigos de Lucy no lo entienden)
+- [x] Ayudas claras de cómo apuntar y disparar cada tipo de arma (los amigos de Lucy no lo entienden)
 
 ## B13 — Frases y voces nuevas
-- [ ] Memes actuales (67, Meimei el gatito leopardo, "anotopat"…) y sátira política de actualidad (elecciones: PSOE, Vox, PP…). Sátira para todos, sin afirmar como hechos cosas que no se puedan comprobar.
+- [x] Memes actuales (67, Meimei el gatito leopardo, "anotopat"…) y sátira política de actualidad (elecciones: PSOE, Vox, PP…). Sátira para todos, sin afirmar como hechos cosas que no se puedan comprobar.
+
+## Hecho al final
+- B10: iconos del TAB más grandes y propios (cambiar rata, lluvia de minas, estampida, pasarela), popups sin códigos raros.
+- B11: `MenuScene050` (trinchera al atardecer pixel-art: luna de queso, reflectores, biplano, pueblo en ruinas, bandera, pavesas, logo RATMS con plantilla).
+- B12: `ShootingCoach` (pasos con teclas grandes junto a la rata, flecha de apuntado, barra de fuerza, aro en armas de clic; cada tipo se deja de explicar a los 3 usos).
+- B13: +47 frases (6-7, gatito leopardo, aura, brainrot, elecciones/pactos/recuentos para todos) y 4 voces (locutor, pato, mafioso, helio). "anotopat" sin meter: no se sabe qué es.

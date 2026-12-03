@@ -571,6 +571,8 @@ namespace Ratms.Testing
             yield return prepare("derrumbe", 0f);
             Vector2 b = rat.GetComponent<NetworkHealth>().BodyCenter + new Vector2(rat.FacingRight ? 3.5f : -3.5f, 0f);
             var dirt = new Color32(120, 84, 50, 255);
+            // Aire alrededor: que el bloque no toque una isla o una ladera (esas lo sujetarían, y está bien que lo hagan)
+            Ratms.World.DestructibleTerrain.TestFillRectWorld(b + new Vector2(-2.6f, -0.3f), b + new Vector2(2.6f, 6f), new Color32(0, 0, 0, 0));
             Ratms.World.DestructibleTerrain.TestFillRectWorld(b + new Vector2(-0.25f, -0.6f), b + new Vector2(0.25f, 2.2f), dirt, anchor: false);   // pilar
             Ratms.World.DestructibleTerrain.TestFillRectWorld(b + new Vector2(-1.6f, 2.2f), b + new Vector2(1.6f, 3.2f), dirt, anchor: false);       // bloque
             yield return new WaitForSeconds(0.5f);

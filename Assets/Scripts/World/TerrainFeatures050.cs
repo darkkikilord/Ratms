@@ -322,6 +322,7 @@ namespace Ratms.World
             {
                 int len = rng.Next(56, 84);
                 int x0 = FlatSpot(top, w, len, rng, 6);
+                if (x0 < 0) { len = 44; x0 = FlatSpot(top, w, len, rng, 12); }   // mapa muy montañoso: una más corta en terreno menos llano
                 if (x0 < 0) continue;
                 int depth = rng.Next(34, 46);   // más hondo que una rata: si te quedas, te hundes del todo
                 for (int x = x0; x < x0 + len; x++)

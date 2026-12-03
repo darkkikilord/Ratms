@@ -66,6 +66,21 @@ namespace Ratms.Testing
                 me.PoisonTurns.Value = 0;
                 me.CurrentHealth.Value = me.MaxHealth;
                 yield return PlaceOnFlatSpot(rat, 0.3f, 0.7f, label);
+                // 0.50: mirando hacia el CENTRO del mapa (si una prueba la dejó en el borde,
+                // la diana aparecía sobre el vacío y caía al mar)
+                var gen0 = FindFirstObjectByType<TerrainGenerator>();
+                var ter0 = FindFirstObjectByType<DestructibleTerrain>();
+                if (gen0 != null && ter0 != null)
+                {
+                    bool wantRight = rat.transform.position.x < gen0.transform.position.x + ter0.WorldSize.x * 0.5f;
+                    if (wantRight != rat.FacingRight)
+                    {
+                        rat.TestInputX = wantRight ? 1f : -1f;
+                        yield return new WaitForSeconds(0.08f);
+                        rat.TestInputX = null;
+                        yield return new WaitForSeconds(0.25f);
+                    }
+                }
                 BuildRange(rat, Mathf.Max(dist, 4f) + 4f);
                 yield return new WaitForSeconds(0.3f);
                 if (dh != null && dh.IsSpawned) dh.GetComponent<NetworkObject>().Despawn(true);

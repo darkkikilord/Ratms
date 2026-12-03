@@ -53,13 +53,15 @@ namespace Ratms.Networking
         /// <summary>Las pruebas automáticas usan las preferencias de este PC: no deben "enseñar" al instructor.</summary>
         private static readonly bool InTest = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-ratmsAutoTest") >= 0;
 
+        /// <summary>Solo en la prueba de menús (U05b) se ve el instructor.</summary>
+        public static bool ShowInTest;
         private static string Pref(Kind k) => "coach_" + k;
         private static bool Learned(Kind k) => PlayerPrefs.GetInt(Pref(k), 0) >= 3;
 
         private bool TryContext(out NetworkPlayerMovement rat, out W weapon, out Kind kind)
         {
             rat = null; weapon = W.None; kind = Kind.None;
-            if (!ControlHints.Enabled) return false;
+            if (!ControlHints.Enabled || (InTest && !ShowInTest)) return false;   // en las pruebas tapaba las capturas
             var tm = NetworkTurnManager.Instance;
             if (tm == null || tm.GameEnded.Value || tm.InTransition.Value || Ratms.UI.PauseMenu.IsOpen) return false;
             rat = tm.CurrentRat;

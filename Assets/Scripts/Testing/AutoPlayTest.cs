@@ -89,11 +89,13 @@ namespace Ratms.Testing
             // Idioma de la prueba: español salvo "-autoTestLang en" (sin guardarlo).
             Ratms.UI.Loc.SetSessionLanguage(GetArg("-autoTestLang") == "en" ? Ratms.UI.Loc.Lang.En : Ratms.UI.Loc.Lang.Es);
             if (System.Enum.TryParse(GetArg("-autoTestMode") ?? "", true, out GameMode forcedMode)) MatchRules.Game = forcedMode;   // 0.25
+            else MatchRules.Game = GameMode.Normal;   // 0.50: no usar el modo guardado en este PC (con "Colina" la prueba se ganaba sola a los 5 turnos)
             MatchRules.OverrideWeather = Weather.Despejado;   // 0.29: capturas limpias (el papel "show" pone los climas a mano)
             string biomeArg = GetArg("-autoTestBiome");
             if (biomeArg != null && Enum.TryParse(biomeArg, true, out BiomeType b))
                 forcedBiome = b;
             MatchRules.OverrideBiome = forcedBiome ?? BiomeType.Meadow;   // 0.50: sin -Biome, pradera (capturas comparables)
+            if (GetArg("-autoTestRole") == "fun") maxSeconds = Mathf.Max(maxSeconds, 420f);   // 0.50: 20 armas + 6 climas + terreno: no cabe en 240 s
             MatchRules.OverrideCollapse = GetArg("-autoTestRole") == "fun";  // 0.50: los derrumbes, solo en su prueba
 
             Log($"Prueba automática iniciada. Salida: {outDir}");
@@ -1074,8 +1076,10 @@ namespace Ratms.Testing
             yield return Capture("U05_cambiar_rata_aros");
             // Ayudas de controles (con el arsenal cerrado y la bazuca en la mano)
             menu.SelectedIndexNet.Value = (int)WeaponsMenuUI.WeaponId.Bazooka;
+            ShootingCoach.ShowInTest = true;   // 0.50: el instructor de tiro, solo en esta foto
             yield return new WaitForSeconds(0.4f);
             yield return Capture("U05b_ayudas");
+            ShootingCoach.ShowInTest = false;
             // Vista general (V): todo el mapa y las ratas
             CameraFollow.Instance?.ToggleOverview();
             yield return new WaitForSeconds(1.5f);

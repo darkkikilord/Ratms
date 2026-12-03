@@ -154,7 +154,7 @@ namespace Ratms.Networking
                 default: if (HeadHurt) return false; v |= 16; break;
             }
             Injuries.Value = (byte)v;
-            InjuryClientRpc((byte)zone);
+            InjuryClientRpc((byte)zone, (byte)(zone == ZoneLegs ? (v & 3) : zone == ZoneArms ? ((v >> 2) & 3) : 1));
 
             // Aviso grande con humor negro
             var tm = NetworkTurnManager.Instance;
@@ -216,11 +216,14 @@ namespace Ratms.Networking
         }
 
         [ClientRpc]
-        private void InjuryClientRpc(byte zone)
+        private void InjuryClientRpc(byte zone, byte lostNow)
         {
             Vector2 b = BodyCenter;
             Vector2 at = zone == ZoneLegs ? b + Vector2.down * 0.2f : zone == ZoneHead ? b + Vector2.up * 0.25f : b;
             Fx.LimbOff(at, zone);
+            // 0.42: la pata o el brazo DE VERDAD sale volando y se queda en el suelo
+            var lookL = GetComponent<RatAppearance>();
+            if (lookL != null) lookL.DropLimb(zone, lostNow, b + new Vector2(Random.Range(-0.6f, 0.6f), -0.4f));
             Sfx.Play(Sfx.Id.Splat, 0.6f);
             Sfx.PlayPitched(Sfx.Id.Squelch, 0.8f, Random.Range(1f, 1.3f));   // 0.39: ¡chof!
             RatVoice.Say(this, RatVoice.Kind.Hurt);   // 0.33: su propia voz
@@ -446,6 +449,9 @@ namespace Ratms.Networking
 
             var rb = GetComponent<Rigidbody2D>();
             if (rb == null) return;
+            // 0.42: primero la soltamos (si estaba clavada en su sitio, FreezeAll se comería el empujón).
+            var move = GetComponent<NetworkPlayerMovement>();
+            if (move != null) move.BeginKnockbackFlight(freeFlightSeconds);
 
             // Reseteamos velocidad vertical para que el empujón "suba" de verdad
             // aunque la rata estuviera ya cayendo. Si la rata se movía horizontal,
@@ -455,14 +461,8 @@ namespace Ratms.Networking
             rb.linearVelocity = v;
 
             // 0.24: las ratas pesadas vuelan menos, las enanas más.
-            var mv = GetComponent<NetworkPlayerMovement>();
-            if (mv != null) force *= mv.Body.knock;
+            if (move != null) force *= move.Body.knock;
             rb.AddForce(force, ForceMode2D.Impulse);
-
-            // Pedimos al script de movimiento que desactive fricción y tope de
-            // velocidad durante el "vuelo" del empujón.
-            var move = GetComponent<NetworkPlayerMovement>();
-            if (move != null) move.BeginKnockbackFlight(freeFlightSeconds);
         }
 
         /// <summary>
@@ -479,9 +479,9 @@ namespace Ratms.Networking
             var rb = GetComponent<Rigidbody2D>();
             if (rb == null) return;
             var mv = GetComponent<NetworkPlayerMovement>();
+            if (mv != null) mv.BeginKnockbackFlight(freeFlightSeconds);   // suelta el clavado antes del empujón
             if (mv != null) force *= mv.Body.knock;
             rb.AddForce(force, ForceMode2D.Impulse);
-            if (mv != null) mv.BeginKnockbackFlight(freeFlightSeconds);
         }
 
         // ==============================================================
@@ -629,6 +629,8 @@ namespace Ratms.Networking
             {
                 var look = GetComponent<RatAppearance>();
                 Fx.Gibs(b, look != null ? look.Team : (Color32?)null);
+                // 0.42: ¡A PEDAZOS! cabeza, patas, brazo, cola y medio torso de esta rata, que se quedan tirados
+                if (look != null) look.Dismember(b + Vector2.down * 0.35f);
                 // Las vecinas acaban PRINGADAS de la que ha reventado.
                 RatAppearance.SplatterAround(b, 3f, gameObject, 2);
                 if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.25f, 0.35f);

@@ -21,7 +21,7 @@ namespace Ratms.Networking
     ///  así funciona igual en el dueño y en los demás clientes.
     /// </summary>
     [DefaultExecutionOrder(110)]
-    public class RatAppearance : MonoBehaviour
+    public partial class RatAppearance : MonoBehaviour
     {
         private static readonly Color32[] TeamColors =
         {
@@ -675,6 +675,13 @@ namespace Ratms.Networking
 
         private static Sprite Draw(Frame frame, RatLook look, Color32 team, int wound = 0, int splat = 0, byte inj = 0)
         {
+            var (mat, shade) = DrawMat(frame, look, wound, splat, inj);
+            return ToSprite(mat, shade, look, team);
+        }
+
+        /// <summary>El dibujo en "materiales" (antes de pasarlo a color). 0.42: también lo usa el despiece.</summary>
+        private static (byte[] mat, sbyte[] shade) DrawMat(Frame frame, RatLook look, int wound = 0, int splat = 0, byte inj = 0)
+        {
             // --- Mutilaciones (ver NetworkHealth.Injuries) ---
             int legsLost = inj & 3, armsLost = (inj >> 2) & 3;
             bool headHurt = (inj & 16) != 0, peg = (inj & 32) != 0, hook = (inj & 64) != 0;
@@ -1183,7 +1190,7 @@ namespace Ratms.Networking
                     }
             }
 
-            return ToSprite(mat, shade, look, team);
+            return (mat, shade);
         }
 
         /// <summary>0.24: rayas, manchas, carne de zombi o brasas sobre el pelaje.</summary>
@@ -1459,7 +1466,7 @@ namespace Ratms.Networking
         // ============================================================
         //  A COLOR
         // ============================================================
-        private static Sprite ToSprite(byte[] mat, sbyte[] shade, RatLook look, Color32 team)
+        private static Sprite ToSprite(byte[] mat, sbyte[] shade, RatLook look, Color32 team, Vector2? pivotPx = null)
         {
             var p = PaletteOf(look);
             bool albino = look.fur == RatLook.FurType.Albina;
@@ -1554,7 +1561,8 @@ namespace Ratms.Networking
             var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             tex.SetPixels32(outlined);
             tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(PivotX / S, PivotY / S), PPU, 0, SpriteMeshType.FullRect);
+            Vector2 pv = pivotPx ?? new Vector2(PivotX, PivotY);
+            return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(pv.x / S, pv.y / S), PPU, 0, SpriteMeshType.FullRect);
         }
 
         private static bool Solid(byte[] mat, int x, int y) =>

@@ -388,7 +388,7 @@ namespace Ratms.Networking
             if (!IsOwner) return;
             lureTarget = at;
             lureUntil = Time.time + seconds;
-            if (parked && rb != null) { parked = false; rb.gravityScale = defaultGravityScale >= 0f ? defaultGravityScale : 1f; }
+            Unpark();
             if (rb != null) rb.WakeUp();
         }
 
@@ -564,7 +564,6 @@ namespace Ratms.Networking
         public override void OnNetworkSpawn()
         {
             Ratms.World.DestructibleTerrain.ShapeChanged += OnTerrainShapeChanged;
-            nextRatIgnoreAt = 0f;   // 0.41: rata nueva → que no choque con las demás
             if (IsServer && SpawnNextAsTestDummy)
             {
                 IsTestDummy = true;
@@ -691,11 +690,7 @@ namespace Ratms.Networking
         private void OnTerrainShapeChanged()
         {
             if (!IsOwner || rb == null) return;
-            if (parked)
-            {
-                parked = false;
-                rb.gravityScale = defaultGravityScale >= 0f ? defaultGravityScale : 1f;
-            }
+            Unpark();
             rb.WakeUp();
         }
 
@@ -703,14 +698,14 @@ namespace Ratms.Networking
         public void OnTeleported()
         {
             peakYSinceLastGround = rb != null ? rb.position.y : transform.position.y;   // el transform puede ir un paso por detrás
-            if (parked && rb != null) { parked = false; rb.gravityScale = defaultGravityScale >= 0f ? defaultGravityScale : 1f; }
+            Unpark();
         }
 
         /// <summary>Lo llama la cuerda al engancharse o soltarse: reinicia la caída y suelta el aparcado.</summary>
         public void OnRopeAttachChanged()
         {
             peakYSinceLastGround = transform.position.y;
-            if (parked && rb != null) { parked = false; rb.gravityScale = defaultGravityScale >= 0f ? defaultGravityScale : 1f; }
+            Unpark();
         }
 
         private bool CanControl()
@@ -1289,7 +1284,6 @@ namespace Ratms.Networking
         private void FixedUpdate()
         {
             if (rb == null) return;
-            RatsIgnoreEachOther();   // 0.41: las ratas no se empujan entre ellas
 
             // RED DE SEGURIDAD: el terreno es de bordes (EdgeCollider2D), que no
             // tienen "dentro". Si por lo que sea el cuerpo acaba DENTRO de la
@@ -1484,6 +1478,8 @@ namespace Ratms.Networking
                 parked = false;
                 rb.gravityScale = defaultGravityScale;
             }
+            // 0.42: aparcada y sin controlar (turno ajeno) → clavada: chocan con ella pero no la arrastran.
+            SetPinned(parked && !CanControl() && !Lured);
         }
 
         /// <summary>
@@ -1541,54 +1537,42 @@ namespace Ratms.Networking
         }
 
         // ==================================================================
-        // 0.41 — LAS RATAS SE ATRAVIESAN (como los gusanos de Worms)
+        // 0.42 — LAS RATAS CHOCAN, PERO LA QUE ESTÁ QUIETA NO SE DEJA EMPUJAR
         // ==================================================================
-        // Antes las ratas chocaban entre ellas: la del turno, al andar, empujaba
-        // "sin querer" a las demás (sobre todo a las de su mismo dueño, que en
-        // su PC son dinámicas) y a veces las tiraba por un barranco o al agua.
-        // Ahora ninguna rata choca con otra: solo las explosiones, los golpes y
-        // las armas las mueven. Physics2D.IgnoreCollision se pierde si un
-        // collider se apaga y se vuelve a encender, así que se repasa a menudo
-        // (barato: con 40 ratas son ~800 pares, dos veces por segundo).
-        private static float nextRatIgnoreAt;
-        private static readonly System.Collections.Generic.List<Collider2D> ratColliders = new();
+        // En la 0.41 se atravesaban (como en Worms) y no gustó: se quieren
+        // chocar. Lo que molestaba era que la del turno, al andar contra otra,
+        // la arrastraba "sin querer" (por un barranco, al agua...). Ahora la
+        // rata APARCADA que no está controlando (turno ajeno, o ya ha disparado)
+        // se CLAVA en su sitio (FreezeAll): chocas con ella, te para, puedes
+        // subirte encima, pero no la mueves. En cuanto algo la empuja de
+        // verdad (explosión, bate, agua...), le vuelan el suelo, le toca el
+        // turno o el queso la atrae, se suelta (ver Unpark) y vuelve a caer
+        // y a volar como siempre. Solo el dueño simula su física, así que
+        // solo él la clava.
+        private bool pinned;
+        private RigidbodyConstraints2D unpinnedConstraints = RigidbodyConstraints2D.FreezeRotation;
 
-        /// <summary>¿Este collider es de OTRA rata (no de esta)?</summary>
-        private bool IsOtherRat(Collider2D c)
+        /// <summary>¿Está clavada en su sitio (quieta, sin el turno)?</summary>
+        public bool IsPinned => pinned;
+
+        private void SetPinned(bool on)
         {
-            var other = c.GetComponentInParent<NetworkPlayerMovement>();
-            return other != null && other != this;
+            if (rb == null || pinned == on) return;
+            if (on) unpinnedConstraints = rb.constraints;
+            pinned = on;
+            rb.constraints = on ? RigidbodyConstraints2D.FreezeAll : unpinnedConstraints;
+            if (!on) rb.WakeUp();
         }
 
-        private static void RatsIgnoreEachOther()
+        /// <summary>Suelta el aparcado (gravedad normal) y el clavado.</summary>
+        private void Unpark()
         {
-            // Se repasa cada 0,5 s (y en cuanto aparece una rata nueva: OnNetworkSpawn
-            // pone el reloj a cero). Lo hace la primera rata que llegue: es estático.
-            if (Time.time < nextRatIgnoreAt) return;
-            nextRatIgnoreAt = Time.time + 0.5f;
-            var all = FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None);
-
-            ratColliders.Clear();
-            var tmp = new System.Collections.Generic.List<Collider2D>();
-            foreach (var m in all)
+            SetPinned(false);
+            if (parked && rb != null)
             {
-                if (m == null) continue;
-                m.GetComponentsInChildren(true, tmp);
-                foreach (var c in tmp)
-                {
-                    if (c == null || c.isTrigger) continue;
-                    ratColliders.Add(c);
-                }
+                parked = false;
+                rb.gravityScale = defaultGravityScale >= 0f ? defaultGravityScale : 1f;
             }
-            for (int i = 0; i < ratColliders.Count; i++)
-                for (int j = i + 1; j < ratColliders.Count; j++)
-                {
-                    var a = ratColliders[i];
-                    var b = ratColliders[j];
-                    if (a.transform.root == b.transform.root) continue;   // misma rata
-                    if (a.attachedRigidbody != null && a.attachedRigidbody == b.attachedRigidbody) continue;
-                    Physics2D.IgnoreCollision(a, b, true);
-                }
         }
 
         /// <summary>¿Hay una superficie casi vertical (no una cuesta suave) delante, que no sea de esta rata?</summary>
@@ -1602,7 +1586,6 @@ namespace Ratms.Networking
                 var c = stepHits[i].collider;
                 if (c == null || c.isTrigger) continue;
                 if (c.transform == transform || c.transform.IsChildOf(transform)) continue;
-                if (IsOtherRat(c)) continue;   // 0.41: las ratas se atraviesan
                 if (Mathf.Abs(stepHits[i].normal.x) > 0.6f) return true;   // pared/escalón, no rampa
             }
             return false;
@@ -1648,11 +1631,7 @@ namespace Ratms.Networking
             knockbackFlightUntil = Time.time + Mathf.Max(0.05f, seconds);
             // Si estaba aparcada, la soltamos YA (gravedad normal) para que
             // el empujón la lance en parábola desde el primer paso de física.
-            if (parked && rb != null)
-            {
-                parked = false;
-                rb.gravityScale = defaultGravityScale >= 0f ? defaultGravityScale : 1f;
-            }
+            Unpark();
         }
 
         /// <summary>
@@ -1733,6 +1712,7 @@ namespace Ratms.Networking
             }
             else
             {
+                SetPinned(false);
                 if (rb.bodyType != RigidbodyType2D.Kinematic) rb.bodyType = RigidbodyType2D.Kinematic;
                 rb.linearVelocity = Vector2.zero;
                 rb.angularVelocity = 0f;
@@ -1887,7 +1867,6 @@ namespace Ratms.Networking
                     if (c == null) continue;
                     if (c.transform == transform) continue;
                     if (c.transform.IsChildOf(transform)) continue;
-                    if (IsOtherRat(c)) continue;   // 0.41: otra rata no es suelo (se atraviesan)
                     if (groundCheckIgnoreTags != null && groundCheckIgnoreTags.Length > 0)
                     {
                         bool ignored = false;
@@ -1925,7 +1904,6 @@ namespace Ratms.Networking
                 if (c == null) continue;
                 if (c.transform == transform) continue;
                 if (c.transform.IsChildOf(transform)) continue;
-                if (IsOtherRat(c)) continue;
                 return true;
             }
 

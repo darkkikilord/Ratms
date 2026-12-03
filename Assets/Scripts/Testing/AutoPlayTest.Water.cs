@@ -75,9 +75,9 @@ namespace Ratms.Testing
             float moved2 = diana() != null ? Mathf.Abs(diana().BodyCenter.x - x0) : 0f;
             Check($"Globo de agua → la diana pierde {h0 - Hp()} (ahogo) y se mueve {moved2:0.00} u", h0 - Hp() > 0, "Globo de agua: no ahoga a la diana");
 
-            // ---- W03: las ratas se atraviesan ----
-            Log("---- Ratas que se atraviesan ----");
-            yield return prepare("atravesar", 0.9f);
+            // ---- W03: las ratas chocan, pero la quieta no se deja empujar (0.42) ----
+            Log("---- Ratas que chocan sin empujarse ----");
+            yield return prepare("chocar", 0.9f);
             var dm = diana();
             if (dm != null)
             {
@@ -85,15 +85,18 @@ namespace Ratms.Testing
                 float dx0 = dm.BodyCenter.x, rx0 = rat.GetComponent<NetworkHealth>().BodyCenter.x;
                 rat.TestInputX = side();
                 yield return new WaitForSeconds(0.7f);
-                yield return Capture("W03_atravesando");
+                yield return Capture("W03_chocando");
                 yield return new WaitForSeconds(0.8f);
                 rat.TestInputX = 0f;
                 yield return new WaitForSeconds(0.3f);
                 rat.TestInputX = null;
                 float dummyMoved = Mathf.Abs(dm.BodyCenter.x - dx0);
                 float ratWent = (rat.GetComponent<NetworkHealth>().BodyCenter.x - rx0) * side();
-                Check($"Atravesar → la rata avanza {ratWent:0.00} u y la diana se mueve {dummyMoved:0.00} u", dummyMoved < 0.15f && ratWent > 1.2f,
-                      "Las ratas siguen empujándose (o la rata no pudo pasar)");
+                float gap = (dm.BodyCenter.x - rat.GetComponent<NetworkHealth>().BodyCenter.x) * side();
+                var dmv = dm.GetComponent<NetworkPlayerMovement>();
+                Check($"Chocar → la rata avanza {ratWent:0.00} u, se queda delante de la diana (hueco {gap:0.00} u) y la diana se mueve {dummyMoved:0.00} u · clavada: {(dmv != null && dmv.IsPinned)}",
+                      dummyMoved < 0.15f && (gap > 0.05f || Mathf.Abs(dm.BodyCenter.y - rat.GetComponent<NetworkHealth>().BodyCenter.y) > 0.4f),
+                      "Las ratas se atraviesan o la del turno sigue empujando a la quieta");
             }
 
             // ---- W04: TNT al morir ----
@@ -120,6 +123,32 @@ namespace Ratms.Testing
                 Check($"TNT al morir → pendiente tras morir: {pending} · la vecina pierde {lost}", pending && lost > 0 && !tm.DeathBlastsPending,
                       "TNT al morir: no explota o no daña a la de al lado");
                 if (neighbour != null && neighbour.IsSpawned && !neighbour.IsDead.Value) neighbour.GetComponent<NetworkObject>().Despawn(true);
+
+                // ---- W06: A PEDAZOS (0.42): los trozos de la que revienta se quedan en el suelo ----
+                Log("---- Despiece ----");
+                int flying = BodyParts.ActiveCount;
+                if (CameraFollow.Instance != null) CameraFollow.Instance.FocusOnImpact(victim.BodyCenter, 3f);
+                yield return new WaitForSeconds(3f);
+                yield return CloseupWithColliders(rat, "W06_trozos_en_suelo", 3f, overlay: false);
+                int resting = BodyParts.RestingCount;
+                Check($"Despiece → trozos de rata: {flying} · quietos en el suelo a los 3 s: {resting}", flying >= 5 && resting >= 3,
+                      "Despiece: la rata no suelta sus trozos o no se quedan en el suelo");
+            }
+
+            // ---- W07: mutilación → la pata de verdad cae al suelo ----
+            Log("---- Pata arrancada ----");
+            yield return prepare("pata", 2.2f);
+            var cojo = diana();
+            if (cojo != null)
+            {
+                int before = BodyParts.ActiveCount;
+                cojo.InjureServer(NetworkHealth.ZoneLegs);
+                yield return new WaitForSeconds(0.5f);
+                yield return Capture("W07a_pata_volando");
+                yield return new WaitForSeconds(2f);
+                yield return CloseupWithColliders(rat, "W07b_pata_en_suelo", 3f, overlay: false);
+                Check($"Pata arrancada → trozos nuevos: {BodyParts.ActiveCount - before}", BodyParts.ActiveCount - before >= 1,
+                      "Mutilación: la pata no aparece en el suelo");
             }
 
             // ---- W05: agua poco honda (antes se quedaban de pie sin morir) ----

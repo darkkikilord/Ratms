@@ -1,0 +1,279 @@
+using System.Collections.Generic;
+using Ratms.World;
+using UnityEngine;
+
+namespace Ratms.Networking
+{
+    /// <summary>
+    ///  0.42 — TROZOS DE RATA que se quedan en el campo de batalla. Cabezas,
+    ///  patas, brazos, colas y medios torsos (ver
+    ///  <see cref="RatAppearance.Dismember"/>) salen volando girando, sueltan
+    ///  sangre mientras vuelan, rebotan en la tierra, la manchan al caer y se
+    ///  QUEDAN tirados toda la partida (a diferencia de las vísceras de
+    ///  <see cref="Fx"/>, que se desvanecen). Si les vuelan el suelo vuelven a
+    ///  caer, las explosiones los mandan otra vez por los aires y en el agua
+    ///  se hunden.
+    ///
+    ///  100 % local (cada PC tira sus trozos), así que no gasta red. Si hay
+    ///  demasiados, los más viejos se desvanecen.
+    /// </summary>
+    public class BodyParts : MonoBehaviour
+    {
+        private class Bit
+        {
+            public SpriteRenderer sr;
+            public Vector2 pos, vel;
+            public float rot, spin, bleed, age, radius, fade = -1f, sink = -1f;
+            public int bounces;
+            public bool resting;
+        }
+
+        private const int Max = 260;
+        private const float Gravity = 11f;
+        private const int Order = 61;   // justo encima de las vísceras de Fx
+
+        private static BodyParts instance;
+        private readonly List<Bit> bits = new();
+
+        /// <summary>Trozos que hay ahora mismo en el mapa (para las pruebas).</summary>
+        public static int ActiveCount => instance != null ? instance.bits.Count : 0;
+
+        /// <summary>Trozos que están ya quietos en el suelo (para las pruebas).</summary>
+        public static int RestingCount
+        {
+            get
+            {
+                if (instance == null) return 0;
+                int n = 0;
+                foreach (var b in instance.bits) if (b.resting) n++;
+                return n;
+            }
+        }
+
+        private static BodyParts I
+        {
+            get
+            {
+                if (instance == null) instance = new GameObject("[BodyParts]").AddComponent<BodyParts>();
+                return instance;
+            }
+        }
+
+        /// <summary>Lanza un trozo. El sprite pasa a ser del sistema (lo destruye al quitarlo).</summary>
+        public static void Throw(Sprite sprite, Vector2 at, Vector2 vel, float spin, float bleedSeconds, float scale = 1f)
+        {
+            if (sprite == null) return;
+            var fx = I;
+            var go = new GameObject("trozo");
+            go.transform.SetParent(fx.transform, false);
+            go.transform.localScale = Vector3.one * scale;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = Order;
+            float r = Mathf.Clamp(EstimateRadius(sprite) * scale, 0.05f, 0.4f);
+            var b = new Bit { sr = sr, pos = at, vel = vel, spin = spin, bleed = bleedSeconds, radius = r, bounces = 3, rot = Random.Range(0f, 360f) };
+            fx.bits.Add(b);
+            fx.Apply(b);
+            // Demasiados: los más viejos se van desvaneciendo
+            int excess = fx.bits.Count - fx.CountFading() - Max;
+            for (int i = 0; i < fx.bits.Count && excess > 0; i++)
+                if (fx.bits[i].fade < 0f) { fx.bits[i].fade = 1f; excess--; }
+        }
+
+        /// <summary>Una explosión cerca: los trozos tirados salen volando otra vez.</summary>
+        public static void Blast(Vector2 at, float radius)
+        {
+            if (instance == null) return;
+            foreach (var b in instance.bits)
+            {
+                Vector2 d = b.pos - at;
+                float dist = d.magnitude;
+                if (dist > radius || b.sink >= 0f) continue;
+                float k = 1f - dist / radius;
+                Vector2 dir = dist > 0.01f ? d / dist : Vector2.up;
+                b.vel += (dir + Vector2.up * 0.8f).normalized * Mathf.Lerp(3f, 11f, k);
+                b.spin = Random.Range(500f, 1100f) * (Random.value < 0.5f ? -1f : 1f);
+                b.resting = false;
+                b.bounces = 2;
+                b.bleed = Mathf.Max(b.bleed, 0.6f);
+            }
+        }
+
+        private int CountFading()
+        {
+            int n = 0;
+            foreach (var b in bits) if (b.fade >= 0f) n++;
+            return n;
+        }
+
+        private static float EstimateRadius(Sprite s)
+        {
+            // Lo que ocupan los píxeles opacos, no el lienzo de 32×32.
+            var tex = s.texture;
+            if (tex == null || !tex.isReadable) return 0.12f;
+            var px = tex.GetPixels32();
+            int w = tex.width, h = tex.height, minX = w, maxX = -1, minY = h, maxY = -1;
+            for (int i = 0; i < px.Length; i++)
+            {
+                if (px[i].a < 200) continue;
+                int x = i % w, y = i / w;
+                if (x < minX) minX = x; if (x > maxX) maxX = x;
+                if (y < minY) minY = y; if (y > maxY) maxY = y;
+            }
+            if (maxX < 0) return 0.12f;
+            float ext = Mathf.Min(maxX - minX + 1, maxY - minY + 1) * 0.5f / s.pixelsPerUnit;
+            return ext * 0.8f;
+        }
+
+        private void LateUpdate()
+        {
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
+            var sea = WaterLevel();
+            for (int i = bits.Count - 1; i >= 0; i--)
+            {
+                var b = bits[i];
+                if (b.sr == null) { bits.RemoveAt(i); continue; }
+                b.age += dt;
+
+                if (b.fade >= 0f)
+                {
+                    b.fade -= dt;
+                    if (b.fade <= 0f) { Remove(i); continue; }
+                }
+
+                // EN EL AGUA: se hunde despacito y desaparece
+                if (b.sink < 0f && sea.HasValue && b.pos.y < sea.Value)
+                {
+                    b.sink = 2.5f;
+                    b.vel *= 0.2f;
+                    b.resting = false;
+                    Fx.Splash(new Vector2(b.pos.x, sea.Value));
+                }
+                if (b.sink >= 0f)
+                {
+                    b.sink -= dt;
+                    b.vel = Vector2.Lerp(b.vel, new Vector2(0f, -0.6f), 3f * dt);
+                    b.pos += b.vel * dt;
+                    b.rot += 40f * dt;
+                    if (b.sink <= 0f) { Remove(i); continue; }
+                    Apply(b);
+                    continue;
+                }
+
+                if (b.resting)
+                {
+                    // ¿Le han volado el suelo? → vuelve a caer
+                    if (DestructibleTerrain.IsSolidAtWorld(b.pos + Vector2.down * (b.radius + 0.08f))) { Apply(b); continue; }
+                    b.resting = false;
+                }
+
+                b.vel.y -= Gravity * dt;
+                b.vel *= 1f / (1f + 0.15f * dt);
+                Vector2 prev = b.pos;
+                b.pos += b.vel * dt;
+                b.rot += b.spin * dt;
+
+                // Va soltando sangre mientras vuela (y un poco en el suelo)
+                if (b.bleed > 0f)
+                {
+                    b.bleed -= dt;
+                    if (Random.value < dt * 22f) Fx.Drip(b.pos);
+                }
+
+                Vector2 probe = b.pos + (b.vel.sqrMagnitude > 0.01f ? b.vel.normalized : Vector2.down) * b.radius;
+                if (b.age > 0.04f && DestructibleTerrain.IsSolidAtWorld(probe))
+                {
+                    float speed = b.vel.magnitude;
+                    if (speed > 2.5f)
+                    {
+                        Sfx.Plop(speed);
+                        if (Fx.GoreOn) DestructibleTerrain.StainAtWorld(probe, new Color32(120, 10, 12, 255), 2, 0.85f);
+                    }
+                    b.pos = prev;
+                    Vector2 n = Normal(probe);
+                    float vn = Vector2.Dot(b.vel, n);
+                    Vector2 vt = b.vel - vn * n;
+                    if (b.bounces > 0 && speed > 2f)
+                    {
+                        b.vel = vt * 0.55f - vn * 0.32f * n;
+                        b.spin *= -0.45f;
+                        b.bounces--;
+                    }
+                    else if (n.y > 0.45f)
+                    {
+                        b.vel = Vector2.zero; b.spin = 0f; b.resting = true;
+                    }
+                    else
+                    {
+                        // Pared o techo: resbala hacia abajo
+                        b.vel = vt * 0.4f;
+                        b.spin *= 0.5f;
+                    }
+                }
+
+                if (b.pos.y < -200f) { Remove(i); continue; }
+                Apply(b);
+            }
+        }
+
+        private void Apply(Bit b)
+        {
+            var tr = b.sr.transform;
+            tr.position = new Vector3(b.pos.x, b.pos.y, 0f);
+            tr.rotation = Quaternion.Euler(0f, 0f, b.rot);
+            float a = 1f;
+            if (b.fade >= 0f) a = Mathf.Clamp01(b.fade);
+            if (b.sink >= 0f) a = Mathf.Min(a, Mathf.Clamp01(b.sink / 1.2f));
+            var c = b.sr.color;
+            if (!Mathf.Approximately(c.a, a)) b.sr.color = new Color(1f, 1f, 1f, a);
+        }
+
+        private void Remove(int i)
+        {
+            var b = bits[i];
+            bits.RemoveAt(i);
+            if (b.sr == null) return;
+            var s = b.sr.sprite;
+            Destroy(b.sr.gameObject);
+            if (s != null)
+            {
+                var t = s.texture;
+                Destroy(s);
+                if (t != null) Destroy(t);
+            }
+        }
+
+        private static Vector2 Normal(Vector2 at)
+        {
+            const float e = 0.1f;
+            Vector2 n = Vector2.zero;
+            for (int k = 0; k < 8; k++)
+            {
+                float ang = k * Mathf.PI / 4f;
+                var d = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                if (!DestructibleTerrain.IsSolidAtWorld(at + d * e)) n += d;
+            }
+            return n.sqrMagnitude < 0.0001f ? Vector2.up : n.normalized;
+        }
+
+        private static WaterDeathZone sea;
+        private static float nextSeaLook;
+
+        private static float? WaterLevel()
+        {
+            if (sea == null && Time.time >= nextSeaLook)
+            {
+                nextSeaLook = Time.time + 2f;
+                sea = FindFirstObjectByType<WaterDeathZone>();
+            }
+            return sea != null ? sea.SurfaceY : (float?)null;
+        }
+
+        private void OnDestroy()
+        {
+            for (int i = bits.Count - 1; i >= 0; i--) Remove(i);
+            if (instance == this) instance = null;
+        }
+    }
+}

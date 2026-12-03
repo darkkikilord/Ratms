@@ -229,7 +229,6 @@ namespace Ratms.Networking
                 Gib(at, Bone(), 3, stain: false, bloodTrail: false);
                 Gib(at, Eye(), 1, stain: false);
                 Gib(at, Tooth(), 3, stain: false, bloodTrail: false, small: true);
-                Gib(at, Tail(), 1);
             }
             Gib(at, FurTuft(), gore ? 4 : 10, stain: false, bloodTrail: false, small: true);
             // El casco sale volando girando y se queda en el campo de batalla
@@ -312,6 +311,7 @@ namespace Ratms.Networking
         public static void Explosion(Vector2 at, float radius)
         {
             var fx = I;
+            BodyParts.Blast(at, Mathf.Max(0.5f, radius) * 1.5f);   // 0.42: los trozos de rata tirados salen volando
             float r = Mathf.Max(0.5f, radius);
             float k = Mathf.Sqrt(r / 2.5f);
             Color32 dirt = DestructibleTerrain.TrySampleColorAround(at, r * 0.95f, out var c) ? c : new Color32(120, 80, 48, 255);

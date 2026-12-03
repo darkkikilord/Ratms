@@ -71,7 +71,7 @@ namespace Ratms.Networking
 
         private IEnumerator CaveInHit(NetworkHealth h)
         {
-            yield return new WaitForSeconds(NetworkDestructibleTerrain.CaveInDelay + 0.05f);
+            yield return new WaitForSeconds(NetworkDestructibleTerrain.CaveInDelay + NetworkDestructibleTerrain.CaveFallTime + 0.05f);
             if (h == null || !h.IsSpawned || h.IsDead.Value) yield break;
             h.ApplyDamageServer(CaveInDamage, h.BodyCenter, DamageType.Generic, h.BodyCenter + Vector2.up);
         }

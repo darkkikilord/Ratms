@@ -91,6 +91,24 @@ namespace Ratms.Networking
             }
             return d;
         }
+        // 0.51: icono de jugador (1 byte "tiene" + 128 bytes)
+        private static void WriteIcon(FastBufferWriter w, byte[] packed)
+        {
+            bool has = packed != null && packed.Length == PlayerIcon.PackedBytes;
+            w.WriteValueSafe(has);
+            if (has) w.WriteBytesSafe(packed, PlayerIcon.PackedBytes);
+        }
+
+        private static byte[] ReadIcon(FastBufferReader r)
+        {
+            if (!r.TryBeginRead(1)) return null;
+            r.ReadValueSafe(out bool has);
+            if (!has || !r.TryBeginRead(PlayerIcon.PackedBytes)) return null;
+            var b = new byte[PlayerIcon.PackedBytes];
+            r.ReadBytesSafe(ref b, PlayerIcon.PackedBytes);
+            return b;
+        }
+
         private readonly Dictionary<ulong, Entry> server = new();
         private string rules = "";
         private bool localReady;
@@ -112,7 +130,7 @@ namespace Ratms.Networking
             bool listening = nm != null && nm.IsListening && nm.CustomMessagingManager != null;
             if (!listening)
             {
-                if (registered) { registered = false; helloSent = false; roster.Clear(); server.Clear(); localReady = false; profiles.Clear(); }
+                if (registered) { registered = false; helloSent = false; roster.Clear(); server.Clear(); localReady = false; profiles.Clear(); PlayerIcon.ClearAll(); }
                 return;
             }
             if (!registered) Register(nm);
@@ -153,6 +171,7 @@ namespace Ratms.Networking
             var d = TeamProfile.Local();
             var sb = new System.Text.StringBuilder(d.team ?? "");
             for (int i = 0; i < TeamProfile.Slots; i++) sb.Append('|').Append(d.names[i]).Append(':').Append(d.looks[i]);
+            sb.Append("|icon:").Append(PlayerIcon.LocalSig);   // 0.51: el icono también se reenvía si cambia
             return sb.ToString();
         }
 
@@ -195,18 +214,21 @@ namespace Ratms.Networking
                 lastNameSent = PlayerNameRegistry.LocalName;
                 server[nm.LocalClientId] = new Entry { id = nm.LocalClientId, name = PlayerNameRegistry.LocalName, ready = true, side = (sbyte)localSide };
                 profiles[nm.LocalClientId] = TeamProfile.Local();
+                var mine = PlayerIcon.LoadLocal();
+                PlayerIcon.Set(nm.LocalClientId, mine != null ? PlayerIcon.Pack(mine) : null);
                 Broadcast();
                 return;
             }
             if (!nm.IsConnectedClient) return;
             lastNameSent = PlayerNameRegistry.LocalName;
             helloSent = true;
-            using var w = new FastBufferWriter(1024, Allocator.Temp);
+            using var w = new FastBufferWriter(1024, Allocator.Temp, 8192);
             w.WriteValueSafe(PlayerNameRegistry.LocalName ?? "Rata");
             w.WriteValueSafe(localReady);
             WriteProfile(w, TeamProfile.Local());
             w.WriteValueSafe((sbyte)localSide);
-            nm.CustomMessagingManager.SendNamedMessage("ratms_hello", NetworkManager.ServerClientId, w);
+            WriteIcon(w, PlayerIcon.LoadLocal() is { } ic ? PlayerIcon.Pack(ic) : null);   // 0.51
+            nm.CustomMessagingManager.SendNamedMessage("ratms_hello", NetworkManager.ServerClientId, w, NetworkDelivery.ReliableFragmentedSequenced);
         }
 
         private void OnHello(ulong sender, FastBufferReader r)
@@ -218,6 +240,7 @@ namespace Ratms.Networking
             profiles[sender] = ReadProfile(r);
             sbyte side = -1;
             if (r.TryBeginRead(1)) r.ReadValueSafe(out side);
+            PlayerIcon.Set(sender, ReadIcon(r));   // 0.51
             server[sender] = new Entry { id = sender, name = string.IsNullOrWhiteSpace(name) ? "Rata" : name, ready = ready, side = side };
             PlayerNameRegistry.SetName(sender, server[sender].name);
             Broadcast();
@@ -236,13 +259,14 @@ namespace Ratms.Networking
             roster.Sort((a, b) => a.id.CompareTo(b.id));
             rules = lastRulesSent;
 
-            using var w = new FastBufferWriter(4096, Allocator.Temp);
+            using var w = new FastBufferWriter(4096, Allocator.Temp, 16384);
             w.WriteValueSafe(rules);
             w.WriteValueSafe(roster.Count);
             foreach (var e in roster) { w.WriteValueSafe(e.id); w.WriteValueSafe(e.name); w.WriteValueSafe(e.ready); w.WriteValueSafe(e.side); }
+            foreach (var e in roster) WriteIcon(w, PlayerIcon.PackedOf(e.id));   // 0.51: iconos de todos
             foreach (var id in nm.ConnectedClientsIds)
                 if (id != nm.LocalClientId)
-                    nm.CustomMessagingManager.SendNamedMessage("ratms_roster", id, w);
+                    nm.CustomMessagingManager.SendNamedMessage("ratms_roster", id, w, NetworkDelivery.ReliableFragmentedSequenced);
         }
 
         private void OnRoster(ulong sender, FastBufferReader r)
@@ -259,6 +283,7 @@ namespace Ratms.Networking
                 roster.Add(new Entry { id = id, name = name, ready = ready, side = side });
                 PlayerNameRegistry.SetName(id, name);
             }
+            foreach (var e in roster) PlayerIcon.Set(e.id, ReadIcon(r));   // 0.51
             rules = rulesText;
         }
     }

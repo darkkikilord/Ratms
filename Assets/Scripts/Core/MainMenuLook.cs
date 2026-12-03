@@ -132,6 +132,7 @@ namespace Ratms.UI
             cb.colorMultiplier = 1.25f;
             b.colors = cb;
             foreach (var o in b.GetComponents<Outline>()) Object.Destroy(o);
+            if (b.GetComponent<ButtonFeel>() == null) b.gameObject.AddComponent<ButtonFeel>();   // 0.51: tic, se hunde y clac
             foreach (var t in b.GetComponentsInChildren<TMP_Text>(true))
             {
                 SetFont(t, StencilTMP);
@@ -583,5 +584,46 @@ namespace Ratms.UI
             transform.localRotation = Quaternion.Euler(0f, 0f, angle);
             transform.localScale = Vector3.one * scale;
         }
+    }
+
+    /// <summary>
+    ///  0.51 — RESPUESTA DE LOS BOTONES del menú: "tic" al pasar, crece un
+    ///  poco, se hunde al pulsar y "clac" al soltar. Si el botón ya tiene
+    ///  <see cref="PlankHover"/> (los del menú principal) solo pone los sonidos.
+    /// </summary>
+    public class ButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
+    {
+        private bool over, down;
+        private float scale = 1f;
+        private bool hasPlank;
+
+        private void Start() => hasPlank = GetComponent<PlankHover>() != null;
+
+        public void OnPointerEnter(PointerEventData e)
+        {
+            over = true;
+            var sel = GetComponent<Selectable>();
+            if (sel == null || sel.interactable) Sfx.Play(Sfx.Id.Hover, 0.5f, 0.05f);
+        }
+        public void OnPointerExit(PointerEventData e) { over = false; down = false; }
+        public void OnPointerDown(PointerEventData e) => down = true;
+        public void OnPointerUp(PointerEventData e) => down = false;
+        public void OnPointerClick(PointerEventData e)
+        {
+            var sel = GetComponent<Selectable>();
+            if (sel != null && !sel.interactable) { Sfx.Play(Sfx.Id.Nope, 0.4f, 0f); return; }
+            Sfx.Play(Sfx.Id.Click, 0.45f, 0.1f);
+            scale = 1.1f;   // rebote
+        }
+
+        private void Update()
+        {
+            if (hasPlank) return;
+            float target = down ? 0.95f : over ? 1.04f : 1f;
+            scale = Mathf.Lerp(scale, target, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
+            transform.localScale = Vector3.one * scale;
+        }
+
+        private void OnDisable() { over = down = false; if (!hasPlank) transform.localScale = Vector3.one; scale = 1f; }
     }
 }

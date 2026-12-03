@@ -591,9 +591,14 @@ namespace Ratms.Testing
             yield return prepare("cueva", 0f);
             var meH = rat.GetComponent<NetworkHealth>();
             Vector2 c = meH.BodyCenter;
-            Ratms.World.DestructibleTerrain.TestFillRectWorld(c + new Vector2(-2.6f, 1.1f), c + new Vector2(2.6f, 2.3f), dirt);   // techo
+            Ratms.World.DestructibleTerrain.TestFillRectWorld(c + new Vector2(-2.6f, 1.1f), c + new Vector2(2.6f, 2.3f), dirt, anchor: false);   // techo de tierra
+            // Una "isla flotante" (anclada) al lado: debajo NO es cueva
+            Vector2 isl = c + new Vector2(rat.FacingRight ? -5f : 5f, 0f);
+            Ratms.World.DestructibleTerrain.TestFillRectWorld(isl + new Vector2(-1f, 1.4f), isl + new Vector2(1f, 2.2f), dirt, anchor: true);
             yield return new WaitForSeconds(0.4f);
             bool roofed = Ratms.World.DestructibleTerrain.IsRoofedAtWorld(meH.BodyCenter, 0.2f);
+            bool islandRoof = !Ratms.World.DestructibleTerrain.IsSolidAtWorld(isl) && Ratms.World.DestructibleTerrain.IsRoofedAtWorld(isl, 0.2f);
+            Check($"Cueva → bajo una isla flotante no cuenta como techo: {!islandRoof}", !islandRoof, "Cueva: la isla flotante cuenta como techo");
             tm.TestCavesTurnEnd();   // 1ª vez: solo cruje
             yield return new WaitForSeconds(0.6f);
             if (CameraFollow.Instance != null) CameraFollow.Instance.FocusOnImpact(c, 4f);
@@ -601,10 +606,12 @@ namespace Ratms.Testing
             int cv0 = meH.CurrentHealth.Value;
             NetworkTurnManager.ForceCaveIn = true;
             tm.TestCavesTurnEnd();
-            yield return new WaitForSeconds(0.4f);
-            yield return Capture("T04b_derrumbe");
-            yield return new WaitForSeconds(1.0f);
-            yield return Capture("T04c_sepultada");
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("T04b_derrumbe_cruje");
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("T04c_derrumbe_cae");
+            yield return new WaitForSeconds(0.8f);
+            yield return Capture("T04d_sepultada");
             var col = rat.GetComponent<Collider2D>();
             bool buried = NetworkTurnManager.IsBuried(col.bounds);
             int cv1 = meH.CurrentHealth.Value;

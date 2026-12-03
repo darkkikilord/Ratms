@@ -347,7 +347,22 @@ namespace Ratms.Testing
             yield return WaitFor(() => LobbySync.Roster.Count >= 2 && LobbySync.AllReady, 20f, "que el cliente marque ¡Listo!", fatal: false);
             Log($"Sala de espera: {string.Join(", ", LobbySync.Roster.Select(e => $"{e.name}{(e.ready ? " (listo)" : "")}"))} · todos listos: {(LobbySync.AllReady ? "✓" : "⚠")}");
             if (!LobbySync.AllReady) Problem("Lobby: el cliente no aparece como listo");
+            // 0.51: iconos de jugador en la sala (el cliente lleva uno)
+            yield return new WaitForSeconds(1f);
+            ulong cli = 0; foreach (var e in LobbySync.Roster) if (e.id != NetworkManager.ServerClientId) cli = e.id;
+            bool iconOk = PlayerIcon.PackedOf(cli) != null;
+            Log($"Icono del cliente en la sala: {(iconOk ? "✓" : "⚠")}");
+            if (!iconOk) Problem("Sala: no llega el icono del cliente");
             yield return Capture("M00_host_lobby");
+            var card = FindFirstObjectByType<LobbyCard>();
+            if (card != null)
+            {
+                card.OpenEditor();
+                yield return new WaitForSeconds(0.5f);
+                yield return Capture("M00b_lobby_mi_equipo");
+                card.CloseEditor();
+                yield return new WaitForSeconds(0.3f);
+            }
             Log("Cargando escena...");
             yield return new WaitForSeconds(1f);
             nm.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
@@ -453,6 +468,7 @@ namespace Ratms.Testing
             var utp = nm.GetComponent<UnityTransport>();
             if (utp != null) utp.SetConnectionData("127.0.0.1", 7777);
 
+            PlayerIcon.TestOverride = Ratms.UI.IconEditor.StarterIcon();   // 0.51: el cliente lleva icono
             bool connected = false;
             for (int attempt = 0; attempt < 10 && !connected && !finished; attempt++)
             {

@@ -25,7 +25,9 @@ namespace Ratms.Networking
                          // 0.39: gore jugoso
                          GoreBurst, Squelch, Plip,
                          // 0.50: macro actualización
-                         Drumroll, Click, Crackle, Pop, Buzz, Whoosh, Rumble, SadTrombone, Ding }
+                         Drumroll, Click, Crackle, Pop, Buzz, Whoosh, Rumble, SadTrombone, Ding,
+                         // 0.51: sensación de juego
+                         Nope, Hover, Equip, HitMark, MaxCharge }
 
         private const int Rate = 44100;
         private static Sfx instance;
@@ -157,6 +159,11 @@ namespace Ratms.Networking
                 Id.Rumble => Mix(Noise(1.2f, 1.5f, 0.6f, lowpass: 0.05f), Sine(1.2f, 55f, 40f, 0.5f, tremolo: 9f)),
                 Id.SadTrombone => Chain(new[] { 392f, 370f, 349f, 262f }, 0.32f, 0.06f, 0.35f),
                 Id.Ding => Mix(Sine(0.6f, 1568f, 1568f, 0.3f), Sine(0.6f, 2093f, 2093f, 0.15f)),
+                Id.Nope => Mix(Sine(0.09f, 180f, 160f, 0.45f, tremolo: 60f), Delay(Sine(0.1f, 150f, 130f, 0.45f, tremolo: 60f), 0.11f)),
+                Id.Hover => Sine(0.03f, 3000f, 2600f, 0.1f),
+                Id.Equip => Mix(Noise(0.05f, 70f, 0.6f, lowpass: 0.8f), Delay(Mix(Noise(0.06f, 60f, 0.7f, lowpass: 0.6f), Sine(0.09f, 900f, 650f, 0.25f)), 0.07f)),
+                Id.HitMark => Mix(Sine(0.2f, 1900f, 1750f, 0.32f), Noise(0.04f, 90f, 0.5f, lowpass: 0.9f)),
+                Id.MaxCharge => Mix(Sine(0.25f, 1320f, 1320f, 0.25f), Delay(Sine(0.3f, 1760f, 1760f, 0.25f), 0.07f)),
                 _ => null,
             };
             if (d == null) return null;

@@ -496,12 +496,16 @@ namespace Ratms.Networking
         ///  en su escena, no es un objeto en red). El "type" llega como byte
         ///  por la red — lo casteamos a DamageType al llegar.
         /// </summary>
+        /// <summary>0.51: en cada PC, cuando una rata recibe daño (rata, cantidad, ¿la mata?).</summary>
+        public static event System.Action<NetworkHealth, int, bool> OnDamagedClient;
+
         [ClientRpc]
         private void ShowDamagePopupClientRpc(int amount, Vector3 hitPoint, byte typeByte, bool lethal)
         {
             DamageType type = (DamageType)typeByte;
             lastDamageType = type;
             WorldDamagePopup.Spawn(hitPoint, amount, type);
+            OnDamagedClient?.Invoke(this, amount, lethal);   // 0.51: sensación de golpe (GameFeel)
             if (type == DamageType.Water) { Fx.Splash(hitPoint); Sfx.Play(Sfx.Id.Splash); RatVoice.Say(this, RatVoice.Kind.Splash); return; }
             if (type == DamageType.Drown)
             {

@@ -77,6 +77,10 @@ namespace Ratms.Networking
 
         public void CancelAll() { charging = false; force = 0f; }
 
+        /// <summary>0.51: ¿está cargando un lanzamiento? y cuánto (0..1), para el sonido de carga.</summary>
+        public bool IsCharging => charging && Equipped == chargingWeapon;
+        public float ChargeFraction => IsCharging ? force / Mathf.Max(0.01f, MaxForce(chargingWeapon)) : 0f;
+
         /// <summary>Si tienes una rata-bomba corriendo, ESPACIO la revienta (aunque ya hayas "disparado").</summary>
         public bool TryDetonateRatBomb()
         {

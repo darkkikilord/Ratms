@@ -293,6 +293,7 @@ namespace Ratms.UI
             ("La cueva cruje…", "The cave is creaking…"),   // 0.51
             ("¡DERRUMBE!", "CAVE-IN!"),   // 0.51
             ("¡SEPULTADA! Sin aire", "BURIED! No air"),   // 0.51
+            ("¡Ahora no puedes usarla!", "You can't use it now!"),   // 0.51
         };
     }
 }

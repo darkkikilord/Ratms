@@ -13,6 +13,9 @@ namespace Ratms.World
     /// </summary>
     public partial class DestructibleTerrain
     {
+        /// <summary>Orden de dibujo del terreno (para poner cosas justo detrás).</summary>
+        public int RendererSortingOrder => sr != null ? sr.sortingOrder : (GetComponent<SpriteRenderer>()?.sortingOrder ?? 0);
+
         /// <summary>¿Hay tierra encima del cuerpo (en el centro y a los dos lados) a menos de <paramref name="maxUp"/>?</summary>
         public static bool IsRoofedAtWorld(Vector2 body, float halfWidth, float maxUp = 7f)
         {
@@ -22,10 +25,33 @@ namespace Ratms.World
                 Vector2 p = body + new Vector2(k * halfWidth, 0f);
                 bool hit = false;
                 for (float d = 0.3f; d <= maxUp; d += 0.08f)
-                    if (IsSolidAtWorld(p + Vector2.up * d)) { hit = true; break; }
+                {
+                    Vector2 q = p + Vector2.up * d;
+                    if (!IsSolidAtWorld(q)) continue;
+                    // Islas flotantes y lo construido (sacos, espuma) NO son techo de cueva
+                    if (IsAnchoredAtWorld(q)) return false;
+                    hit = true; break;
+                }
                 if (!hit) return false;
             }
             return true;
+        }
+
+        /// <summary>¿Ese punto es de una isla flotante o de algo construido? (celda anclada)</summary>
+        public static bool IsAnchoredAtWorld(Vector2 world)
+        {
+            for (int i = 0; i < s_all.Count; i++)
+            {
+                var t = s_all[i];
+                if (t == null || t.pixels == null || t.anchored == null) continue;
+                Vector3 lc = t.transform.InverseTransformPoint(world);
+                int px = Mathf.FloorToInt(lc.x * t.pixelsPerUnit), py = Mathf.FloorToInt(lc.y * t.pixelsPerUnit);
+                if (px < 0 || py < 0 || px >= t.textureWidth || py >= t.textureHeight) continue;
+                int cx = px / Cell, cy = py / Cell;
+                if (cx >= t.cw || cy >= t.ch) return false;
+                return t.anchored[cy * t.cw + cx];
+            }
+            return false;
         }
 
         /// <summary>
@@ -76,9 +102,10 @@ namespace Ratms.World
         ///  un círculo, menos la caja <paramref name="keepMin"/>–<paramref name="keepMax"/>
         ///  (el hueco de la rata, para que quede sepultada y no "dentro" de la tierra).
         /// </summary>
-        public void FillRubble(Vector2 center, float worldR, Vector2 keepMin, Vector2 keepMax)
+        public Chunk FillRubble(Vector2 center, float worldR, Vector2 keepMin, Vector2 keepMax, bool apply = true)
         {
-            if (pixels == null || worldR <= 0f) return;
+            if (pixels == null || worldR <= 0f) return null;
+            var outIdx = new List<int>(); var outCol = new List<Color32>();
             Vector3 lc = transform.InverseTransformPoint(center);
             int cx = Mathf.RoundToInt(lc.x * pixelsPerUnit), cy = Mathf.RoundToInt(lc.y * pixelsPerUnit);
             int r = Mathf.Max(1, Mathf.RoundToInt(worldR * pixelsPerUnit));
@@ -117,11 +144,43 @@ namespace Ratms.World
                     int n = ((x * 31 + y * 17) ^ (x * y)) % 9;
                     float f = n < 2 ? 0.72f : n < 5 ? 0.86f : 1f;
                     if (((x * 13 + y * 29) % 19) == 0) f = 0.6f;   // piedrecitas
-                    pixels[idx] = new Color32((byte)(baseCol.r * f), (byte)(baseCol.g * f), (byte)(baseCol.b * f), 255);
+                    outIdx.Add(idx);
+                    outCol.Add(new Color32((byte)(baseCol.r * f), (byte)(baseCol.g * f), (byte)(baseCol.b * f), 255));
                 }
             }
-            MarkSolidChanged(x0, y0, x1, y1);
-            dirty = true;
+            if (outIdx.Count == 0) return null;
+            var ch2 = new Chunk();
+            int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
+            foreach (int i in outIdx)
+            {
+                int x = i % textureWidth, y = i / textureWidth;
+                if (x < minX) minX = x; if (x > maxX) maxX = x;
+                if (y < minY) minY = y; if (y > maxY) maxY = y;
+            }
+            ch2.x0 = minX; ch2.y0 = minY; ch2.w = maxX - minX + 1; ch2.h = maxY - minY + 1;
+            ch2.colors = new Color32[ch2.w * ch2.h];
+            for (int k = 0; k < outIdx.Count; k++)
+            {
+                int i = outIdx[k], x = i % textureWidth, y = i / textureWidth;
+                ch2.colors[(y - minY) * ch2.w + (x - minX)] = outCol[k];
+                ch2.pixels.Add(i);
+                if (apply) pixels[i] = outCol[k];
+            }
+            if (apply)
+            {
+                MarkSolidChanged(x0, y0, x1, y1);
+                dirty = true;
+            }
+            return ch2;
+        }
+
+        /// <summary>Dónde quedaría la tierra del derrumbe (sin ponerla): para dibujarla cayendo.</summary>
+        public static Chunk PreviewRubble(Vector2 center, float worldR, Vector2 keepMin, Vector2 keepMax, out DestructibleTerrain on)
+        {
+            on = null;
+            for (int i = 0; i < s_all.Count; i++)
+                if (s_all[i] != null) { on = s_all[i]; return s_all[i].FillRubble(center, worldR, keepMin, keepMax, apply: false); }
+            return null;
         }
 
         public static void FillRubbleAll(Vector2 center, float worldR, Vector2 keepMin, Vector2 keepMax)

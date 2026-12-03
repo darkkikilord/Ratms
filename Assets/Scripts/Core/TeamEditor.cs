@@ -37,6 +37,8 @@ namespace Ratms.UI
         private const int PartCols = 7;
 
         private static GUIStyle partStyle;
+        private Texture2D iconTex;
+        private string iconSig;
 
         private static int Wrap(int v, int dir, int n) => ((v + dir) % n + n) % n;
 
@@ -79,7 +81,29 @@ namespace Ratms.UI
 
             float x = r.x + 40f, y = r.y + 120f, w = r.width - 80f;
             TrenchGUI.Label(new Rect(x, y, 220f, 44f), "Equipo");
-            TeamProfile.TeamName = TrenchGUI.Field(new Rect(x + 230f, y, w - 230f, 44f), TeamProfile.TeamName, 20, "Escribe el nombre de tu equipo…");
+            TeamProfile.TeamName = TrenchGUI.Field(new Rect(x + 230f, y, w - 230f - 290f, 44f), TeamProfile.TeamName, 20, "Escribe el nombre de tu equipo…");
+            // 0.51: icono de jugador dibujado a mano
+            {
+                var ir = new Rect(x + w - 270f, y - 2f, 48f, 48f);
+                var mine = PlayerIcon.LoadLocal();
+                if (mine != null)
+                {
+                    if (iconTex == null || iconSig != PlayerIcon.LocalSig) { if (iconTex != null) Destroy(iconTex); iconTex = PlayerIcon.TextureFromIndices(mine); iconSig = PlayerIcon.LocalSig; }
+                    if (Event.current.type == EventType.Repaint)
+                    {
+                        var c0 = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.55f);
+                        GUI.DrawTexture(new Rect(ir.x - 2f, ir.y - 2f, ir.width + 4f, ir.height + 4f), Texture2D.whiteTexture);
+                        GUI.color = c0;
+                        GUI.DrawTexture(ir, iconTex);
+                    }
+                }
+                if (TrenchGUI.Button(new Rect(x + w - 210f, y, 210f, 44f), mine != null ? "Mi icono" : "Dibujar icono"))
+                {
+                    var ie = gameObject.AddComponent<IconEditor>();
+                    enabled = false;
+                    ie.OnClose = () => { enabled = true; };
+                }
+            }
             y += 64f;
 
             for (int i = 0; i < TeamProfile.Slots; i++)

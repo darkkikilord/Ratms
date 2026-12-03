@@ -334,7 +334,7 @@ namespace Ratms.Networking
                 {
                     int fav = Ratms.UI.Controls.Fav(slot);
                     if (fav >= -1 && ((WeaponId)fav == WeaponId.None || Usable((WeaponId)fav))) Choose((WeaponId)fav);
-                    else Sfx.Play(Sfx.Id.Whack, 0.15f, 0.4f);
+                    else if (fav >= 0) Nope((WeaponId)fav);
                 }
             }
 
@@ -351,12 +351,30 @@ namespace Ratms.Networking
         private WeaponId? hoverId;
         private float favFlash = -10f;
 
+        // 0.51: respuesta a lo que haces en el arsenal
+        private WeaponId nopeId = WeaponId.None;
+        private float nopeAt = -10f;
+        private WeaponId? lastHoverSound;
+        private float selChangedAt = -10f;
+        private WeaponId lastSelSeen = WeaponId.None;
+
+        /// <summary>Arma que no se puede usar (sin munición, sin brazos...): zumbido y la casilla tiembla en rojo.</summary>
+        private void Nope(WeaponId id)
+        {
+            nopeId = id; nopeAt = Time.unscaledTime;
+            Sfx.Play(Sfx.Id.Nope, 0.5f, 0f);
+            if (ownerRat == null) ownerRat = GetComponentInParent<NetworkPlayerMovement>();
+            if (ownerRat != null)
+                WorldDamagePopup.SpawnImpact(ownerRat.transform.position + Vector3.up * 1.4f,
+                    AmmoLeft(id) == 0 ? "¡Sin munición!" : "¡Ahora no puedes usarla!", new Color(1f, 0.45f, 0.35f));
+        }
+
         /// <summary>Elige un arma y cierra el arsenal.</summary>
         public void Choose(WeaponId id)
         {
             SelectedIndexNet.Value = (int)id;
             visible = false;
-            Sfx.Play(Sfx.Id.Whack, 0.25f, 0.15f);
+            Sfx.Play(Sfx.Id.Click, 0.4f, 0.1f);
         }
 
         /// <summary>Recorre las armas usables en el orden del arsenal.</summary>
@@ -407,7 +425,11 @@ namespace Ratms.Networking
                 cursorByKeys = true;
                 Sfx.Play(Sfx.Id.Whack, 0.08f, 0.5f);
             }
-            if (Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.MenuOk) && (cursor == WeaponId.None || Usable(cursor))) Choose(cursor);
+            if (Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.MenuOk))
+            {
+                if (cursor == WeaponId.None || Usable(cursor)) Choose(cursor);
+                else Nope(cursor);
+            }
         }
 
         /// <summary>Munición que le queda al equipo de esta rata (-1 = infinita).</summary>
@@ -676,8 +698,11 @@ namespace Ratms.Networking
                     }
                     else DrawTile(r, id, hover);
                 }
-                if (!empty && GUI.Button(r, GUIContent.none, GUIStyle.none) && (id == WeaponId.None || Usable(id)))
-                    Choose(id);
+                if (!empty && GUI.Button(r, GUIContent.none, GUIStyle.none))
+                {
+                    if (id == WeaponId.None || Usable(id)) Choose(id);
+                    else Nope(id);
+                }
                 if (hover && !empty)   // nombre al pasar el ratón
                 {
                     string name = id == WeaponId.None ? Ratms.UI.Loc.T("Guardar arma") : ShortName(id);
@@ -726,10 +751,19 @@ namespace Ratms.Networking
                     bool hover = r.Contains(e.mousePosition);
                     if (hover) { shown = id; if (e.type == EventType.Repaint) { hoverId = id; cursor = id; cursorByKeys = false; } }
                     DrawTile(r, id, hover || (cursorByKeys && id == cursor));
-                    if (GUI.Button(r, GUIContent.none, GUIStyle.none) && (id == WeaponId.None || Usable(id)))
-                        Choose(id);   // 0.30: elegir cierra el arsenal
+                    if (GUI.Button(r, GUIContent.none, GUIStyle.none))
+                    {
+                        if (id == WeaponId.None || Usable(id)) Choose(id);   // 0.30: elegir cierra el arsenal
+                        else Nope(id);
+                    }
                 }
                 gy += Mathf.Ceil(ids.Length / cols) * (tile + gap);
+            }
+
+            if (e.type == EventType.Repaint && hoverId != lastHoverSound)
+            {
+                if (hoverId.HasValue) Sfx.Play(Sfx.Id.Hover, 0.5f, 0.05f);
+                lastHoverSound = hoverId;
             }
 
             // Ficha: nombre + cómo se usa
@@ -766,9 +800,22 @@ namespace Ratms.Networking
             int ammo = id == WeaponId.None ? -1 : AmmoLeft(id);
             bool usable = Usable(id) || id == WeaponId.None;
             bool sel = id == SelectedWeapon;
+            // 0.51: la casilla responde
+            if (SelectedWeapon != lastSelSeen) { lastSelSeen = SelectedWeapon; selChangedAt = Time.unscaledTime; }
+            float nt = Time.unscaledTime - nopeAt;
+            bool noping = id == nopeId && nt < 0.35f;
+            if (hover) r = new Rect(r.x - 3f, r.y - 3f, r.width + 6f, r.height + 6f);
+            if (sel)
+            {
+                float bt = Time.unscaledTime - selChangedAt;
+                float grow = bt < 0.3f ? Mathf.Sin(bt / 0.3f * Mathf.PI) * 6f : 0f;
+                r = new Rect(r.x - grow, r.y - grow, r.width + grow * 2f, r.height + grow * 2f);
+            }
+            if (noping) r.x += Mathf.Sin(nt * 70f) * 4f * (1f - nt / 0.35f);
             var c = GUI.color;
             // Marco: latón si está elegida, claro al pasar el ratón
-            GUI.color = sel ? new Color(1f, 0.8f, 0.3f, 1f) : hover ? new Color(1f, 1f, 1f, 0.55f) : new Color(0f, 0f, 0f, 0.5f);
+            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f);
+            GUI.color = noping ? new Color(1f, 0.25f, 0.2f, 1f) : sel ? new Color(1f, 0.8f * pulse + 0.2f, 0.3f, 1f) : hover ? new Color(1f, 1f, 1f, 0.75f) : new Color(0f, 0f, 0f, 0.5f);
             GUI.DrawTexture(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), Texture2D.whiteTexture);
             GUI.color = sel ? new Color(0.42f, 0.30f, 0.12f, 1f) : usable ? new Color(0.22f, 0.18f, 0.12f, 1f) : new Color(0.13f, 0.11f, 0.09f, 1f);
             GUI.DrawTexture(r, Texture2D.whiteTexture);

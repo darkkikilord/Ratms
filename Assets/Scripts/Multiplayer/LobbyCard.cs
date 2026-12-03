@@ -16,10 +16,44 @@ namespace Ratms.Networking
 
         public void Init(MultiplayerMenuController m) => menu = m;
 
+        private TeamEditor editor;
+        private GameObject blocker;
+
+        public void OpenEditor()
+        {
+            editor = gameObject.AddComponent<TeamEditor>();
+            editor.OnClose = CloseEditor;
+            // Una capa invisible por encima del menú (uGUI) para que los clics del editor no lo toquen
+            blocker = new GameObject("BloqueoMenu");
+            var canvas = blocker.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 5000;
+            blocker.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            var img = new GameObject("Capa").AddComponent<UnityEngine.UI.Image>();
+            img.transform.SetParent(blocker.transform, false);
+            img.color = new Color(0f, 0f, 0f, 0.35f);
+            var rt = img.rectTransform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+        }
+
+        public void CloseEditor()
+        {
+            if (editor != null) Destroy(editor);
+            foreach (var pe in GetComponents<PixelEditor>()) Destroy(pe);
+            foreach (var ie in GetComponents<IconEditor>()) Destroy(ie);
+            editor = null;
+            if (blocker != null) Destroy(blocker);
+            blocker = null;
+            PlayerPrefs.Save();
+        }
+
+        private void OnDisable() => CloseEditor();
+
         private void OnGUI()
         {
             var nm = NetworkManager.Singleton;
-            if (menu == null || !menu.LobbyVisible || nm == null || !nm.IsListening) return;
+            if (menu == null || !menu.LobbyVisible || nm == null || !nm.IsListening) { CloseEditor(); return; }
+            if (editor != null) return;   // 0.51: editando "Mi equipo": la tarjeta se esconde
             TrenchGUI.Begin();
             bool host = nm.IsServer;
             // 0.31: hasta 10 jugadores. Con más de 5 la lista va en DOS columnas
@@ -28,7 +62,7 @@ namespace Ratms.Networking
             bool twoCols = n > 5;
             int listRows = twoCols ? (n + 1) / 2 : Mathf.Max(n, 1);
             float extra = Mathf.Max(0f, listRows * 38f - 4 * 38f);
-            float w = 640f, h = (host ? 944f : 600f) + extra;   // 0.32: +fila "Mapa"
+            float w = 640f, h = (host ? 944f : 600f) + extra + 56f;   // 0.32: +fila "Mapa" · 0.51: +"Mi equipo"
             var r = new Rect(TrenchGUI.VW - w - 30f, (TrenchGUI.VH - h) * 0.5f, w, h);
             TrenchGUI.Panel(r);
             float x = r.x + 30f, cw = w - 60f, y = r.y + 14f;
@@ -64,13 +98,15 @@ namespace Ratms.Networking
                     float colW = (cw - 16f) * 0.5f;
                     float cx = x + (i < listRows ? 0f : colW + 16f);
                     float cy = listTop + (i % listRows) * 38f;
+                    if (PlayerIcon.Draw(new Rect(cx, cy + 3f, 28f, 28f), e.id)) cx += 36f;
                     TrenchGUI.Small(new Rect(cx, cy, colW - 44f, 34f), $"{i + 1}. {e.name}{(e.id == nm.LocalClientId ? " " + Loc.T("(tú)") : "")}{sideTxt}");
                     GUI.color = stateCol;
                     TrenchGUI.Label(new Rect(cx + colW - 42f, cy, 42f, 34f), isHost ? "★" : e.ready ? "OK" : "…");
                 }
                 else
                 {
-                    TrenchGUI.Label(new Rect(x, y, cw - 160f, 34f), $"{i + 1}. {e.name}{(e.id == nm.LocalClientId ? "  " + Loc.T("(tú)") : "")}{sideTxt}");
+                    float ix = PlayerIcon.Draw(new Rect(x, y + 1f, 32f, 32f), e.id) ? 42f : 0f;
+                    TrenchGUI.Label(new Rect(x + ix, y, cw - 160f - ix, 34f), $"{i + 1}. {e.name}{(e.id == nm.LocalClientId ? "  " + Loc.T("(tú)") : "")}{sideTxt}");
                     GUI.color = stateCol;
                     TrenchGUI.Label(new Rect(x + cw - 150f, y, 150f, 34f), isHost ? "ANFITRIÓN" : e.ready ? "¡LISTO!" : "esperando…");
                     y += 38f;
@@ -89,6 +125,10 @@ namespace Ratms.Networking
                 if (step != 0) LobbySync.LocalSide = ((side + 1 + step + MatchRules.MaxTeams + 1) % (MatchRules.MaxTeams + 1)) - 1;
                 y += 50f;
             }
+            // 0.51: "Mi equipo" (ratas, nombres, dibujos e icono) sin salir de la sala
+            if (TrenchGUI.Button(new Rect(x, y, cw, 46f), "Mi equipo e icono"))
+                OpenEditor();
+            y += 56f;
 
             if (!host)
             {

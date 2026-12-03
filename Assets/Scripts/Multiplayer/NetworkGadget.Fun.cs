@@ -31,6 +31,9 @@ namespace Ratms.Networking
 
         private Color StarColor => StarColors[(int)(NetworkObjectId % (ulong)StarColors.Length)];
 
+        /// <summary>0.51 (Servidor) Cambia la mecha (cada cohete de la batería revienta a una altura).</summary>
+        public void SetFuseServer(float seconds) { if (IsServer) fuseNet.Value = seconds; }
+
         private static float FunFuse(Kind k) => k switch
         {
             Kind.Firework => 1.25f,
@@ -453,7 +456,7 @@ namespace Ratms.Networking
         {
             if (exploded) return;
             FireworkFxClientRpc(at);
-            int n = 11;
+            int n = 13;   // 0.51: más estrellas (y ahora salen 3 cohetes)
             float a0 = Random.Range(0f, 360f);
             for (int i = 0; i < n && gadgetPrefab != null; i++)
             {
@@ -469,7 +472,7 @@ namespace Ratms.Networking
                 g.ServerInit(v * 0.3f);   // masa 0.3: impulso = velocidad × masa
                 if (g.fuseNet != null) g.fuseNet.Value = Random.Range(1.2f, 2.3f);
             }
-            QuietBlast(at, 1.3f, 18, 5f, 0f);
+            QuietBlast(at, 1.3f, 14, 5f, 0f);
             Shorten(3f);
         }
 
@@ -478,7 +481,7 @@ namespace Ratms.Networking
         {
             if (exploded) return;
             StarFxClientRpc(at, StarColor);
-            QuietBlast(at, 0.9f, 12, 3.5f, DestructibleTerrain.IsSolidAtWorld(at + Vector2.down * 0.15f) ? 0.35f : 0f);
+            QuietBlast(at, 0.9f, 8, 3.5f, DestructibleTerrain.IsSolidAtWorld(at + Vector2.down * 0.15f) ? 0.35f : 0f);   // 0.51: 8 (hay el triple)
         }
 
         /// <summary>
@@ -544,8 +547,11 @@ namespace Ratms.Networking
         {
             Sfx.Play(Sfx.Id.Crackle, 1f, 0.1f);
             Sfx.Play(Sfx.Id.Pop, 0.8f);
-            for (int i = 0; i < StarColors.Length; i++) Fx.Sparks(at, 9, StarColors[i], 3f, 8f);
-            Fx.Sparks(at, 14, Color.white, 2f, 6f);
+            // 0.51: muchos más trocitos — corona grande, purpurina que cae despacio y destellos
+            for (int i = 0; i < StarColors.Length; i++) Fx.Sparks(at, 22, StarColors[i], 3f, 10f);
+            Fx.Sparks(at, 30, Color.white, 2f, 7f);
+            for (int i = 0; i < StarColors.Length; i++) Fx.Sparks(at, 14, StarColors[i], 0.5f, 2.5f);
+            Fx.Impact(at, 1.6f);
             WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.6f, Random.value < 0.5f ? "¡OOOOOH!" : "¡AAAAAH!", new Color(1f, 0.85f, 1f));
             if (CameraFollow.Instance != null) { CameraFollow.Instance.Shake(0.2f, 0.3f); CameraFollow.Instance.FocusOnImpact(at, 2f); }
         }
@@ -553,8 +559,9 @@ namespace Ratms.Networking
         [ClientRpc]
         private void StarFxClientRpc(Vector2 at, Color c)
         {
-            Fx.Sparks(at, 10, c, 1.5f, 4.5f);
-            Fx.Sparks(at, 4, Color.white, 1f, 3f);
+            Fx.Sparks(at, 20, c, 1.5f, 5.5f);
+            Fx.Sparks(at, 8, Color.white, 1f, 3.5f);
+            Fx.Sparks(at, 6, c, 0.3f, 1.2f);   // purpurina
             Sfx.Play(Sfx.Id.Pop, 0.35f, 0.25f);
         }
 

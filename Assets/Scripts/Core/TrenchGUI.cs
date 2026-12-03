@@ -143,8 +143,15 @@ namespace Ratms.UI
             var e = Event.current;
             bool hover = GUI.enabled && r.Contains(e.mousePosition);
             bool down = hover && GUIUtility.hotControl != 0 && e.button == 0 && Input.GetMouseButton(0);
-            // Al pasar el ratón el tablón "se levanta" 2 px.
-            var rr = hover && !down ? new Rect(r.x, r.y - 2f, r.width, r.height) : r;
+            // Al pasar el ratón el tablón "se levanta" y crece un poco; al pulsar se hunde.
+            var rr = hover && !down ? new Rect(r.x - 2f, r.y - 3f, r.width + 4f, r.height + 2f) : down ? new Rect(r.x + 1f, r.y + 2f, r.width - 2f, r.height - 2f) : r;
+            string key = text + "@" + (int)r.x + "," + (int)r.y;
+            if (e.type == EventType.Repaint && hover)
+            {
+                // 0.51: "tic" al llegar a un botón nuevo
+                if (key != hoverKey || Time.unscaledTime - hoverSeen > 0.2f) Sfx.Play(Sfx.Id.Hover, 0.45f, 0.05f);
+                hoverKey = key; hoverSeen = Time.unscaledTime;
+            }
             if (e.type == EventType.Repaint)
             {
                 var c = GUI.color;
@@ -160,13 +167,29 @@ namespace Ratms.UI
                     GUI.DrawTexture(new Rect(rr.xMax - 15f, ny, 8f, 8f), boltTex);
                 }
             }
+            // 0.51: destello al pulsar
+            float ft = Time.unscaledTime - flashAt;
+            if (e.type == EventType.Repaint && key == flashKey && ft < 0.25f)
+            {
+                var c = GUI.color;
+                GUI.color = new Color(1f, 0.95f, 0.7f, 0.45f * (1f - ft / 0.25f));
+                GUI.DrawTexture(rr, fillTex);
+                GUI.color = c;
+            }
             var style = selected ? SelectedStyle : big ? BigButtonStyle : ButtonStyle;
             var tr = new Rect(rr.x + 14f, rr.y, rr.width - 28f, rr.height);
             Shadowed(tr, text, style, 2f, hover && !selected ? Color.white : style.normal.textColor);
             bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none);
-            if (clicked) Sfx.Play(Sfx.Id.Whack, 0.25f, 0.15f);
+            if (clicked)
+            {
+                Sfx.Play(Sfx.Id.Whack, 0.25f, 0.15f);
+                Sfx.Play(Sfx.Id.Click, 0.35f, 0.1f);
+                flashKey = key; flashAt = Time.unscaledTime;
+            }
             return clicked;
         }
+        private static string hoverKey, flashKey;
+        private static float hoverSeen = -10f, flashAt = -10f;
 
         /// <summary>Fila "Etiqueta: [a] [b] [c]" con la opción elegida resaltada. Devuelve la nueva elección.</summary>
         public static int Choice(Rect r, string label, string[] options, int current, float labelWidth = 230f)

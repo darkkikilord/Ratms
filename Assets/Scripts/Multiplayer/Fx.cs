@@ -501,6 +501,26 @@ namespace Ratms.Networking
             Color dc = Shade(dirt, 1.2f); puff.c0 = new Color(dc.r, dc.g, dc.b, 0.5f); puff.c1 = new Color(dc.r, dc.g, dc.b, 0f);
         }
 
+        /// <summary>0.51: tierra y piedrecitas que se desprenden de un techo (cueva que se derrumba).</summary>
+        public static void Pebbles(Vector2 at, int count, float spreadX = 0.3f)
+        {
+            var fx = I;
+            Color32 dirt = DestructibleTerrain.TrySampleColorAround(at + Vector2.up * 0.2f, 0.4f, out var c) ? c : new Color32(120, 80, 48, 255);
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 pos = at + new Vector2(Random.Range(-spreadX, spreadX), Random.Range(-0.05f, 0.05f));
+                ref var p = ref fx.New(pos, new Vector2(Random.Range(-0.4f, 0.4f), -Random.Range(0f, 1.2f)), Random.Range(0.8f, 1.4f), square);
+                p.gravity = 11f; p.drag = 0.2f; p.s0 = p.s1 = Random.Range(1f, Random.value < 0.25f ? 4f : 2.2f) / 32f;
+                p.c0 = Shade(dirt, Random.Range(0.6f, 1.05f)); p.fadeLate = true; p.collides = true;
+            }
+            if (Random.value < 0.5f)
+            {
+                ref var puff = ref fx.New(at, Vector2.down * 0.5f, 0.7f, Cloud(1));
+                puff.drag = 2f; puff.s0 = 0.08f; puff.s1 = 0.35f;
+                Color dc = Shade(dirt, 1.25f); puff.c0 = new Color(dc.r, dc.g, dc.b, 0.4f); puff.c1 = new Color(dc.r, dc.g, dc.b, 0f);
+            }
+        }
+
         /// <summary>Salpicadura de agua (rata al agua).</summary>
         public static void Splash(Vector2 at)
         {

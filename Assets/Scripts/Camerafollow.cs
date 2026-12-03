@@ -179,6 +179,23 @@ public class CameraFollow : MonoBehaviour
 
     public void SetZoom(float z) => targetZoom = z;
 
+    private float orthoBase, punch, lastOrtho;
+    private Vector2 kick;
+
+    /// <summary>0.51: golpe de cámara (un zoom que entra de golpe y vuelve). 0..1 aprox.</summary>
+    public void Punch(float amount)
+    {
+        if (PlayerPrefs.GetInt("opt_shake", 1) == 0) return;
+        punch = Mathf.Clamp(Mathf.Max(punch, amount), 0f, 1.2f);
+    }
+
+    /// <summary>0.51: empujón de la cámara en una dirección (retroceso al disparar).</summary>
+    public void Kick(Vector2 dir, float amount)
+    {
+        if (PlayerPrefs.GetInt("opt_shake", 1) == 0 || dir.sqrMagnitude < 0.0001f) return;
+        kick = dir.normalized * Mathf.Clamp(amount, 0f, 0.6f);
+    }
+
     /// <summary>Vuelve a seguir a la rata (sale de la cámara libre y de la vista general).</summary>
     public void ExitFree()
     {
@@ -220,7 +237,14 @@ public class CameraFollow : MonoBehaviour
             shakeOffset = (Vector3)(Random.insideUnitCircle * shakeAmp);
         else
             shakeAmp = 0f;
-        cam.orthographicSize = Mathf.Lerp(cam.orthographicSize, zoom, 1f - Mathf.Exp(-zoomSpeed * Time.unscaledDeltaTime));
+        // Si alguien ha tocado el zoom a mano (las pruebas), partimos de ahí
+        if (orthoBase <= 0f || Mathf.Abs(cam.orthographicSize - lastOrtho) > 0.0001f) orthoBase = cam.orthographicSize;
+        orthoBase = Mathf.Lerp(orthoBase, zoom, 1f - Mathf.Exp(-zoomSpeed * Time.unscaledDeltaTime));
+        // 0.51: golpe de cámara (zoom que entra y vuelve) y empujón en una dirección
+        punch = Mathf.MoveTowards(punch, 0f, Time.unscaledDeltaTime * 3.5f);
+        kick = Vector2.MoveTowards(kick, Vector2.zero, Time.unscaledDeltaTime * 2.2f);
+        cam.orthographicSize = lastOrtho = orthoBase * (1f - 0.06f * punch * punch);
+        shakeOffset += (Vector3)(kick * kick.magnitude * 0.5f);
 
         // PÍXELES NÍTIDOS (0.21): la cámara se coloca en múltiplos exactos de
         // un píxel de PANTALLA. Si no, al moverse despacio el pixel-art

@@ -668,9 +668,24 @@ namespace Ratms.Networking
         {
             if (!CanAct(rpc)) return;
             dir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.up;
-            var g = SpawnGadget(NetworkGadget.Kind.Firework, Hand(dir));
-            if (g != null) g.ServerInit(dir * 7f);
-            NewFxClientRpc(11, Hand(dir), dir);
+            StartCoroutine(FireworkBattery(dir));   // 0.51: una batería de 3 cohetes
+        }
+
+        private IEnumerator FireworkBattery(Vector2 dir)
+        {
+            float[] angles = { 0f, 13f, -13f };
+            for (int i = 0; i < angles.Length; i++)
+            {
+                Vector2 d = (Vector2)(Quaternion.Euler(0f, 0f, angles[i] + Random.Range(-3f, 3f)) * dir);
+                var g = SpawnGadget(NetworkGadget.Kind.Firework, Hand(dir));
+                if (g != null)
+                {
+                    g.ServerInit(d * Random.Range(6.4f, 7.6f));
+                    g.SetFuseServer(Random.Range(1.0f, 1.55f));
+                }
+                NewFxClientRpc(11, Hand(dir), d);
+                yield return new WaitForSeconds(0.22f);
+            }
         }
 
         [ServerRpc]

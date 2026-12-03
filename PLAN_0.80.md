@@ -9,7 +9,7 @@ Pedido de Lucy (3-4 dic 2026). Cada bloque: compila, prueba, commit a `Main`. Al
 - [x] Grietas oscuras desde el borde del cráter
 - [x] Determinista en red: la tierra nueva llega a los 0,6 s; cualquier cambio del terreno pone antes la pendiente (FlushPending)
 - [x] Celdas ancladas que se quedan vacías dejan de estarlo
-- [ ] Materiales: roca en cascotes, hielo en cristales, barro que se pega
+- [x] Materiales: roca en cascotes, hierba en briznas que planean, hielo en cristales con destellos, barro que se pega y mancha
 
 ## T2 — Red
 - [x] Historial del terreno: quien entra o reconecta repite todos los cambios (NetworkDestructibleTerrain.Replay080.cs). Antes se quedaba sin los agujeros.

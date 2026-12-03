@@ -510,13 +510,26 @@ namespace Ratms.Networking
             var fx = I;
             Vector2 away = at - center;
             if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
-            Vector2 v = (away.normalized * Random.Range(2.5f, 7.5f) + Vector2.up * Random.Range(2f, 6f));
+            // Cada material se rompe a su manera (se reconoce por el alfa o el color)
+            int mx = Mathf.Max(color.r, Mathf.Max(color.g, color.b)), mn = Mathf.Min(color.r, Mathf.Min(color.g, color.b));
+            bool ice = color.a == DestructibleTerrain.IceAlpha;
+            bool mud = color.a == DestructibleTerrain.MudAlpha;
+            bool grass = color.g > color.r + 25 && color.g > color.b + 20;
+            bool rock = !ice && !grass && mx - mn < 22;
+            float speed = mud ? 0.6f : grass ? 0.7f : 1f;
+            Vector2 v = (away.normalized * Random.Range(2.5f, 7.5f) + Vector2.up * Random.Range(2f, 6f)) * speed;
             ref var p = ref fx.New(at, v, Random.Range(0.7f, 1.5f), square);
-            p.gravity = 16f; p.drag = 0.4f;
-            p.s0 = p.s1 = px * (Random.value < 0.2f ? 2f : 1f);
-            p.c0 = p.c1 = color; p.fadeLate = true;
-            p.collides = true; p.bounces = 1; p.restitution = 0.25f; p.sticks = true; p.restGravity = 16f;
-            p.spin = Random.Range(-400f, 400f);
+            p.gravity = grass ? 9f : 16f; p.drag = grass ? 2.2f : 0.4f;
+            p.s0 = p.s1 = px * (rock ? Random.Range(2f, 3.2f) : Random.value < 0.2f ? 2f : 1f);
+            Color c = new Color32(color.r, color.g, color.b, 255);
+            if (ice) c = Color.Lerp(c, new Color(0.85f, 0.95f, 1f), 0.5f);
+            p.c0 = p.c1 = c; p.fadeLate = true;
+            p.collides = true; p.sticks = true; p.restGravity = 16f;
+            p.bounces = mud ? 0 : rock ? 2 : 1; p.restitution = rock ? 0.45f : 0.25f;
+            p.spin = Random.Range(-400f, 400f) * (grass ? 1.6f : 1f);
+            if (grass) p.wind = 0.35f;
+            if (mud) { p.stains = true; p.stainPx = 1; }
+            if (ice && Random.value < 0.35f) Sparks(at, 1, new Color(0.9f, 0.97f, 1f, 1f), 1f, 3f);
         }
 
         /// <summary>

@@ -190,6 +190,7 @@ namespace Ratms.Testing
             if (role == "show") { yield return RunShow(); yield break; }
             if (role == "promo") { yield return RunPromo(); yield break; }
             if (role == "crowd") { yield return RunCrowd(); yield break; }
+            if (role == "perf") { yield return RunPerf(); yield break; }   // 0.83
             if (role == "shapes") { yield return RunShapes(); yield break; }
             if (role == "voices") { yield return RunVoices(); yield break; }
             if (role == "career") { yield return RunCareer(); yield break; }

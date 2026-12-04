@@ -132,8 +132,13 @@ namespace Ratms.World
         /// </summary>
         public static event System.Action ShapeChanged;
 
+        /// <summary>0.83: cada zona cambiada POR SEPARADO (dos explosiones lejanas no hacen un rectángulo gigante).</summary>
+        private readonly List<RectInt> solidRects = new();
+
         private void MarkSolidChanged(int xmin, int ymin, int xmax, int ymax)
         {
+            if (solidRects.Count < 64) solidRects.Add(new RectInt(xmin, ymin, xmax - xmin, ymax - ymin));
+            else solidChangedAll = true;   // demasiados cambios sueltos: se rehace todo
             if (!hasSolidChange) { solidChange = new RectInt(xmin, ymin, xmax - xmin, ymax - ymin); hasSolidChange = true; return; }
             int x0 = Mathf.Min(solidChange.xMin, xmin), y0 = Mathf.Min(solidChange.yMin, ymin);
             int x1 = Mathf.Max(solidChange.xMax, xmax), y1 = Mathf.Max(solidChange.yMax, ymax);
@@ -265,17 +270,20 @@ namespace Ratms.World
                 dirty = false;
                 visualDirty = false;
             }
-            else if (visualDirty && tex != null)
+            else if (visualDirty && tex != null && Time.unscaledTime >= nextVisualUpload)
             {
+                // 0.83: como mucho 20 veces por segundo (la sangre goteando
+                // marcaba la textura casi CADA fotograma: 14 MB a la gráfica).
+                nextVisualUpload = Time.unscaledTime + 0.05f;
                 // Solo cambió el COLOR (manchas de sangre): subimos la textura,
                 // sin recalcular el collider (que es lo caro).
-                tex.SetPixels32(pixels);
-                tex.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+                UploadPixels();
                 visualDirty = false;
             }
         }
 
         private bool visualDirty;
+        private float nextVisualUpload;
 
         /// <summary>
         ///  Mancha la tierra en un punto del mundo (sangre, quemaduras...).
@@ -706,6 +714,7 @@ namespace Ratms.World
         /// </summary>
         public void CarveHole(Vector2 worldPos, float worldRadius)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Terreno: cráter");   // 0.83: prueba de rendimiento
             if (pixels == null) return;
             FlushPending();   // 0.80: el escombro de antes, primero (igual en todos los PCs)
 
@@ -851,8 +860,7 @@ namespace Ratms.World
             }
 
             // 1) Vuelca el array de píxeles a la textura
-            tex.SetPixels32(pixels);
-            tex.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+            UploadPixels();
 
             // 2) Crea un sprite nuevo con mesh TIGHT — Unity genera el outline
             //    por nosotros a partir del alpha de los píxeles.
@@ -862,6 +870,13 @@ namespace Ratms.World
             //    FullRect: Unity no tiene que calcular la malla ajustada de una
             //    textura enorme en cada explosión (mucho más barato).
             bool contours = colliderMode == TerrainColliderMode.PixelContours;
+            // 0.83: el sprite apunta a la MISMA textura, que ya lleva los píxeles
+            // nuevos: con contornos no hace falta crear otro en cada explosión.
+            if (contours && sr.sprite != null && sr.sprite.texture == tex)
+            {
+                BuildContourColliders();
+                return;
+            }
             Sprite newSprite = Sprite.Create(
                 tex,
                 new Rect(0, 0, textureWidth, textureHeight),
@@ -1027,6 +1042,7 @@ namespace Ratms.World
         /// </summary>
         private void BuildContourColliders()
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Terreno: bordes de colisión");   // 0.83: prueba de rendimiento
             if (poly != null)
             {
                 poly.pathCount = 0;
@@ -1044,39 +1060,117 @@ namespace Ratms.World
             var sw = System.Diagnostics.Stopwatch.StartNew();
             RectInt? changed = solidChangedAll || !hasSolidChange ? (RectInt?)null : solidChange;
             if (!solidChangedAll && !hasSolidChange) changed = new RectInt(0, 0, 0, 0);   // nada cambió de forma
-            var loops = PixelContours.Build(pixels, textureWidth, textureHeight, pixelsPerUnit,
-                                            contourSimplifyPx, minContourPoints, changed);
+            // 0.83: bordes POR TROZOS. Solo se rehacen los trozos que toca el
+            // cambio (antes, el mapa entero: ~30 ms por explosión en mapas grandes).
+            int cols = PixelContours.ChunkCols(textureWidth), rows = PixelContours.ChunkRows(textureHeight);
+            bool partial;
+            if (changed == null || chunkPools == null || chunkPools.Length != cols * rows)
+                partial = PixelContours.UpdateGrid(pixels, textureWidth, textureHeight, null) && false;
+            else
+            {
+                partial = true;
+                foreach (var rc in solidRects)
+                    partial &= PixelContours.UpdateGrid(pixels, textureWidth, textureHeight, rc);
+            }
+            if (!partial)
+            {
+                if (chunkPools == null || chunkPools.Length != cols * rows)
+                {
+                    // Tamaño nuevo: fuera los colliders de antes.
+                    foreach (var ec in edgePool) if (ec != null) Destroy(ec);
+                    edgePool.Clear();
+                    chunkPools = new List<EdgeCollider2D>[cols * rows];
+                }
+            }
+            // Qué trozos hay que rehacer: todos, o los que toca cada zona cambiada.
+            if (chunkDirty == null || chunkDirty.Length != cols * rows) chunkDirty = new bool[cols * rows];
+            System.Array.Clear(chunkDirty, 0, chunkDirty.Length);
+            int toBuild = 0;
+            if (!partial) { for (int i = 0; i < chunkDirty.Length; i++) chunkDirty[i] = true; toBuild = chunkDirty.Length; }
+            else
+                foreach (var c in solidRects)
+                {
+                    // Un píxel (x, y) toca las celdas x..x+1 / y..y+1 (ver PixelContours).
+                    int ax0 = Mathf.Clamp(c.xMin / PixelContours.ChunkCells, 0, cols - 1);
+                    int ax1 = Mathf.Clamp((c.xMax + 1) / PixelContours.ChunkCells, 0, cols - 1);
+                    int ay0 = Mathf.Clamp(c.yMin / PixelContours.ChunkCells, 0, rows - 1);
+                    int ay1 = Mathf.Clamp((c.yMax + 1) / PixelContours.ChunkCells, 0, rows - 1);
+                    for (int y = ay0; y <= ay1; y++)
+                        for (int x = ax0; x <= ax1; x++)
+                            if (!chunkDirty[y * cols + x]) { chunkDirty[y * cols + x] = true; toBuild++; }
+                }
             solidChangedAll = false;
             hasSolidChange = false;
-            ShapeChanged?.Invoke();
-            long contourMs = sw.ElapsedMilliseconds;
+            solidRects.Clear();
 
-            // Reutilizamos los EdgeCollider2D que ya había (crear/destruir
-            // componentes en cada explosión es caro).
-            while (edgePool.Count < loops.Count)
-            {
-                var ec = edgesHost.AddComponent<EdgeCollider2D>();
-                edgePool.Add(ec);
-            }
-            int points = 0;
-            for (int i = 0; i < edgePool.Count; i++)
-            {
-                var ec = edgePool[i];
-                if (i < loops.Count)
+            int lines = 0, points = 0, chunks = 0;
+            using var perfChunks = Ratms.World.PerfProbe.Time(partial ? $"Terreno: bordes por trozos ({toBuild} trozos)" : "Terreno: bordes ENTEROS");
+            for (int cy = 0; cy < rows; cy++)
+                for (int cx = 0; cx < cols; cx++)
                 {
-                    ec.enabled = true;
-                    ec.edgeRadius = contourEdgeRadius;
-                    ec.points = loops[i];
-                    points += loops[i].Length;
+                    if (!chunkDirty[cy * cols + cx]) continue;
+                    PixelContours.BuildChunk(textureWidth, textureHeight, pixelsPerUnit, contourSimplifyPx, minContourPoints,
+                                             cx, cy, chunkLines, chunkAdj);
+                    int k = cy * cols + cx;
+                    var pool = chunkPools[k] ??= new List<EdgeCollider2D>();
+                    // Reutilizamos los EdgeCollider2D del trozo (crear/destruir componentes es caro).
+                    while (pool.Count < chunkLines.Count)
+                    {
+                        var ec = edgesHost.AddComponent<EdgeCollider2D>();
+                        ec.edgeRadius = contourEdgeRadius;
+                        pool.Add(ec);
+                        edgePool.Add(ec);
+                    }
+                    for (int i = 0; i < pool.Count; i++)
+                    {
+                        var ec = pool[i];
+                        if (i < chunkLines.Count)
+                        {
+                            ec.enabled = true;
+                            ec.points = chunkLines[i];
+                            // 0.83: cómo sigue la línea en el trozo vecino (sin juntas donde engancharse)
+                            var ad = chunkAdj[i];
+                            ec.useAdjacentStartPoint = !float.IsNaN(ad.x);
+                            if (ec.useAdjacentStartPoint) ec.adjacentStartPoint = new Vector2(ad.x, ad.y);
+                            ec.useAdjacentEndPoint = !float.IsNaN(ad.z);
+                            if (ec.useAdjacentEndPoint) ec.adjacentEndPoint = new Vector2(ad.z, ad.w);
+                            points += chunkLines[i].Length;
+                        }
+                        else if (ec.enabled) ec.enabled = false;
+                    }
+                    lines += chunkLines.Count;
+                    chunks++;
                 }
-                else ec.enabled = false;
-            }
+            ShapeChanged?.Invoke();
+            LastColliderMs = (float)sw.Elapsed.TotalMilliseconds;
 
-            if (debugColliderBuild)
-                Debug.Log($"[DestructibleTerrain] Collider via CONTORNOS EXACTOS — {loops.Count} bucles, {points} vértices, " +
-                          $"contornos {contourMs} ms + colliders {sw.ElapsedMilliseconds - contourMs} ms, " +
-                          $"textura={textureWidth}x{textureHeight}, PPU={pixelsPerUnit}.");
+            if (debugColliderBuild && !partial)
+                Debug.Log($"[DestructibleTerrain] Collider via CONTORNOS POR TROZOS — {chunks} trozos, {lines} líneas, {points} vértices, " +
+                          $"{LastColliderMs:F1} ms, textura={textureWidth}x{textureHeight}, PPU={pixelsPerUnit}.");
         }
+
+        /// <summary>
+        ///  0.83: sube los píxeles a la textura copiando la memoria tal cual
+        ///  (RGBA32 = mismo formato que el array). SetPixels32 convertía píxel a
+        ///  píxel: varios ms en un mapa grande, en cada explosión y cada mancha.
+        /// </summary>
+        private void UploadPixels()
+        {
+            using var perfScope = Ratms.World.PerfProbe.Time("Terreno: subir textura");   // 0.83: prueba de rendimiento
+            var data = tex.GetPixelData<Color32>(0);
+            if (data.Length == pixels.Length) Unity.Collections.NativeArray<Color32>.Copy(pixels, data, pixels.Length);
+            else tex.SetPixels32(pixels);
+            tex.Apply(updateMipmaps: false, makeNoLongerReadable: false);
+        }
+
+        /// <summary>0.83: bordes por trozos (índice = fila × columnas + columna).</summary>
+        private List<EdgeCollider2D>[] chunkPools;
+        private bool[] chunkDirty;
+        private readonly List<Vector2[]> chunkLines = new();
+        private readonly List<Vector4> chunkAdj = new();
+
+        /// <summary>0.83 (pruebas de rendimiento): lo que tardó la última reconstrucción de bordes.</summary>
+        public static float LastColliderMs;
 
         /// <summary>
         ///  Construye un polígono SKYLINE leyendo la textura columna a columna:

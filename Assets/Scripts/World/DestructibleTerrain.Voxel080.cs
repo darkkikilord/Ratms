@@ -105,6 +105,7 @@ namespace Ratms.World
         /// <summary>Pone YA la tierra de escombro pendiente (solo donde aún hay aire).</summary>
         public void FlushPending()
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Terreno: escombro");   // 0.83: prueba de rendimiento
             pendingAt = -1f;
             if (pendingIdx.Count == 0 || pixels == null) return;
             int minX = int.MaxValue, minY = int.MaxValue, maxX = -1, maxY = -1;
@@ -119,6 +120,24 @@ namespace Ratms.World
             }
             pendingIdx.Clear(); pendingCol.Clear();
             if (maxX >= 0) { MarkSolidChanged(minX, minY, maxX, maxY); dirty = true; }
+        }
+
+        /// <summary>
+        ///  ¿Este píxel se desmorona? Punta o grano suelto (nada debajo y casi
+        ///  nada alrededor) o punta fina (en su fila la tierra no tiene más de 3
+        ///  píxeles de ancho). La roca dura y lo anclado no caen.
+        /// </summary>
+        private bool IsLooseAt(int x, int y)
+        {
+            var p = pixels[y * textureWidth + x];
+            if (!IsSolidPixel(p) || p.a == HardAlpha || AnchoredPx(x, y)) return false;
+            if (Solid(x, y - 1)) return false;   // tiene algo debajo: aguanta
+            int n = (Solid(x, y + 1) ? 1 : 0) + (Solid(x - 1, y) ? 1 : 0) + (Solid(x + 1, y) ? 1 : 0);
+            if (n <= 1) return true;
+            int run = 1;
+            for (int k = 1; k <= 3 && Solid(x - k, y); k++) run++;
+            for (int k = 1; k <= 3 && Solid(x + k, y); k++) run++;
+            return run <= 3;
         }
 
         private bool Solid(int x, int y) =>
@@ -214,27 +233,45 @@ namespace Ratms.World
             int ry0 = Mathf.Max(1, c.y - r - 6), ry1 = Mathf.Min(textureHeight - 2, c.y + r * 2 + 10);
             ClearEmptyAnchors(rx0, ry0, rx1, ry1);
             var loose = new List<int>();
+            // 0.83: tras la 1ª pasada (zona entera) solo pueden soltarse píxeles
+            // VECINOS de los que acaban de caer (±3 a los lados, ±1 arriba/abajo:
+            // lo que mira la regla). Mismo resultado, sin repasar la zona 14 veces.
+            var candidates = new List<int>();
+            var seen = new HashSet<int>();
+            int cMinX = int.MaxValue, cMinY = int.MaxValue, cMaxX = -1, cMaxY = -1;   // zona desmoronada (para la colisión)
             for (int pass = 0; pass < 14; pass++)   // las puntas finas caen enteras, grano a grano
             {
                 loose.Clear();
-                for (int y = ry0; y <= ry1; y++)
-                    for (int x = rx0; x <= rx1; x++)
-                    {
-                        int idx = y * textureWidth + x;
-                        var p = pixels[idx];
-                        if (!IsSolidPixel(p) || p.a == HardAlpha || AnchoredPx(x, y)) continue;
-                        bool below = Solid(x, y - 1), above = Solid(x, y + 1), left = Solid(x - 1, y), right = Solid(x + 1, y);
-                        int n = (below ? 1 : 0) + (above ? 1 : 0) + (left ? 1 : 0) + (right ? 1 : 0);
-                        // Punta o grano suelto: nada debajo y casi nada alrededor
-                        // ...o punta fina: en esa fila la tierra no tiene más de 2 píxeles de ancho
-                        int run = 1;
-                        for (int k = 1; k <= 3 && Solid(x - k, y); k++) run++;
-                        for (int k = 1; k <= 3 && Solid(x + k, y); k++) run++;
-                        bool thin = run <= 3;   // punta de hasta 3 píxeles de ancho
-                        if (!below && (n <= 1 || thin)) loose.Add(idx);
-                    }
+                if (pass == 0)
+                {
+                    for (int y = ry0; y <= ry1; y++)
+                        for (int x = rx0; x <= rx1; x++)
+                            if (IsLooseAt(x, y)) loose.Add(y * textureWidth + x);
+                }
+                else
+                {
+                    candidates.Sort();   // mismo orden que el barrido entero (fila a fila): igual en todos los PCs
+                    foreach (int idx in candidates)
+                        if (IsLooseAt(idx % textureWidth, idx / textureWidth)) loose.Add(idx);
+                }
                 if (VoxelDebug && pass == 0) Debug.Log($"[Voxel] centro px=({c.x},{c.y}) r={r} zona x {rx0}-{rx1} y {ry0}-{ry1} · sueltos en la 1ª pasada: {loose.Count}");
                 if (loose.Count == 0) break;
+                candidates.Clear();
+                seen.Clear();
+                foreach (int idx in loose)
+                {
+                    int lx = idx % textureWidth, ly = idx / textureWidth;
+                    cMinX = Mathf.Min(cMinX, lx); cMaxX = Mathf.Max(cMaxX, lx);
+                    cMinY = Mathf.Min(cMinY, ly); cMaxY = Mathf.Max(cMaxY, ly);
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dx = -3; dx <= 3; dx++)
+                        {
+                            int nx = lx + dx, ny = ly + dy;
+                            if (nx < rx0 || nx > rx1 || ny < ry0 || ny > ry1) continue;
+                            int ni = ny * textureWidth + nx;
+                            if (seen.Add(ni)) candidates.Add(ni);
+                        }
+                }
                 foreach (int idx in loose)
                 {
                     int x = idx % textureWidth, y = idx / textureWidth;
@@ -249,6 +286,10 @@ namespace Ratms.World
                     flights.Add((PxWorld(x, y), PxWorld(tx, ty), col, true));
                 }
             }
+
+            // 0.83: lo desmoronado también cambia la colisión (antes solo se avisaba
+            // del círculo del cráter y los granos caídos más lejos dejaban bordes viejos).
+            if (cMaxX >= 0) MarkSolidChanged(cMinX, cMinY, cMaxX, cMaxY);
 
             // ---- 2. Escombro: parte de lo arrancado vuelve a caer alrededor ----
             int removed = carveLogBuf.Count;

@@ -90,6 +90,7 @@ namespace Ratms.Networking
         /// </summary>
         public static void Blood(Vector2 at, Vector2 dir, float amount)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Daño: sangre");   // 0.83: prueba de rendimiento
             var fx = I;
             Vector2 baseDir = ((dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.up) + Vector2.up * 0.5f).normalized;
 
@@ -310,6 +311,7 @@ namespace Ratms.Networking
         /// </summary>
         public static void Explosion(Vector2 at, float radius)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Efectos: explosión");   // 0.83: prueba de rendimiento
             var fx = I;
             BodyParts.Blast(at, Mathf.Max(0.5f, radius) * 1.5f);   // 0.42: los trozos de rata tirados salen volando
             NightOverlay.Flash(at, Mathf.Max(0.5f, radius) * 3.2f, 1.1f);   // 0.50: de noche, la explosión alumbra

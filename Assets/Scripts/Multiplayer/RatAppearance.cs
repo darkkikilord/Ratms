@@ -109,6 +109,7 @@ namespace Ratms.Networking
         /// </summary>
         public static void SplatterAround(Vector2 at, float radius, GameObject except, int maxLevels = 2)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Daño: salpicar vecinas");   // 0.83: prueba de rendimiento
             if (!Fx.GoreOn) return;
             foreach (var ra in FindObjectsByType<RatAppearance>(FindObjectsSortMode.None))
             {
@@ -300,6 +301,7 @@ namespace Ratms.Networking
 
         public void Init(NetworkPlayerMovement m, int teamIndex, bool isDummy, ulong lookCode)
         {
+            if (!isDummy) RatVoice.Prewarm(lookCode);   // 0.83: sus voces, en segundo plano
             movement = m;
             col = m.GetComponent<Collider2D>();
             box = m.GetComponent<BoxCollider2D>();

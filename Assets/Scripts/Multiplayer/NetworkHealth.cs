@@ -191,6 +191,7 @@ namespace Ratms.Networking
         /// </summary>
         private void TryInjureServer(int amount, int newHp, DamageType type, Vector2? source)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Daño: mutilación");   // 0.83: prueba de rendimiento
             if (!MatchRules.EffectiveMutilations || type == DamageType.Water || type == DamageType.Drown || newHp <= 0) return;
             float hpFrac = newHp / (float)Mathf.Max(1, MaxHealth);
             float chance = type == DamageType.Fall ? (amount >= 20 ? 0.5f : 0f)
@@ -374,6 +375,7 @@ namespace Ratms.Networking
 
         public void ApplyDamageServer(int amount, Vector3 hitPoint, DamageType type, Vector2? source)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Daño: aplicar a una rata");   // 0.83: prueba de rendimiento
             if (!IsServer) return;
             if (IsDead.Value || amount <= 0) return;
 
@@ -448,6 +450,7 @@ namespace Ratms.Networking
         [ClientRpc]
         public void ApplyKnockbackClientRpc(Vector2 force, float freeFlightSeconds = 0.5f)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Daño: empujón");   // 0.83: prueba de rendimiento
             if (!IsOwner) return;
             if (IsDead.Value) return;
 
@@ -502,6 +505,7 @@ namespace Ratms.Networking
         [ClientRpc]
         private void ShowDamagePopupClientRpc(int amount, Vector3 hitPoint, byte typeByte, bool lethal)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Daño: avisos en cada PC");   // 0.83: prueba de rendimiento
             DamageType type = (DamageType)typeByte;
             lastDamageType = type;
             WorldDamagePopup.Spawn(hitPoint, amount, type);
@@ -638,6 +642,7 @@ namespace Ratms.Networking
         /// </summary>
         public void BurstGore(Vector2 b)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Gore: reventar rata");   // 0.83: prueba de rendimiento
             {
                 var look = GetComponent<RatAppearance>();
                 Fx.Gibs(b, look != null ? look.Team : (Color32?)null);

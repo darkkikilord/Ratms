@@ -59,6 +59,7 @@ namespace Ratms.Networking
         /// <summary>Reproduce un efecto. <paramref name="volume"/> relativo (1 = normal).</summary>
         public static void Play(Id id, float volume = 1f, float pitchJitter = 0.06f)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Sonido: efecto");   // 0.83: prueba de rendimiento
             if (Application.isBatchMode) return;
             var fx = I;
             var clip = Get(id);

@@ -189,6 +189,7 @@ namespace Ratms.Networking
         /// <summary>Un golpe (popup de daño) de la rata del turno.</summary>
         public static void OnHit(NetworkPlayerMovement attacker, NetworkPlayerMovement victim, int amount)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Daño: hoja de servicios");   // 0.83: prueba de rendimiento
             if (!IsMine(attacker) || victim == null || victim.IsTestDummy || attacker == victim) return;
             if (attacker.TeamIndex.Value == victim.TeamIndex.Value) return;
             // El golpe pedido puede ser mayor que la vida (999 del agua, kamikaze...):

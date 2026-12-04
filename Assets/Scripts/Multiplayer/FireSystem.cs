@@ -78,6 +78,7 @@ namespace Ratms.Networking
         /// </summary>
         public static void ServerIgnite(Vector2 at, Vector2 baseVel, float spread, int count, float minLife = 3.5f, float maxLife = 6f)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Fuego: encender");   // 0.83: prueba de rendimiento
             if (count <= 0) return;
             count = Mathf.CeilToInt(count * WeatherRules.FireSpread);   // 0.50: la ola de calor lo extiende
             var pos = new Vector2[count];

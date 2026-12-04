@@ -50,6 +50,7 @@ namespace Ratms.Networking
         /// </summary>
         public static WorldDamagePopup SpawnImpact(Vector3 worldPos, string text, Color color)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Cartel de texto (popup)");   // 0.83: prueba de rendimiento
             text = Ratms.UI.Loc.Show(text);   // "¡PAM!", "¡Sin munición!"... en el idioma de este PC
             // Z FIJA (-4): el popup es 2D ortográfico y el sortingOrder=32000
             // ya garantiza que se pinte por DELANTE de todo. Antes ponía la Z
@@ -103,6 +104,7 @@ namespace Ratms.Networking
 
         public static WorldDamagePopup Spawn(Vector3 worldPos, int amount, DamageType type)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Daño: número de daño");   // 0.83: prueba de rendimiento
             // Z FIJA (-4): el popup vive en 2D ortográfico y el sortingOrder=32000
             // ya garantiza el orden de pintado. Si pongo la Z relativa a la cámara
             // en el momento del spawn, cuando la cámara vuelve a su sitio (tras

@@ -153,6 +153,41 @@ namespace Ratms.Networking
         ///  La rata dice algo (solo en ESTE PC; quien lo llama ya se encarga de
         ///  que pase en todos, p. ej. desde un ClientRpc).
         /// </summary>
+        // ------------------------------------------------------------
+        //  0.83 — VOCES PREPARADAS EN SEGUNDO PLANO
+        // ------------------------------------------------------------
+        //  Fabricar un sonido cuesta ~2 ms. Antes se hacía en el momento del
+        //  golpe (varias ratas por explosión → tirón). Ahora, en cuanto se
+        //  conoce el aspecto de una rata, se fabrican TODAS sus voces en otro
+        //  hilo (Synth solo hace cuentas, como la música) y Get solo las envuelve.
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(ulong, Kind, int), float[]> ready = new();
+        private static readonly HashSet<ulong> warmed = new();
+
+        private static System.Random SeedOf(ulong lookCode, Kind kind, int variant) =>
+            new System.Random((int)lookCode * 17 + (int)kind * 101 + variant * 7919);
+
+        /// <summary>Empieza a fabricar en otro hilo todas las voces de este aspecto (una vez por aspecto).</summary>
+        public static void Prewarm(ulong lookCode)
+        {
+            if (lookCode == 0 || Application.isBatchMode || !warmed.Add(lookCode)) return;
+            if (warmed.Count > 200) { warmed.Clear(); warmed.Add(lookCode); }
+            var p = ProfileOf(lookCode);
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    foreach (Kind kind in System.Enum.GetValues(typeof(Kind)))
+                        for (int v = 0; v < Variants; v++)
+                        {
+                            var key = (lookCode, kind, v);
+                            if (!ready.ContainsKey(key)) ready[key] = Synth(p, kind, SeedOf(lookCode, kind, v));
+                        }
+                }
+                catch (System.Exception e) { Debug.LogWarning($"[RatVoice] No se pudieron preparar las voces: {e.Message}"); }
+            });
+        }
+
         public static void Say(Component rat, Kind kind, float volume = 1f)
         {
             if (rat == null || Application.isBatchMode) return;
@@ -171,6 +206,7 @@ namespace Ratms.Networking
             if (Application.isBatchMode) return;
             float v = volume * Volume * PlayerPrefs.GetFloat("opt_master", 0.8f);
             if (v <= 0.001f) return;
+            Prewarm(lookCode);   // 0.83: las demás voces de esta rata, ya en segundo plano
             int variant = Random.Range(0, Variants);
             var clip = Get(lookCode, kind, variant);
             var src = Source();
@@ -214,10 +250,12 @@ namespace Ratms.Networking
         /// <summary>Clip de una voz (lo genera la primera vez).</summary>
         public static AudioClip Get(ulong lookCode, Kind kind, int variant)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Voz: obtener sonido");   // 0.83: prueba de rendimiento
             var key = (lookCode, kind, variant);
             if (clips.TryGetValue(key, out var c) && c != null) return c;
-            var p = ProfileOf(lookCode);
-            float[] data = Synth(p, kind, new System.Random((int)lookCode * 17 + (int)kind * 101 + variant * 7919));
+            // 0.83: si ya está fabricada en segundo plano (Prewarm), solo hay que envolverla.
+            if (!ready.TryRemove(key, out float[] data))
+                data = Synth(ProfileOf(lookCode), kind, SeedOf(lookCode, kind, variant));
             c = AudioClip.Create($"voz_{lookCode:X}_{kind}_{variant}", data.Length, 1, Rate, false);
             c.SetData(data, 0);
             if (clips.Count > 600) clips.Clear();   // tope de memoria (40 ratas × 8 tipos × 4 variantes cabe de sobra)

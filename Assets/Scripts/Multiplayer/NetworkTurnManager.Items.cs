@@ -482,6 +482,7 @@ namespace Ratms.Networking
         /// </summary>
         public void ServerBlast(Vector2 at, float radius, int maxDamage, float knockback, bool big = false)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Servidor: explosión (daño)");   // 0.83: prueba de rendimiento
             if (!IsServer) return;
             var done = new HashSet<NetworkHealth>();
             foreach (var col in Physics2D.OverlapCircleAll(at, radius + 0.5f))

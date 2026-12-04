@@ -24,6 +24,7 @@ namespace Ratms.Networking
         /// <summary>(Servidor) Mira dentro de un momento si el agujero ha dejado algo colgando.</summary>
         private void QueueCollapseCheck(Vector2 at, float r)
         {
+            using var perfScope = Ratms.World.PerfProbe.Time("Derrumbes: buscar sueltos");   // 0.83: prueba de rendimiento
             if (!IsServer || !MatchRules.Collapse) return;
             collapseQueue.Add((at, r, Time.time + 0.15f));
         }

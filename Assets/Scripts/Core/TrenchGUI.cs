@@ -137,7 +137,7 @@ namespace Ratms.UI
         }
 
         /// <summary>Tablón de madera. <paramref name="selected"/> = de latón (opción elegida).</summary>
-        public static bool Button(Rect r, string text, bool selected = false, bool big = false)
+        public static bool Button(Rect r, string text, bool selected = false, bool big = false, bool? check = null)
         {
             text = Loc.T(text);
             var e = Event.current;
@@ -163,8 +163,22 @@ namespace Ratms.UI
                 if (rr.width > 90f)
                 {
                     float ny = rr.y + rr.height * 0.5f - 4f;
-                    GUI.DrawTexture(new Rect(rr.x + 7f, ny, 8f, 8f), boltTex);
+                    if (!check.HasValue) GUI.DrawTexture(new Rect(rr.x + 7f, ny, 8f, 8f), boltTex);
                     GUI.DrawTexture(new Rect(rr.xMax - 15f, ny, 8f, 8f), boltTex);
+                }
+                // 0.84: casilla de marcar (interruptores): marco oscuro y, si está activa, relleno dorado
+                if (check.HasValue)
+                {
+                    float bs = Mathf.Min(22f, rr.height - 12f);
+                    var box = new Rect(rr.x + 10f, rr.y + (rr.height - bs) * 0.5f, bs, bs);
+                    GUI.DrawTexture(box, darkTex);
+                    if (check.Value)
+                    {
+                        var c2 = GUI.color;
+                        GUI.color = Gold;
+                        GUI.DrawTexture(new Rect(box.x + 4f, box.y + 4f, box.width - 8f, box.height - 8f), fillTex);
+                        GUI.color = c2;
+                    }
                 }
             }
             // 0.51: destello al pulsar
@@ -177,7 +191,8 @@ namespace Ratms.UI
                 GUI.color = c;
             }
             var style = selected ? SelectedStyle : big ? BigButtonStyle : ButtonStyle;
-            var tr = new Rect(rr.x + 14f, rr.y, rr.width - 28f, rr.height);
+            float pad = check.HasValue ? Mathf.Min(22f, rr.height - 12f) + 16f : 14f;
+            var tr = new Rect(rr.x + pad, rr.y, rr.width - pad - 14f, rr.height);
             Shadowed(tr, text, style, 2f, hover && !selected ? Color.white : style.normal.textColor);
             bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none);
             if (clicked)
@@ -225,6 +240,10 @@ namespace Ratms.UI
             return v == 0;
         }
 
+        /// <summary>0.84: interruptor compacto: un tablón con casilla; de latón y marcado si está activo.</summary>
+        public static bool Check(Rect r, string label, bool value)
+            => Button(r, label, selected: value, check: value) ? !value : value;
+
         /// <summary>Barra deslizante 0..1 con porcentaje.</summary>
         public static float Slider(Rect r, string label, float value, float labelWidth = 230f)
         {
@@ -249,6 +268,14 @@ namespace Ratms.UI
         private static void Shadowed(Rect r, string text, GUIStyle style, float off, Color? color = null)
         {
             if (Event.current.type != EventType.Repaint) return;
+            // 0.84: sin saltos de línea, el texto que no cabe se encoge (hasta un 55 %)
+            // en vez de partirse ("Ning|uno") o montarse encima de las flechas.
+            int size0 = style.fontSize;
+            if (!style.wordWrap && size0 > 0 && r.width > 0f)
+            {
+                float tw = style.CalcSize(new GUIContent(text)).x;
+                if (tw > r.width) style.fontSize = Mathf.Max(Mathf.RoundToInt(size0 * 0.55f), Mathf.FloorToInt(size0 * r.width / tw));
+            }
             shadowStyle.font = style.font;
             shadowStyle.fontSize = style.fontSize;
             shadowStyle.fontStyle = style.fontStyle;
@@ -261,6 +288,7 @@ namespace Ratms.UI
             if (color.HasValue) style.normal.textColor = color.Value;
             style.Draw(r, new GUIContent(text), false, false, false, false);
             style.normal.textColor = c;
+            style.fontSize = size0;
         }
 
         /// <summary>Dibuja una textura en 9 trozos: las esquinas no se deforman al estirar.</summary>
@@ -301,7 +329,7 @@ namespace Ratms.UI
             SmallStyle.normal.textColor = new Color(0.86f, 0.82f, 0.70f);
 
             // Los botones dibujan su fondo a mano (tablón); el estilo es solo para el texto.
-            ButtonStyle = new GUIStyle(GUI.skin.label) { font = stencil, fontSize = 22, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Clip };
+            ButtonStyle = new GUIStyle(GUI.skin.label) { font = stencil, fontSize = 22, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Clip, wordWrap = false };
             ButtonStyle.normal.textColor = new Color(0.98f, 0.90f, 0.70f);
             if (stencil == null) ButtonStyle.fontStyle = FontStyle.Bold;
             SelectedStyle = new GUIStyle(ButtonStyle);

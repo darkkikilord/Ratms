@@ -104,9 +104,10 @@ namespace Ratms.UI
                 // 0.41: "TNT al morir" en la misma fila que las mutilaciones (no cabe otra fila)
                 // 0.50: y "Derrumbes" (lo que queda colgando se cae), en tercios
                 float third = (r.width - 20f) / 3f;
-                MatchRules.Mutilations = TrenchGUI.Toggle(new Rect(r.x, y, third, rowH), "Mutilaciones", MatchRules.Mutilations, 160f);
-                MatchRules.DeathBlast = TrenchGUI.Toggle(new Rect(r.x + third + 10f, y, third, rowH), "TNT al morir", MatchRules.DeathBlast, 150f);
-                MatchRules.CollapseSetting = TrenchGUI.Toggle(new Rect(r.x + (third + 10f) * 2f, y, third, rowH), "Derrumbes", MatchRules.CollapseSetting, 130f);
+                // 0.84: casillas (tablón dorado y marcado = activado); los "Sí/No" no cabían y se veían como palitos
+                MatchRules.Mutilations = TrenchGUI.Check(new Rect(r.x, y, third, rowH), "Mutilaciones", MatchRules.Mutilations);
+                MatchRules.DeathBlast = TrenchGUI.Check(new Rect(r.x + third + 10f, y, third, rowH), "TNT al morir", MatchRules.DeathBlast);
+                MatchRules.CollapseSetting = TrenchGUI.Check(new Rect(r.x + (third + 10f) * 2f, y, third, rowH), "Derrumbes", MatchRules.CollapseSetting);
                 y += gap;
             }
             {

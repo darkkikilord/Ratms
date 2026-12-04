@@ -297,6 +297,12 @@ namespace Ratms.UI
             ("Cambia cada minuto", "Changes every minute"),   // 0.80
             ("EL CLIMA CAMBIA\n{0}", "THE WEATHER CHANGES\n{0}"),   // 0.80
             ("DESPEJADO\nSe acabó el mal tiempo", "CLEAR SKIES\nThe bad weather is over"),   // 0.80
+            ("Enviar estadísticas anónimas", "Send anonymous stats"),   // 0.82
+            ("¿NOS ECHAS UNA MANO?", "WANT TO HELP US OUT?"),   // 0.82
+            ("Para equilibrar las armas, el juego puede enviar estadísticas ANÓNIMAS de cada partida: qué armas se usan, cuánto daño hacen y cuántas bajas. Nada de nombres, chat ni datos tuyos.\n\nPuedes cambiarlo cuando quieras en Opciones.",
+             "To balance the weapons, the game can send ANONYMOUS stats from each match: which weapons are used, how much damage they deal and how many kills. No names, chat or personal data.\n\nYou can change this any time in Options."),   // 0.82
+            ("Sí, enviar", "Yes, send"),   // 0.82
+            ("No, gracias", "No, thanks"),   // 0.82
         };
     }
 }

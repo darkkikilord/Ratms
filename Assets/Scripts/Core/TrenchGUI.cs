@@ -461,7 +461,7 @@ namespace Ratms.UI
         public static event Action OnVolumesChanged;
 
         /// <summary>Altura que ocupa <see cref="OptionsBlock"/> (para dimensionar la ventana).</summary>
-        public const float OptionsBlockHeight = 14 * 52f + 16f;   // 0.39: + "Frases de memes y política"   // idioma, 4 volúmenes, 5 sí/no, controles, pantalla y resolución (+ separaciones)
+        public const float OptionsBlockHeight = 15 * 52f + 16f;   // 0.82: + "Enviar estadísticas anónimas"   // 0.39: + "Frases de memes y política"   // idioma, 4 volúmenes, 5 sí/no, controles, pantalla y resolución (+ separaciones)
 
         /// <summary>Dibuja el bloque de opciones en <paramref name="area"/>. Devuelve la altura usada.</summary>
         public static float OptionsBlock(Rect area)
@@ -497,6 +497,12 @@ namespace Ratms.UI
                 bool slow = PlayerPrefs.GetInt("opt_slowmo", 1) == 1;
                 bool now = Toggle(new Rect(area.x, y, area.width, h), "Repetición a cámara lenta", slow, tw); y += gap;
                 if (now != slow) PlayerPrefs.SetInt("opt_slowmo", now ? 1 : 0);
+            }
+            {
+                // 0.82: estadísticas anónimas de armas (Unity Analytics) para equilibrar
+                bool st = Ratms.Networking.WeaponTelemetry.Consent == 1;
+                bool now = Toggle(new Rect(area.x, y, area.width, h), "Enviar estadísticas anónimas", st, tw); y += gap;
+                if (now != st) Ratms.Networking.WeaponTelemetry.Consent = now ? 1 : 0;
             }
             Ratms.Networking.ControlHints.Enabled = Toggle(new Rect(area.x, y, area.width, h), "Ayudas de controles", Ratms.Networking.ControlHints.Enabled, tw); y += gap;
             // 0.30: teclas, armas favoritas y accesibilidad (ventana aparte)

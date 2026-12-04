@@ -1088,6 +1088,7 @@ namespace Ratms.Networking
             {
                 if (fireDown && shotgun.Fire(GetWeaponForward()))
                 {
+                    ReportWeapon(equipped);   // 0.82: estadísticas de armas
                     shotsThisTurn++;
                     if (shotsThisTurn >= shotgun.ShotsPerTurn)
                     {
@@ -1148,6 +1149,7 @@ namespace Ratms.Networking
                 {
                     if (bat.Swing(GetWeaponForward()))
                     {
+                        ReportWeapon(equipped);   // 0.82: estadísticas de armas
                         firedThisTurn = true;
                         ScheduleEndTurn();
                     }
@@ -1184,9 +1186,21 @@ namespace Ratms.Networking
         /// <summary>Avisa al servidor de que hemos gastado una unidad de un arma limitada.</summary>
         private void SpendAmmo(WeaponsMenuUI.WeaponId w)
         {
+            ReportWeapon(w);   // 0.82: también las infinitas (bazuca, metralleta...)
             var tm = NetworkTurnManager.Instance;
             if (tm == null || weaponsMenu == null || weaponsMenu.AmmoLeft(w) < 0) return;
             tm.ConsumeAmmoServerRpc((int)w);
+        }
+
+        /// <summary>
+        ///  0.82 — Avisa al servidor de qué arma acabamos de usar, para las
+        ///  estadísticas de equilibrio (<c>NetworkTurnManager.Telemetry.cs</c>).
+        ///  Se llama al disparar, haya munición infinita o no.
+        /// </summary>
+        private void ReportWeapon(WeaponsMenuUI.WeaponId w)
+        {
+            var tm = NetworkTurnManager.Instance;
+            if (tm != null && w != WeaponsMenuUI.WeaponId.None) tm.NoteWeaponUsedServerRpc((int)w);
         }
 
         private void ScheduleEndTurn() => ScheduleEndTurn(endTurnDelay);

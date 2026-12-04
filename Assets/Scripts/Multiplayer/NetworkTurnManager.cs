@@ -394,6 +394,7 @@ namespace Ratms.Networking
                     CurrentRatId.Value = rat.NetworkObjectId;
                     TurnTimeRemaining.Value = TurnDuration;
                     Wind.Value = RollWind();
+                    TelemetryOnTurnBegin();   // 0.82: cierra la cuenta del arma del turno anterior
                     ItemsOnTurnBegin();
                     PoisonOnTurnBegin();
                     ModesOnTurnBegin();

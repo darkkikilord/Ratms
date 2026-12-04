@@ -39,6 +39,7 @@ namespace Ratms.Networking
             bestHit = 0;
             bestHitBy = "";
             MatchStats.Last = null;
+            TelemetryOnGameStart();   // 0.82: estadísticas de armas
         }
 
         /// <summary>(Servidor) Una rata ha perdido <paramref name="amount"/> de vida.</summary>
@@ -48,6 +49,7 @@ namespace Ratms.Networking
             var vm = victim.GetComponent<NetworkPlayerMovement>();
             if (vm == null || vm.IsTestDummy) return;
             StatsOf(vm.TeamIndex.Value).taken += amount;
+            TelemetryOnDamaged(vm, amount);   // 0.82
 
             var shooter = CurrentRat != null ? CurrentRat : LastTurnRat;
             if (shooter == null || shooter.TeamIndex.Value == vm.TeamIndex.Value) return;   // el daño propio no puntúa
@@ -63,6 +65,7 @@ namespace Ratms.Networking
         private void StatsOnKill(NetworkPlayerMovement shooter, NetworkPlayerMovement victim)
         {
             if (victim == null || victim.IsTestDummy) return;
+            TelemetryOnKill(victim);   // 0.82
             if (shooter == null) return;
             if (shooter == victim || shooter.TeamIndex.Value == victim.TeamIndex.Value)
                 StatsOf(shooter.TeamIndex.Value).ownKills++;
@@ -73,6 +76,7 @@ namespace Ratms.Networking
         /// <summary>(Servidor) Justo antes de anunciar el final: manda las cifras a todos.</summary>
         private void StatsSendServer()
         {
+            TelemetrySendServer();   // 0.82: resumen de armas a Unity Analytics (si hay permiso)
             var idx = new List<int>();
             foreach (var t in teams) idx.Add(t.index);
             int n = idx.Count;

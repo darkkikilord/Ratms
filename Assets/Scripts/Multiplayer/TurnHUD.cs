@@ -117,19 +117,28 @@ namespace Ratms.Networking
             float remaining = Mathf.Max(0f, tm.TurnTimeRemaining.Value);
 
             Color teamCol = normalColor;
-            if (tm.InTransition.Value) who = Ratms.UI.Loc.T("— Cambiando de turno —");
-            else if (tm.CurrentRatId.Value == ulong.MaxValue) who = Ratms.UI.Loc.T("Esperando para empezar...");
-            else
             {
-                var rat = tm.CurrentRat;
+                var rat = tm.InTransition.Value ? null : tm.CurrentRat;
                 int team = tm.CurrentTeam.Value;
-                teamCol = TeamTextColor(team);
-                string ratName = rat != null ? rat.RatName.Value.ToString() : "?";
+                if (rat != null) teamCol = TeamTextColor(team);
                 myTurn = rat != null && rat.IsOwner;
-                // En partida local todas las ratas son "tuyas": decimos de qué equipo es el turno.
-                who = myTurn && !IsHotseat(tm)
-                    ? Ratms.UI.Loc.F("¡TU TURNO!  ·  {0}", ratName)
-                    : Ratms.UI.Loc.F("Turno de {0}  ·  {1}", tm.TeamDisplayName(team), ratName);
+                // 0.95: el texto solo se rehace si cambia el turno, la rata o el idioma
+                var key = (tm.InTransition.Value, tm.CurrentRatId.Value, myTurn, team, Ratms.UI.Loc.English);
+                if (whoText == null || !key.Equals(whoKey))
+                {
+                    whoKey = key;
+                    if (tm.InTransition.Value) whoText = Ratms.UI.Loc.T("— Cambiando de turno —");
+                    else if (tm.CurrentRatId.Value == ulong.MaxValue || rat == null) whoText = Ratms.UI.Loc.T("Esperando para empezar...");
+                    else
+                    {
+                        string ratName = rat.RatName.Value.ToString();
+                        // En partida local todas las ratas son "tuyas": decimos de qué equipo es el turno.
+                        whoText = myTurn && !IsHotseat(tm)
+                            ? Ratms.UI.Loc.F("¡TU TURNO!  ·  {0}", ratName)
+                            : Ratms.UI.Loc.F("Turno de {0}  ·  {1}", tm.TeamDisplayName(team), ratName);
+                    }
+                }
+                who = whoText;
             }
             // Sonidos: "ding" al empezar TU turno y tic-tac en los últimos segundos.
             if (Event.current.type == EventType.Repaint)
@@ -163,7 +172,7 @@ namespace Ratms.Networking
                 timeStyle.normal.textColor = warning ? warningColor : (myTurn ? myTurnColor : normalColor);
                 if (!warning && IsHotseat(tm)) timeStyle.normal.textColor = teamCol;
                 timeStyle.fontSize = Mathf.RoundToInt(46f * pulse);
-                GUI.Label(new Rect(panel.x, panel.y + 30f, panel.width, 56f), seconds.ToString(), timeStyle);
+                GUI.Label(new Rect(panel.x, panel.y + 30f, panel.width, 56f), Num(seconds), timeStyle);
 
                 // Barra de tiempo
                 float total = Mathf.Max(1f, tm.TurnDuration);
@@ -208,10 +217,16 @@ namespace Ratms.Networking
                 var menu = LocalWeaponsMenu();
                 string weapon = menu != null ? WeaponsMenuUI.ShortName(menu.SelectedWeapon) : "?";
                 int ammo = menu != null && menu.SelectedWeapon != WeaponsMenuUI.WeaponId.None ? menu.AmmoLeft(menu.SelectedWeapon) : -1;
-                string ammoText = ammo >= 0 ? $" x{ammo}" : "";
                 bool armless = menu != null && !menu.HandsOk && menu.SelectedWeapon == WeaponsMenuUI.WeaponId.None;
+                var wkey = (menu != null ? (int)menu.SelectedWeapon : -9, ammo, armless, Ratms.UI.Loc.English);
+                if (weaponText == null || !wkey.Equals(weaponKey))
+                {
+                    weaponKey = wkey;
+                    string ammoText = ammo >= 0 ? $" x{ammo}" : "";
+                    weaponText = armless ? Ratms.UI.Loc.T("Arma: ¡MORDISCO! (ESPACIO)   · sin brazos") : Ratms.UI.Controls.Explain(Ratms.UI.Loc.F("Arma: {0}{1}   (1-0 o TAB)", weapon, ammoText));
+                }
                 GUI.Label(new Rect(panel.x, panel.y + panelSize.y + 2f, panel.width, 24f),
-                          armless ? Ratms.UI.Loc.T("Arma: ¡MORDISCO! (ESPACIO)   · sin brazos") : Ratms.UI.Controls.Explain(Ratms.UI.Loc.F("Arma: {0}{1}   (1-0 o TAB)", weapon, ammoText)), windStyle);
+                          weaponText, windStyle);
                 // 0.84: depósito del jetpack
                 if (menu != null && menu.SelectedWeapon == WeaponsMenuUI.WeaponId.Jetpack && tm.CurrentRat != null)
                 {
@@ -323,7 +338,7 @@ namespace Ratms.Networking
 
                 windStyle.alignment = TextAnchor.MiddleLeft;
                 windStyle.normal.textColor = dead ? new Color(0.6f, 0.6f, 0.6f, 0.7f) : Color.white;
-                GUI.Label(new Rect(x + nameW + barW + 8f, y, 90f, rowH), dead ? "KO" : $"{kv.Value.hp}  ({kv.Value.alive})", windStyle);
+                GUI.Label(new Rect(x + nameW + barW + 8f, y, 90f, rowH), dead ? "KO" : TeamBarText(kv.Key, kv.Value.hp, kv.Value.alive), windStyle);
                 y += rowH + 4f;
             }
             windStyle.alignment = prevAlign;
@@ -346,11 +361,18 @@ namespace Ratms.Networking
             else
             {
                 float t = tm.MatchTime.Value;
-                text = Ratms.UI.Loc.T("Partida") + " " + Clock(t);
+                float left = Mathf.Max(0f, tm.SuddenDeathAt.Value - t);
+                // 0.95: el reloj se escribe una vez por segundo, no en cada dibujo
+                var ckey = (Mathf.FloorToInt(t), tm.SuddenDeathAt.Value > 0f ? Mathf.FloorToInt(left) : -1, Ratms.UI.Loc.English);
+                if (clockText == null || !ckey.Equals(clockKey))
+                {
+                    clockKey = ckey;
+                    clockText = Ratms.UI.Loc.T("Partida") + " " + Clock(t);
+                    if (tm.SuddenDeathAt.Value > 0f) clockText += "   ·   " + Ratms.UI.Loc.F("Muerte súbita en {0}", Clock(left));
+                }
+                text = clockText;
                 if (tm.SuddenDeathAt.Value > 0f)
                 {
-                    float left = Mathf.Max(0f, tm.SuddenDeathAt.Value - t);
-                    text += "   ·   " + Ratms.UI.Loc.F("Muerte súbita en {0}", Clock(left));
                     windStyle.normal.textColor = left < 60f ? warningColor : new Color(1f, 1f, 1f, 0.75f);
                 }
                 else windStyle.normal.textColor = new Color(1f, 1f, 1f, 0.75f);
@@ -359,6 +381,28 @@ namespace Ratms.Networking
             windStyle.alignment = prevAlign;
             windStyle.normal.textColor = prevCol;
         }
+
+        // 0.95 — TEXTOS GUARDADOS: el HUD se dibuja dos veces por fotograma y antes
+        // montaba todos sus textos cada vez (basura constante en partida).
+        private string whoText, weaponText, clockText;
+        private (bool, ulong, bool, int, bool) whoKey;
+        private (int, int, bool, bool) weaponKey;
+        private (int, int, bool) clockKey;
+        private readonly System.Collections.Generic.Dictionary<int, (int hp, int alive, string text)> teamTexts = new();
+        private static readonly string[] nums = new string[256];
+        private static string Num(int n) => n >= 0 && n < nums.Length ? nums[n] ??= n.ToString() : n.ToString();
+
+        private string TeamBarText(int team, int hp, int alive)
+        {
+            if (teamTexts.TryGetValue(team, out var c) && c.hp == hp && c.alive == alive) return c.text;
+            string s = $"{hp}  ({alive})";
+            teamTexts[team] = (hp, alive, s);
+            return s;
+        }
+
+        private static float windFor = float.NaN;
+        private static bool windEnglish;
+        private static string windText;
 
         private static string Clock(float seconds)
         {
@@ -435,6 +479,13 @@ namespace Ratms.Networking
         ///  5 = huracán. "Viento: calma" si es 0.
         /// </summary>
         public static string WindText(float wind)
+        {
+            if (wind == windFor && windEnglish == Ratms.UI.Loc.English && windText != null) return windText;   // 0.95: mismo viento, mismo texto
+            windFor = wind; windEnglish = Ratms.UI.Loc.English;
+            return windText = MakeWindText(wind);
+        }
+
+        private static string MakeWindText(float wind)
         {
             float mag = Mathf.Abs(wind);
             if (mag < 0.05f) return Ratms.UI.Loc.T("Viento: calma");

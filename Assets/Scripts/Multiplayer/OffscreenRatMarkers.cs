@@ -18,6 +18,15 @@ namespace Ratms.Networking
         private readonly System.Collections.Generic.List<Rect> labelRects = new();
 
         private static readonly System.Collections.Generic.List<NetworkPlayerMovement> all = new();
+        // 0.95: "Nombre vida" de cada rata, rehecho solo cuando cambia su vida
+        private static readonly System.Collections.Generic.Dictionary<ulong, (int hp, string text)> tags = new();
+        private static string Tag(NetworkPlayerMovement m, int hp)
+        {
+            if (tags.TryGetValue(m.NetworkObjectId, out var t) && t.hp == hp) return t.text;
+            string s = m.RatName.Value + " " + hp;
+            tags[m.NetworkObjectId] = (hp, s);
+            return s;
+        }
         private static ulong sortTurn;
         private static Vector2 sortCam;
         private static System.Comparison<NetworkPlayerMovement> byTurnThenDistance;
@@ -96,9 +105,10 @@ namespace Ratms.Networking
                 if (overlaps) { GUI.color = prevC; continue; }
                 labelRects.Add(r);
                 label.normal.textColor = new Color(0f, 0f, 0f, col.a * 0.8f);
-                GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), $"{m.RatName.Value} {h.CurrentHealth.Value}", label);
+                string tag = Tag(m, h.CurrentHealth.Value);
+                GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), tag, label);
                 label.normal.textColor = col;
-                GUI.Label(r, $"{m.RatName.Value} {h.CurrentHealth.Value}", label);
+                GUI.Label(r, tag, label);
                 GUI.color = prevC;
             }
 

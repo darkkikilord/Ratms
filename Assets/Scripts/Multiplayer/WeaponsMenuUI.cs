@@ -825,6 +825,10 @@ namespace Ratms.Networking
         }
 
         /// <summary>Casilla de un arma: icono, tecla en la esquina y munición.</summary>
+        private static readonly string[] ammoTexts = new string[100];
+        /// <summary>0.95: "x7" guardado (antes un texto nuevo por casilla y dibujo).</summary>
+        private static string AmmoText(int n) => n >= 0 && n < ammoTexts.Length ? ammoTexts[n] ??= "x" + n : "x" + n;
+
         private void DrawTile(Rect r, WeaponId id, bool hover)
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -880,7 +884,7 @@ namespace Ratms.Networking
             if (id != WeaponId.None)
             {
                 ammoStyle.normal.textColor = ammo == 0 ? new Color(0.95f, 0.35f, 0.3f) : new Color(1f, 0.88f, 0.55f);
-                GUI.Label(new Rect(r.x, r.yMax - 24f, r.width - 6f, 22f), ammo < 0 ? "∞" : $"x{ammo}", ammoStyle);
+                GUI.Label(new Rect(r.x, r.yMax - 24f, r.width - 6f, 22f), ammo < 0 ? "∞" : AmmoText(ammo), ammoStyle);
             }
         }
 

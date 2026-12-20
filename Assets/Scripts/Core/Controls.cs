@@ -143,6 +143,8 @@ namespace Ratms.UI
                 for (int s = 0; s < 2; s++) PlayerPrefs.DeleteKey($"key_{a}_{s}");
             for (int i = 0; i < Slots; i++) PlayerPrefs.DeleteKey($"fav_{i}");
             cache.Clear();
+            favCache = null;
+            keyNames.Clear();
             PlayerPrefs.Save();
         }
 
@@ -203,13 +205,25 @@ namespace Ratms.UI
         // 1 bazuca · 2 granada · 3 escopeta · 4 dinamita · 5 bate · 6 cuerda · 7 teletransporte
         // 8 bomba de racimo · 9 ataque aéreo · 0 guardar el arma
 
-        public static int Fav(int slot) => PlayerPrefs.GetInt($"fav_{slot}", slot < DefaultFavs.Length ? DefaultFavs[slot] : -2);
+        // 0.95: en caché. El arsenal pregunta la ranura de cada casilla en cada dibujo y
+        // leer PlayerPrefs montando "fav_N" creaba un texto nuevo cada vez.
+        private static int[] favCache;
+        public static int Fav(int slot)
+        {
+            if (favCache == null)
+            {
+                favCache = new int[Slots];
+                for (int i = 0; i < Slots; i++) favCache[i] = PlayerPrefs.GetInt($"fav_{i}", i < DefaultFavs.Length ? DefaultFavs[i] : -2);
+            }
+            return slot >= 0 && slot < favCache.Length ? favCache[slot] : -2;
+        }
         public static void SetFav(int slot, int weapon)
         {
             // La misma arma no puede estar en dos ranuras: la vieja se vacía.
             for (int i = 0; i < Slots; i++) if (i != slot && Fav(i) == weapon) PlayerPrefs.SetInt($"fav_{i}", -2);
             PlayerPrefs.SetInt($"fav_{slot}", weapon);
             PlayerPrefs.Save();
+            favCache = null;
         }
         /// <summary>Ranura de un arma (o -1 si no está en ninguna).</summary>
         public static int SlotOf(int weapon)
@@ -227,7 +241,16 @@ namespace Ratms.UI
         // ------------------------------------------------------------------
         //  Nombres de las teclas
         // ------------------------------------------------------------------
-        public static string KeyName(KeyCode k) => k switch
+        // 0.95: el nombre de cada tecla, hecho una vez por idioma
+        private static readonly Dictionary<(KeyCode, bool), string> keyNames = new();
+        public static string KeyName(KeyCode k)
+        {
+            var key = (k, Loc.English);
+            if (!keyNames.TryGetValue(key, out var s)) keyNames[key] = s = MakeKeyName(k);
+            return s;
+        }
+
+        private static string MakeKeyName(KeyCode k) => k switch
         {
             KeyCode.None => "—",
             KeyCode.Space => Loc.T("ESPACIO"),

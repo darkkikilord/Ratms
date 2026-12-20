@@ -171,6 +171,11 @@ namespace Ratms.World
                 ? new Vector3(terrainCenterAnchor.x, terrainCenterAnchor.y, forcedZ)
                 : transform.position;
 
+            // 0.90: los ambientes con ESCENARIO llevan su fondo nuevo (capas, piezas animadas, luz y ambiente)
+            if (scenery != null) { Destroy(scenery.gameObject); scenery = null; }
+            scenery = Scenery.SceneryBackdrop.Create(transform, biome.type);
+            if (scenery != null) return;
+
             BuildSky();
             BuildSkyFeature();   // 0.50: sol, luna, aurora, lámparas...
             BuildSilhouetteFar();
@@ -699,8 +704,11 @@ namespace Ratms.World
         //  haya movido la cámara este frame. Si no, quedaría un frame de
         //  retraso visible.
         // ==============================================================
+        private Scenery.SceneryBackdrop scenery;
+
         private void LateUpdate()
         {
+            if (scenery != null) { transform.position = new Vector3(0f, 0f, forcedZ); return; }   // 0.90: el escenario se coloca solo
             if (!followCamera) return;
             if (cachedCamera == null) cachedCamera = Camera.main;
             if (cachedCamera == null) return;

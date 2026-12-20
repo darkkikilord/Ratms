@@ -229,22 +229,30 @@ namespace Ratms.Networking
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
             Quaternion rot = Quaternion.Euler(0f, 0f, angle);
 
-            GameObject go = Instantiate(missilePrefab, spawnPos, rot);
-            var no = go.GetComponent<NetworkObject>();
-            if (no == null)
+            // 0.84: normalmente uno; tres en abanico con "Triple ración" (modo Caos)
+            var shots = new System.Collections.Generic.List<GameObject>();
+            var dirs = (Vector2[])Chaos.Spread(direction).Clone();
+            for (int i = 0; i < dirs.Length; i++)
             {
-                Debug.LogError("[NetworkBazooka] missilePrefab no tiene NetworkObject — no se puede spawnear.");
-                Destroy(go);
-                return;
+                GameObject go = Instantiate(missilePrefab, spawnPos + (Vector3)Chaos.SpreadOffset(i, direction), rot);
+                var no = go.GetComponent<NetworkObject>();
+                if (no == null)
+                {
+                    Debug.LogError("[NetworkBazooka] missilePrefab no tiene NetworkObject — no se puede spawnear.");
+                    Destroy(go);
+                    return;
+                }
+
+                // Spawn en la red: ahora TODOS los clientes lo ven
+                no.Spawn(destroyWithScene: true);
+                shots.Add(go);
+
+                // Inicializa la fuerza y el owner (para ignorarle los primeros ms)
+                var missile = go.GetComponent<NetworkMissile>();
+                if (missile != null)
+                    missile.ServerInit(NetworkObject, dirs[i] * force);
             }
-
-            // Spawn en la red: ahora TODOS los clientes lo ven
-            no.Spawn(destroyWithScene: true);
-
-            // Inicializa la fuerza y el owner (para ignorarle los primeros ms)
-            var missile = go.GetComponent<NetworkMissile>();
-            if (missile != null)
-                missile.ServerInit(NetworkObject, direction * force);
+            Chaos.IgnoreEachOther(shots, gameObject);
         }
     }
 }

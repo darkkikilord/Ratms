@@ -68,6 +68,8 @@ namespace Ratms.Networking
                 return T("TAB o 1-0: armas  ·  ← →: andar  ·  ↑: saltar (dos veces: voltereta)  ·  clic derecho: mover la cámara");
             if (WeaponsMenuUI.ClickTargeted(w))
                 return T("Clic: elegir el sitio  ·  clic derecho y arrastrar: mirar lejos  ·  V: vista general");
+            if (w == WeaponsMenuUI.WeaponId.Jetpack)
+                return T("ESPACIO: mantén para volar  ·  ← →: dirigir  ·  TAB: cambiar de arma");   // 0.84
             bool charge = w == WeaponsMenuUI.WeaponId.Bazooka || w == WeaponsMenuUI.WeaponId.Grenade || w == WeaponsMenuUI.WeaponId.ClusterBomb
                           || NetworkTrenchArsenal.UsesTrajectory(w);
             bool hold = w == WeaponsMenuUI.WeaponId.Flamethrower;

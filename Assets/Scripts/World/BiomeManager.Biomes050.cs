@@ -22,10 +22,12 @@ namespace Ratms.World
             BiomeType.Graveyard => "Cementerio",
             BiomeType.Factory => "Fábrica",
             BiomeType.Hemicycle => "Hemiciclo",
+            BiomeType.Bar => "Almacén del bar",
+            BiomeType.Fair => "Feria abandonada",
             _ => "?",
         };
 
-        public const int BiomeCount = 9;
+        public const int BiomeCount = 11;
 
         private static BiomeDefinition BuildKitchen() => new BiomeDefinition
         {
@@ -107,6 +109,29 @@ namespace Ratms.World
             silhouetteFar = new Color(0.3f, 0.27f, 0.27f, 0.75f), silhouetteNear = new Color(0.13f, 0.12f, 0.12f, 0.95f),
             parallaxStyle = ParallaxStyle.Buildings,
             hasNeonLights = false,
+        };
+
+        // 0.90: el agua del almacén es CERVEZA derramada; la de la feria, el estanque de los patos.
+        private static BiomeDefinition BuildBar() => new BiomeDefinition
+        {
+            biomeName = "Almacén del bar", type = BiomeType.Bar,
+            grassColor = new Color32(168, 116, 68, 255), grassOutlineColor = new Color32(224, 176, 120, 255),
+            dirtColor = new Color32(138, 90, 52, 255), dirtColorMid = new Color32(110, 70, 40, 255), dirtColorDark = new Color32(70, 44, 26, 255),
+            waterColor = new Color(0.78f, 0.52f, 0.12f, 0.93f), waterDeepColor = new Color(0.42f, 0.22f, 0.04f, 1f),
+            foamColor = new Color(1f, 0.97f, 0.88f, 1f), foamAccentColor = new Color(0.98f, 0.88f, 0.6f, 0.95f),
+            skyTop = new Color(0.1f, 0.06f, 0.08f, 1f), skyBottom = new Color(0.23f, 0.12f, 0.13f, 1f), hasClouds = false,
+            silhouetteFar = new Color(0.3f, 0.18f, 0.16f, 0.8f), silhouetteNear = new Color(0.16f, 0.1f, 0.08f, 0.95f), parallaxStyle = ParallaxStyle.Buildings,
+        };
+
+        private static BiomeDefinition BuildFair() => new BiomeDefinition
+        {
+            biomeName = "Feria abandonada", type = BiomeType.Fair,
+            grassColor = new Color32(176, 122, 84, 255), grassOutlineColor = new Color32(240, 220, 180, 255),
+            dirtColor = new Color32(124, 82, 96, 255), dirtColorMid = new Color32(106, 70, 88, 255), dirtColorDark = new Color32(86, 58, 80, 255),
+            waterColor = new Color(0.2f, 0.24f, 0.44f, 0.94f), waterDeepColor = new Color(0.07f, 0.06f, 0.18f, 1f),
+            foamColor = new Color(1f, 0.86f, 0.92f, 1f), foamAccentColor = new Color(0.9f, 0.7f, 0.95f, 0.9f),
+            skyTop = new Color(0.1f, 0.08f, 0.21f, 1f), skyBottom = new Color(0.94f, 0.59f, 0.35f, 1f), hasClouds = false,
+            silhouetteFar = new Color(0.35f, 0.2f, 0.4f, 0.8f), silhouetteNear = new Color(0.18f, 0.1f, 0.2f, 0.95f), parallaxStyle = ParallaxStyle.Hills,
         };
 
         private static BiomeDefinition BuildHemicycle() => new BiomeDefinition

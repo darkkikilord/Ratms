@@ -145,6 +145,13 @@ namespace Ratms.Networking
                 TrenchGUI.Label(new Rect(x, y, cw, 30f), "Reglas de la partida");
                 y += 40f;
                 y += RulesEditor.Draw(new Rect(x, y, cw, 0f), 40f, 48f);
+                // 0.95: alguien ha intentado entrar con otra versión
+                if (!string.IsNullOrEmpty(LobbySync.Notice) && Time.unscaledTime - LobbySync.NoticeAt < 10f)
+                {
+                    var cN = GUI.color; GUI.color = new Color(1f, 0.6f, 0.4f);
+                    TrenchGUI.Small(new Rect(x, y + 52f, cw, 50f), Loc.Show(LobbySync.Notice));
+                    GUI.color = cN;
+                }
                 TrenchGUI.Small(new Rect(x, y + 4f, cw, 50f), LobbySync.AllReady
                     ? "Todos listos: pulsa EMPEZAR cuando quieras."
                     : "Esperando a que todos marquen ¡Listo!…");

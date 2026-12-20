@@ -114,12 +114,21 @@ namespace Ratms.World
             tex.wrapMode = TextureWrapMode.Clamp;
 
             var pixels = new Color32[w * h];
+            // 0.90: con escenario, las cuevas llevan su propio fondo (ladrillo, cajas, hielo...), más oscuro cuanto más hondo
+            var themeC = bm != null && bm.Current != null ? Scenery.SceneryThemes.For(bm.Current.type) : null;
+            var caveTex = themeC != null ? themeC.Cave(new System.Random(7)) : null;
             for (int x = 0; x < w; x++)
             {
                 int surfaceY = heightLine[x] - Mathf.Max(0, insetBelowSurfacePx);
                 for (int y = 0; y < h; y++)
                 {
-                    if (y < surfaceY)
+                    if (y < surfaceY && caveTex != null)
+                    {
+                        var cc = caveTex.P[(y % caveTex.H) * caveTex.W + (x % caveTex.W)];
+                        float k = Mathf.Lerp(0.95f, 0.55f, Mathf.Clamp01((surfaceY - y) / 220f));
+                        pixels[y * w + x] = new Color32((byte)(cc.r * k), (byte)(cc.g * k), (byte)(cc.b * k), (byte)(alpha * 255));
+                    }
+                    else if (y < surfaceY)
                     {
                         // Grano interno con Perlin 2D — da sensación de roca
                         // húmeda o musgo oscuro dentro de las cuevas, no un

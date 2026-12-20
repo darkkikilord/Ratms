@@ -648,7 +648,7 @@ namespace Ratms.World
             } // fin del estilo Clásico
 
             // --- 3.5) Decoración (flores, huesos, tuberías...) ---
-            if (decorate)
+            if (decorate && !paintedByScenery)   // 0.90: el escenario ya trae su piel y sus adornos
             {
                 var bm = BiomeManager.Instance;
                 TerrainDecorator.Decorate(pixels, width, height, heightLine, seed, new TerrainDecorator.Settings
@@ -693,10 +693,32 @@ namespace Ratms.World
         ///  su borde brillante y su banda de hierba). Así también tienen hierba
         ///  el suelo de los túneles, las islas flotantes y lo alto de los arcos.
         /// </summary>
+        /// <summary>0.90: true si este mapa lo ha pintado el escenario del ambiente (Scenery).</summary>
+        private bool paintedByScenery;
+
         private Color32[] PaintWormsShape(float offGrainX, float offGrainY, out int[] heightLine)
         {
             var shape = WormsTerrainShape.Build(width, height, seed, MatchShape);
             if (Ratms.Networking.MatchRules.EffectiveGame == Ratms.Networking.GameMode.Fuertes) FortShape(shape.solid);
+            // 0.90 — ESCENARIOS: piezas sólidas plantadas (determinista: misma semilla = mismo mapa)
+            // y todo pintado con el tema del ambiente.
+            paintedByScenery = false;
+            var bmS = BiomeManager.Instance;
+            var theme = bmS != null && bmS.Current != null ? Scenery.SceneryThemes.For(bmS.Current.type) : null;
+            if (theme != null && decorate)
+            {
+                var pieces = Scenery.SceneryPainter.PlacePieces(shape.solid, width, height, seed, theme, 60);
+                var painted = Scenery.SceneryPainter.Paint(shape.solid, width, height, seed, theme, pieces);
+                paintedByScenery = true;
+                heightLine = new int[width];
+                for (int x = 0; x < width; x++)
+                    for (int y = height - 1; y >= 0; y--)
+                        if (shape.solid[y * width + x]) { heightLine[x] = y; break; }
+                lastBackdropLine = new int[width];
+                for (int x = 0; x < width; x++)
+                    lastBackdropLine[x] = Mathf.Min(shape.backdropLine[x], heightLine[x] - 24);
+                return painted;
+            }
             var pixels = new Color32[width * height];
             heightLine = new int[width];
             for (int x = 0; x < width; x++)

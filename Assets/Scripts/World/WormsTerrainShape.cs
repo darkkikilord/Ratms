@@ -68,11 +68,16 @@ namespace Ratms.World
         Rascacielos,
         /// <summary>Una pirámide escalonada con cámaras y pasadizos.</summary>
         Piramide,
+        // 0.90
+        /// <summary>Almacén del bar: pilas de cajas, estanterías y un altillo.</summary>
+        Almacen,
+        /// <summary>Feria: tarimas sobre postes, rampas y la vía de la montaña rusa.</summary>
+        Feria,
     }
 
     public static partial class WormsTerrainShape
     {
-        public const int ShapeCount = 16;
+        public const int ShapeCount = 18;
 
         public struct Result
         {
@@ -179,6 +184,13 @@ namespace Ratms.World
                     case MapShape.Piramide:
                         prof[x] = gh * 0.22f + wig * 0.3f;             // dunas bajas alrededor
                         break;
+                    // 0.90
+                    case MapShape.Almacen:
+                        prof[x] = gh * 0.2f + wig * 0.05f;             // suelo de nave: casi plano
+                        break;
+                    case MapShape.Feria:
+                        prof[x] = gh * 0.3f + wig * 0.35f;             // paseo de tierra con montículos
+                        break;
                     case MapShape.Volcan:
                     {
                         float t = Mathf.Abs(u - 0.5f) / 0.3f;
@@ -257,7 +269,7 @@ namespace Ratms.World
             bool caverns = shape == MapShape.Cavernas;
             float tunnelMax = caverns ? 190f : 75f, maskMin = caverns ? 0.36f : 0.47f, ridgeW = caverns ? 0.06f : 0.045f, caveMin = caverns ? 0.66f : 0.74f;
             // 0.40: queso, laberinto y torres tienen sus propios huecos: sin túneles al azar
-            if (shape == MapShape.Queso || shape == MapShape.Laberinto || shape == MapShape.Torres) { tunnelMax = 0f; caveMin = 2f; }
+            if (shape == MapShape.Queso || shape == MapShape.Laberinto || shape == MapShape.Torres || shape == MapShape.Almacen) { tunnelMax = 0f; caveMin = 2f; }
             else if (shape == MapShape.Trincheras || shape == MapShape.Puente) { maskMin = 0.55f; caveMin = 0.8f; }
             for (int y = 0; y < gh; y++)
             {
@@ -324,11 +336,13 @@ namespace Ratms.World
             // ---------- 2c) RASGOS DE LAS FORMAS 0.40 ----------
             ShapeFeatures(field, gw, gh, prof, shape, rng, scale);
             Shapes050(field, gw, gh, prof, shape, rng, scale);   // 0.50
+            Shapes084(field, gw, gh, prof, shape, rng, scale);   // 0.90: almacén y feria
 
             // ---------- 3) ISLAS FLOTANTES ----------
             int islands = Mathf.RoundToInt((1 + rng.Next(3)) * scale);   // más islas en mapas grandes
             if (shape == MapShape.Laberinto || shape == MapShape.Puente || shape == MapShape.Torres
-                || shape == MapShape.Barco || shape == MapShape.Rascacielos || shape == MapShape.Piramide) islands = 0;
+                || shape == MapShape.Barco || shape == MapShape.Rascacielos || shape == MapShape.Piramide
+                || shape == MapShape.Almacen) islands = 0;
             else if (shape == MapShape.Alcantarilla) islands = Mathf.Min(islands, 1);
             else if (shape == MapShape.Queso || shape == MapShape.Trincheras) islands = Mathf.Min(islands, 1);
             if (shape == MapShape.Cielo) islands = Mathf.RoundToInt((8 + rng.Next(3)) * scale);

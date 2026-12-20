@@ -51,6 +51,8 @@ namespace Ratms.World
         private readonly NetworkVariable<byte> mapShapeNet = new(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        private BiomeType pickedBiome;
+
         public override void OnNetworkSpawn()
         {
             // El ANCHO va antes que nada: ApplyBiome regenera el mapa con él.
@@ -68,7 +70,11 @@ namespace Ratms.World
             }
             if (IsServer)
             {
-                mapShapeNet.Value = (byte)Ratms.Networking.MatchRules.PickMapShape();
+                // 0.90: ambiente y forma se eligen juntos (el almacén y la feria van con su mapa)
+                pickedBiome = Ratms.Networking.MatchRules.PickBiome();
+                var shapePick = Ratms.Networking.MatchRules.PickMapShape();
+                Ratms.Networking.MatchRules.PairBiomeAndShape(ref pickedBiome, ref shapePick);
+                mapShapeNet.Value = (byte)shapePick;
                 Debug.Log($"[BiomeSyncer] Forma del mapa: {(MapShape)mapShapeNet.Value}");
             }
             TerrainGenerator.MatchShape = (MapShape)mapShapeNet.Value;
@@ -105,7 +111,7 @@ namespace Ratms.World
             if (IsServer)
             {
                 // El servidor lee lo que el menú guardó y publica.
-                BiomeType t = Ratms.Networking.MatchRules.PickBiome();   // 0.50: regla "Ambiente" (o al azar)
+                BiomeType t = pickedBiome;   // 0.50: regla "Ambiente" (o al azar) · 0.90: emparejado con la forma
                 biomeTypeNet.Value = (byte)t;
                 Debug.Log($"[BiomeSyncer] Servidor publica bioma: {t}");
 

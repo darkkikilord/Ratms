@@ -42,7 +42,7 @@ namespace Ratms.UI
         public static bool IsOpen { get; private set; }
 
         public Action OnExitToMenu;
-        private enum Page { Main, Options, Help, ConfirmExit }
+        private enum Page { Main, Options, Help, ConfirmExit, Report }
         private Page page;
 
         public void Open() { IsOpen = true; page = Page.Main; enabled = true; }
@@ -62,13 +62,14 @@ namespace Ratms.UI
             {
                 case Page.Main:
                 {
-                    var r = Centered(560f, 440f);
+                    var r = Centered(560f, 512f);
                     TrenchGUI.Panel(r);
                     TrenchGUI.Title(new Rect(r.x, r.y + 18f, r.width, 50f), "PAUSA");
                     float y = r.y + 100f, x = r.x + 70f, w = r.width - 140f;
                     if (TrenchGUI.Button(new Rect(x, y, w, 64f), "Seguir luchando", big: true) || esc) Close(); y += 84f;
                     if (TrenchGUI.Button(new Rect(x, y, w, 56f), "Opciones")) page = Page.Options; y += 72f;
                     if (TrenchGUI.Button(new Rect(x, y, w, 56f), "Cómo se juega")) page = Page.Help; y += 72f;
+                    if (TrenchGUI.Button(new Rect(x, y, w, 56f), "Reportar un fallo")) { reportPath = BugReport.Save(); page = Page.Report; } y += 72f;   // 0.95
                     if (TrenchGUI.Button(new Rect(x, y, w, 56f), "Salir al menú")) page = Page.ConfirmExit;
                     break;
                 }
@@ -92,6 +93,17 @@ namespace Ratms.UI
                         page = Page.Main;
                     break;
                 }
+                case Page.Report:
+                {
+                    var r = Centered(760f, 380f);
+                    TrenchGUI.Panel(r);
+                    TrenchGUI.Title(new Rect(r.x, r.y + 20f, r.width, 50f), "FALLO APUNTADO");
+                    TrenchGUI.Small(new Rect(r.x + 50f, r.y + 90f, r.width - 100f, 150f),
+                        "Se ha guardado un informe y una captura en Documentos → Ratms → Reportes (la ruta ya está copiada). Mándaselo a quien lleve el juego contando qué estabas haciendo.");
+                    if (TrenchGUI.Button(new Rect(r.x + 50f, r.yMax - 90f, 300f, 56f), "Abrir la carpeta")) BugReport.OpenFolder();
+                    if (TrenchGUI.Button(new Rect(r.xMax - 330f, r.yMax - 90f, 280f, 56f), "Volver", big: true) || esc) page = Page.Main;
+                    break;
+                }
                 case Page.ConfirmExit:
                 {
                     var r = Centered(620f, 300f);
@@ -106,6 +118,8 @@ namespace Ratms.UI
             }
             TrenchGUI.End();
         }
+
+        private string reportPath;
 
         private static Rect Centered(float w, float h) => new Rect((TrenchGUI.VW - w) * 0.5f, (TrenchGUI.VH - h) * 0.5f, w, h);
 

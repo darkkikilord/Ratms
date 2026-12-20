@@ -277,7 +277,9 @@ namespace Ratms.Networking
             || w == WeaponsMenuUI.WeaponId.WaterBalloon ? 2 : 1;
 
         /// <summary>Deja caer una caja al azar desde el cielo sobre un sitio pisable.</summary>
-        public void DropRandomCrateServer()
+        /// <param name="trapChance">0.84: la "Lluvia de cajas" del Caos trae más trampas.</param>
+        /// <param name="quiet">sin cartel (cuando caen varias a la vez).</param>
+        public void DropRandomCrateServer(float trapChance = 0.12f, bool quiet = false)
         {
             var gen = FindFirstObjectByType<TerrainGenerator>();
             var terrain = FindFirstObjectByType<DestructibleTerrain>();
@@ -286,14 +288,14 @@ namespace Ratms.Networking
             if (!p.HasValue) return;
             float top = Mathf.Min(terrain.transform.position.y + terrain.WorldSize.y - 0.5f, p.Value.y + 7f);
             bool health = Random.value < 0.3f;
-            byte content = health ? (byte)0 : Random.value < 0.12f ? TrapContent : (byte)Random.Range(0, CrateLoot.Length);
+            byte content = health ? (byte)0 : Random.value < trapChance ? TrapContent : (byte)Random.Range(0, CrateLoot.Length);
             if (!health && content != TrapContent && CurrentGame == GameMode.Escasez)
                 content = (byte)(ScarceContentBase + (int)PickScarce());
             // 0.50: a veces la caja trae una de las armas nuevas (la caja misteriosa, rara)
             else if (!health && content != TrapContent && Random.value < 0.35f && PickNew050() is WeaponsMenuUI.WeaponId nw)
                 content = (byte)(ScarceContentBase + (int)nw);
             SpawnItemServer(health ? ItemKind.HealthCrate : ItemKind.WeaponCrate, content, new Vector2(p.Value.x, top));
-            AnnounceClientRpc(health ? "¡Botiquín en camino!" : "¡Caja de suministros!", new Color(0.95f, 0.85f, 0.5f));
+            if (!quiet) AnnounceClientRpc(health ? "¡Botiquín en camino!" : "¡Caja de suministros!", new Color(0.95f, 0.85f, 0.5f));
         }
 
         /// <summary>(Prueba / servidor) Pone una caja o barril en un punto concreto.</summary>
@@ -484,6 +486,7 @@ namespace Ratms.Networking
         {
             using var perfScope = Ratms.World.PerfProbe.Time("Servidor: explosión (daño)");   // 0.83: prueba de rendimiento
             if (!IsServer) return;
+            radius = Chaos.BlastRadius(radius);   // 0.84: modo Caos
             var done = new HashSet<NetworkHealth>();
             foreach (var col in Physics2D.OverlapCircleAll(at, radius + 0.5f))
             {

@@ -665,6 +665,7 @@ namespace Ratms.Networking
         {
             if (!IsServer || exploded) return;
             exploded = true;
+            radius = Chaos.BlastRadius(radius);   // 0.84: modo Caos
             var done = new HashSet<NetworkHealth>();
             foreach (var col in Physics2D.OverlapCircleAll(at, radius))
             {

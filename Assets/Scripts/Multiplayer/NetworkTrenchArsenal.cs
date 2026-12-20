@@ -512,8 +512,17 @@ namespace Ratms.Networking
                 var w when Arsenal050.IsNew(w) => NewLaunchKind(w),   // 0.50
                 _ => NetworkGadget.Kind.Arrow,
             };
-            var g = SpawnGadget(kind, Hand(dir));
-            if (g != null) g.ServerInit(dir * power);
+            // 0.84: "Triple ración" (modo Caos) lanza tres en abanico
+            var shots = new List<GameObject>();
+            var dirs = (Vector2[])Chaos.Spread(dir).Clone();
+            for (int i = 0; i < dirs.Length; i++)
+            {
+                var g = SpawnGadget(kind, Hand(dir) + Chaos.SpreadOffset(i, dir));
+                if (g == null) continue;
+                g.ServerInit(dirs[i] * power);
+                shots.Add(g.gameObject);
+            }
+            Chaos.IgnoreEachOther(shots, gameObject);
             if (kind == NetworkGadget.Kind.MortarShell) FxClientRpc(0, Hand(dir), dir);
         }
 
@@ -570,7 +579,11 @@ namespace Ratms.Networking
         private void SniperServerRpc(Vector2 dir, ServerRpcParams rpc = default)
         {
             if (!CanAct(rpc)) return;
-            dir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right;
+            foreach (var d in (Vector2[])Chaos.Spread(dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right).Clone()) SniperShot(d);   // 0.84
+        }
+
+        private void SniperShot(Vector2 dir)
+        {
             Vector2 o = Origin(dir);
             Vector2 end = o + dir * sniperRange;
             bool hitRat = false;
@@ -779,9 +792,10 @@ namespace Ratms.Networking
 
         private IEnumerator PistolRoutine(Vector2 dir)
         {
-            for (int i = 0; i < 3; i++)
+            int bullets = Chaos.On(ChaosMod.TripleShot) ? 9 : 3;   // 0.84
+            for (int i = 0; i < bullets; i++)
             {
-                Vector2 d = Quaternion.Euler(0f, 0f, Random.Range(-3f, 3f)) * dir;
+                Vector2 d = Quaternion.Euler(0f, 0f, Random.Range(-3f, 3f) * (bullets > 3 ? 3f : 1f)) * dir;
                 Vector2 o = Origin(d);
                 Vector2 end = o + d * 30f;
                 bool hitRat = false;
@@ -798,7 +812,7 @@ namespace Ratms.Networking
                     else NetworkDestructibleTerrain.Instance?.ServerCarveAt(h.point, 0.25f);
                 }
                 TracerClientRpc(o, end, hitRat);
-                yield return new WaitForSeconds(0.22f);
+                yield return new WaitForSeconds(0.66f / bullets);
             }
         }
 
@@ -839,6 +853,7 @@ namespace Ratms.Networking
         /// <summary>(Servidor) Explosión "a pelo" (kamikaze).</summary>
         private void BlastServer(Vector2 at, float radius, int maxDamage, float knockback, NetworkHealth skip)
         {
+            radius = Chaos.BlastRadius(radius);   // 0.84
             var done = new HashSet<NetworkHealth>();
             foreach (var col in Physics2D.OverlapCircleAll(at, radius))
             {

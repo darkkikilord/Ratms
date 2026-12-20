@@ -36,7 +36,7 @@ namespace Ratms.Networking
                 tidesOn = WeatherFx.Current != Weather.Helada && Random.value < 0.35f;
                 if (tidesOn) AnnounceClientRpc("¡MAREAS!\nEl mar sube y baja cada turno", new Color(0.55f, 0.85f, 1f));
             }
-            if (tidesOn)
+            if (tidesOn && !Chaos.On(ChaosMod.CrazyTide))   // 0.84: en la marea loca manda el Caos
             {
                 tidePhase++;
                 Tide.Value = Mathf.Sin(tidePhase * 1.05f) * 1.1f;

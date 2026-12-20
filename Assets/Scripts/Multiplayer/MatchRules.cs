@@ -30,6 +30,8 @@ namespace Ratms.Networking
         BarraLibre,
         /// <summary>0.41: casi sin armas al empezar; el arsenal sale de las cajas.</summary>
         Escasez,
+        /// <summary>0.84: dos modificadores al azar, y cada ronda cambia uno (ver <see cref="Chaos"/>).</summary>
+        Caos,
     }
 
     /// <summary>
@@ -74,11 +76,35 @@ namespace Ratms.Networking
         public static Ratms.World.BiomeType? OverrideBiome;
         public static int BiomeSetting
         {
-            get => Mathf.Clamp(PlayerPrefs.GetInt("rule_biome", BiomeChoices - 1), 0, BiomeChoices - 1);
-            set => PlayerPrefs.SetInt("rule_biome", Mathf.Clamp(value, 0, BiomeChoices - 1));
+            get
+            {
+                // 0.90: hay 11 ambientes; "al azar" pasa del 9 al 11 (rule_biome2)
+                if (!PlayerPrefs.HasKey("rule_biome2"))
+                {
+                    int old = PlayerPrefs.GetInt("rule_biome", 9);
+                    PlayerPrefs.SetInt("rule_biome2", old >= 9 ? BiomeChoices - 1 : old);
+                }
+                return Mathf.Clamp(PlayerPrefs.GetInt("rule_biome2", BiomeChoices - 1), 0, BiomeChoices - 1);
+            }
+            set => PlayerPrefs.SetInt("rule_biome2", Mathf.Clamp(value, 0, BiomeChoices - 1));
         }
         public static string BiomeName(int setting) => setting >= BiomeChoices - 1 ? "Al azar" : Ratms.World.BiomeManager.NameOf((Ratms.World.BiomeType)setting);
         /// <summary>(Servidor) Ambiente que se juega.</summary>
+        /// <summary>
+        ///  0.90 — El almacén y la feria van con su mapa: si sale su ambiente con la
+        ///  isla de siempre, se juega su forma; y si sale su forma con el ambiente al
+        ///  azar, se juega su ambiente. Lo demás se combina como antes.
+        /// </summary>
+        public static void PairBiomeAndShape(ref Ratms.World.BiomeType biome, ref Ratms.World.MapShape shape)
+        {
+            if (OverrideMapShape.HasValue && OverrideBiome.HasValue) return;
+            bool randomBiome = !OverrideBiome.HasValue && BiomeSetting >= BiomeChoices - 1;
+            if (shape == Ratms.World.MapShape.Normal && biome == Ratms.World.BiomeType.Bar) shape = Ratms.World.MapShape.Almacen;
+            else if (shape == Ratms.World.MapShape.Normal && biome == Ratms.World.BiomeType.Fair) shape = Ratms.World.MapShape.Feria;
+            else if (randomBiome && shape == Ratms.World.MapShape.Almacen) biome = Ratms.World.BiomeType.Bar;
+            else if (randomBiome && shape == Ratms.World.MapShape.Feria) biome = Ratms.World.BiomeType.Fair;
+        }
+
         public static Ratms.World.BiomeType PickBiome()
         {
             if (OverrideBiome.HasValue) return OverrideBiome.Value;
@@ -210,9 +236,15 @@ namespace Ratms.Networking
                     int old = PlayerPrefs.GetInt("rule_shape2", 0);
                     PlayerPrefs.SetInt("rule_shape3", old >= 12 ? MapShapeChoices - 1 : old);
                 }
-                return Mathf.Clamp(PlayerPrefs.GetInt("rule_shape3", 0), 0, MapShapeChoices - 1);
+                // 0.90: 18 formas; "al azar" pasa del 16 al 18 (rule_shape4)
+                if (!PlayerPrefs.HasKey("rule_shape4"))
+                {
+                    int old = PlayerPrefs.GetInt("rule_shape3", 0);
+                    PlayerPrefs.SetInt("rule_shape4", old >= 16 ? MapShapeChoices - 1 : old);
+                }
+                return Mathf.Clamp(PlayerPrefs.GetInt("rule_shape4", 0), 0, MapShapeChoices - 1);
             }
-            set => PlayerPrefs.SetInt("rule_shape3", Mathf.Clamp(value, 0, MapShapeChoices - 1));
+            set => PlayerPrefs.SetInt("rule_shape4", Mathf.Clamp(value, 0, MapShapeChoices - 1));
         }
         /// <summary>Para las pruebas: fuerza la forma sin tocar las preferencias.</summary>
         public static Ratms.World.MapShape? OverrideMapShape;
@@ -232,7 +264,8 @@ namespace Ratms.Networking
             1 => "Archipiélago", 2 => "Montaña", 3 => "Cañón", 4 => "Cavernas", 5 => "Cielo",
             6 => "Queso", 7 => "Trincheras", 8 => "Torres", 9 => "Puente", 10 => "Laberinto", 11 => "Volcán",
             12 => "Alcantarilla inundada", 13 => "Barco pirata", 14 => "Rascacielos", 15 => "Pirámide",
-            16 => "Al azar", _ => "Isla",
+            16 => "Almacén", 17 => "Feria",
+            18 => "Al azar", _ => "Isla",
         };
         public static string MapShapeDescription(int setting) => setting switch
         {
@@ -251,20 +284,22 @@ namespace Ratms.Networking
             13 => "Un barco pirata en alta mar... que se hunde cada turno.",
             14 => "Rascacielos con pisos, ventanas y azoteas.",
             15 => "Una pirámide escalonada llena de cámaras secretas.",
-            16 => "Una forma distinta en cada partida.",
+            16 => "Pilas de cajas, estanterías y un altillo: la trastienda del bar.",
+            17 => "Tarimas, rampas y la vía rota de la montaña rusa.",
+            18 => "Una forma distinta en cada partida.",
             _ => "La isla de siempre: colinas, túneles e islotes.",
         };
 
         /// <summary>El editor de reglas: cambia el modo y lo recuerda.</summary>
         public static void SaveGame(GameMode g) { game = g; PlayerPrefs.SetInt("rule_mode", (int)g); }
-        public const int GameModeCount = 7;
+        public const int GameModeCount = 8;
         /// <summary>Modo que se juega DE VERDAD (en práctica, siempre normal).</summary>
         public static GameMode EffectiveGame => Mode == MatchMode.Practice ? GameMode.Normal : Game;
 
         public static string GameName(GameMode g) => g switch
         {
             GameMode.Fuertes => "Fuertes", GameMode.Colina => "Colina", GameMode.Duelo => "Duelo",
-            GameMode.Minas => "Minas", GameMode.BarraLibre => "Barra libre", GameMode.Escasez => "Escasez", _ => "Normal",
+            GameMode.Minas => "Minas", GameMode.BarraLibre => "Barra libre", GameMode.Escasez => "Escasez", GameMode.Caos => "Caos", _ => "Normal",
         };
         public static string GameDescription(GameMode g) => g switch
         {
@@ -274,6 +309,7 @@ namespace Ratms.Networking
             GameMode.Minas => "El mapa empieza sembrado de minas. Pisa con cuidado.",
             GameMode.BarraLibre => "Munición infinita de todas las armas. Caos total.",
             GameMode.Escasez => "Empiezas con bate, cuerda y poco más. Las armas salen de las cajas: ¡ve a por ellas!",
+            GameMode.Caos => "Dos modificadores al azar y cada ronda cambia uno. ¡Sálvese quien pueda!",
             _ => "Todos contra todos: gana el último equipo en pie.",
         };
 

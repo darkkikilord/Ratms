@@ -254,6 +254,7 @@ namespace Ratms.Networking
         public void ServerBlast050(Vector2 at, float radius, int maxDamage, float knockback)
         {
             if (!IsServer) return;
+            radius = Chaos.BlastRadius(radius);   // 0.84: modo Caos
             var done = new HashSet<NetworkHealth>();
             foreach (var col in Physics2D.OverlapCircleAll(at, radius))
             {
@@ -292,6 +293,7 @@ namespace Ratms.Networking
                 LimpetServerUpdate();
                 WeatherServerUpdate();   // 0.50: granizo y tornado
                 TerrainServerUpdate();   // 0.50: lava y arenas movedizas
+                ChaosServerUpdate();     // 0.84: modo Caos
             }
             if (IsSpawned) { DrawLeashes(); TerrainAmbience.Ensure(); }
         }

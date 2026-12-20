@@ -16,7 +16,7 @@ namespace Ratms.Networking
     public partial class NetworkTrenchArsenal
     {
         /// <summary>¿Esta arma nueva la lleva este componente?</summary>
-        private static bool HandlesNew(W id) => Arsenal050.IsNew(id);
+        private static bool HandlesNew(W id) => Arsenal050.IsNew(id) && id != W.Jetpack;   // 0.84: el jetpack va con el movimiento, como la cuerda
 
         private static Sprite NewHeldSprite(W id) => id switch
         {

@@ -81,6 +81,9 @@ namespace Ratms.Networking
                 case GameMode.BarraLibre:
                     AnnounceClientRpc("¡BARRA LIBRE!\nMunición infinita", new Color(1f, 0.85f, 0.3f));
                     break;
+                case GameMode.Caos:
+                    ChaosStartServer();   // 0.84: las cartas hacen de cartel
+                    break;
                 case GameMode.Escasez:
                     // 0.41: un par de cajas ya en el suelo para que haya carrera desde el principio.
                     for (int i = 0; i < 2; i++) DropRandomCrateServer();
@@ -106,6 +109,7 @@ namespace Ratms.Networking
 
         partial void ModesOnTurnBegin()
         {
+            ChaosTurnBeginServer();   // 0.84
             if (CurrentGame != GameMode.Duelo || CurrentTeam.Value < 0) return;
             int team = CurrentTeam.Value;
             var pick = DuelPool[Random.Range(0, DuelPool.Length)];

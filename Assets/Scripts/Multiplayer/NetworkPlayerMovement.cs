@@ -734,7 +734,7 @@ namespace Ratms.Networking
             // Al EMPEZAR un turno nuevo (pasamos de no controlar a controlar),
             // se recupera el derecho a usar un arma.
             bool canControlNow = CanControl();
-            if (canControlNow && !couldControlLastFrame) { firedThisTurn = false; shotsThisTurn = 0; }
+            if (canControlNow && !couldControlLastFrame) { firedThisTurn = false; shotsThisTurn = 0; JetTurnStart(); }
             couldControlLastFrame = canControlNow;
 
             // DAÑO POR CAÍDA: lo vigila el DUEÑO para TODAS sus ratas, tengan el
@@ -757,10 +757,12 @@ namespace Ratms.Networking
                 if (grenadeThrower != null && grenadeThrower.IsCharging) grenadeThrower.CancelCharging();
                 if (arsenal != null) arsenal.CancelAll();
                 if (trench != null) trench.CancelAll();
+                JetOff();   // 0.84
                 return;
             }
 
             inputX = TestInputX ?? Ratms.UI.Controls.Horizontal;   // 0.30: teclas reasignables
+            if (Chaos.On(ChaosMod.Reversed)) inputX = -inputX;   // 0.84: modo Caos
             if (Lured) inputX = LureInput();   // ¡huele a queso! no hay quien la pare
             if (Glued.Value) inputX = 0f;      // 0.50: pegada al suelo (lanzapegamento)
 
@@ -822,7 +824,7 @@ namespace Ratms.Networking
 
             // SIN PATAS no se salta (a rastras). Coja: salta menos.
             float jumpMul = health != null ? health.JumpFactor : 1f;
-            if (jumpMul > 0f) jumpMul *= Body.jump;   // 0.24: cada cuerpo salta distinto
+            if (jumpMul > 0f) jumpMul *= Body.jump * ChaosJump;   // 0.24: cada cuerpo salta distinto · 0.84: cafeína
             if (jumpMul > 0f && OnMud()) jumpMul *= 0.5f;   // 0.50: en el barro se salta poco
             if (jumpMul <= 0f && jumpKeyDown && canCoyoteJump && health != null)
             {
@@ -918,6 +920,7 @@ namespace Ratms.Networking
             float v = 0f;
             v = Ratms.UI.Controls.Aim;   // 0.30: W/S por defecto, reasignables
             if (Mathf.Abs(v) < 0.1f) return;
+            if (Chaos.On(ChaosMod.Reversed)) v = -v;   // 0.84: modo Caos
 
             // Rango SEMIcírculo del lado al que mira la rata:
             //    -90° = recto abajo
@@ -1015,6 +1018,10 @@ namespace Ratms.Networking
                 }
                 return;
             }
+
+            // 0.84 JETPACK: como la cuerda, es para moverse y no gasta el arma del turno.
+            if (equipped == WeaponsMenuUI.WeaponId.Jetpack) { JetInput(fireDown); return; }
+            if (jetHeld || JetOn.Value) JetOff();   // ha cambiado de arma en pleno vuelo
 
             // RATA-BOMBA corriendo: ESPACIO la revienta (aunque ya hayas "disparado").
             if (fireDown && trench != null && trench.TryDetonateRatBomb()) return;
@@ -1200,7 +1207,8 @@ namespace Ratms.Networking
         private void ReportWeapon(WeaponsMenuUI.WeaponId w)
         {
             var tm = NetworkTurnManager.Instance;
-            if (tm != null && w != WeaponsMenuUI.WeaponId.None) tm.NoteWeaponUsedServerRpc((int)w);
+            if (tm != null && w != WeaponsMenuUI.WeaponId.None && w != WeaponsMenuUI.WeaponId.Jetpack) tm.NoteWeaponUsedServerRpc((int)w);
+            ChaosRecoil(w);   // 0.84: modo Caos
         }
 
         private void ScheduleEndTurn() => ScheduleEndTurn(endTurnDelay);
@@ -1230,7 +1238,7 @@ namespace Ratms.Networking
                     float currentY = transform.position.y;
                     float fallHeight = peakYSinceLastGround - currentY;
 
-                    if (fallHeight > fallDamageThreshold)
+                    if (fallHeight > fallDamageThreshold && !Chaos.On(ChaosMod.RubberRats))   // 0.84: las de goma no se hacen daño
                     {
                         float rawDmg = (fallHeight - fallDamageThreshold) * fallDamagePerUnit;
                         int dmg = Mathf.Clamp(Mathf.RoundToInt(rawDmg * Body.fall * WeatherRules.FallDamage), 1, fallDamageMax);   // 0.30: la nieve amortigua
@@ -1311,9 +1319,11 @@ namespace Ratms.Networking
             // RED DE SEGURIDAD: el terreno es de bordes (EdgeCollider2D), que no
             // tienen "dentro". Si por lo que sea el cuerpo acaba DENTRO de la
             // tierra, nada lo empujaría fuera y caería a través del mapa.
+            velocityBeforeHit = rb.linearVelocity;   // 0.84: para el rebote de las ratas de goma
             if (IsOwner) UnstuckFromTerrain();
             // 0.50: estados raros (globo atado, pegada, carrito, cañón...) — NetworkPlayerMovement.Status.cs
             if (IsOwner && StatusFixedTick()) return;
+            if (IsOwner && JetFixedTick()) return;   // 0.84: volando con el jetpack
 
             // APARCADO en cuestas (solo el dueño simula su física).
             if (IsOwner)
@@ -1386,7 +1396,7 @@ namespace Ratms.Networking
             // siente mucho más "jugoso" que el impulso+drag.
             // ----------------------------------------------------------------
             // Mutilaciones: coja va más lenta y sin patas, a rastras.
-            float targetVx = inputX * maxSpeed * Body.speed * (health != null ? health.SpeedFactor : 1f) * (OnMud() ? 0.45f : 1f);   // 0.50: barro
+            float targetVx = inputX * maxSpeed * Body.speed * ChaosSpeed * (health != null ? health.SpeedFactor : 1f) * (OnMud() ? 0.45f : 1f);   // 0.50: barro
             float accel = Mathf.Abs(targetVx) > 0.01f ? moveAcceleration : moveDeceleration;
             // 0.30 NIEVE: cuesta arrancar y, sobre todo, frenar (la rata patina un poco).
             if ((WeatherRules.Slippery || OnIce()) && HasFootContact()) accel *= Mathf.Abs(targetVx) > 0.01f ? 0.45f : 0.16f;   // 0.50: el hielo de la helada también
@@ -1399,25 +1409,37 @@ namespace Ratms.Networking
             // bajo los pies y no es demasiado empinado, la velocidad va
             // PARALELA a la superficie: sube y baja cuestas sin atascarse ni
             // ir dando saltitos al bajar.
-            if (Mathf.Abs(inputX) > 0.01f && walkVel.y < 1f && TryGetGroundNormal(Mathf.Sign(inputX), out Vector2 groundN) && groundN.y >= maxWalkSlopeNormalY)
+            // 0.84: primero, la cuesta MEDIA leída en los píxeles (no la del diente de
+            // sierra que toca ahora mismo): así no va a tirones en terreno roto y
+            // sube las paredes de los cráteres de hasta ~62°.
+            bool climbing = false;
+            if (Mathf.Abs(inputX) > 0.01f && rb.linearVelocity.y < 2.2f && HasFootContact() && TrySlopeAhead(Mathf.Sign(inputX), out float slope))
+            {
+                climbing = true;
+                float ease = 1f / Mathf.Sqrt(1f + slope * slope * 0.45f);   // cuanto más empinada, más despacio
+                float vx = newVx * Mathf.Max(0.5f, ease);
+                walkVel = new Vector2(vx, Mathf.Abs(vx) * slope);
+            }
+            else if (Mathf.Abs(inputX) > 0.01f && walkVel.y < 1f && TryGetGroundNormal(Mathf.Sign(inputX), out Vector2 groundN) && groundN.y >= maxWalkSlopeNormalY)
             {
                 Vector2 tangent = new Vector2(groundN.y, -groundN.x);   // a lo largo del suelo, hacia +x
                 float along = Mathf.Abs(newVx) * Mathf.Sign(inputX);
                 walkVel = tangent * along / Mathf.Max(0.5f, tangent.x);  // misma velocidad horizontal que en llano
-                walkVel = Vector2.ClampMagnitude(walkVel, maxSpeed * Body.speed * 1.35f);
+                walkVel = Vector2.ClampMagnitude(walkVel, maxSpeed * Body.speed * ChaosSpeed * 1.35f);
             }
             // EN EL AIRE CONTRA UNA PARED: no empujamos hacia ella. Si lo
             // hacemos, el ROZAMIENTO con la pared frena la subida y el salto
             // se queda en nada (por eso no había forma de salir de algunos
             // agujeros: saltabas pegado a la pared y no subías). Al pasar el
             // borde, la pared deja de estar delante y avanza sola encima.
-            if (Mathf.Abs(inputX) > 0.01f && (!HasFootContact() || rb.linearVelocity.y > 1f) && TouchingWall(Mathf.Sign(inputX)))
+            if (!climbing && Mathf.Abs(inputX) > 0.01f && (!HasFootContact() || rb.linearVelocity.y > 1f) && TouchingWall(Mathf.Sign(inputX)))
                 walkVel.x = 0f;
             // Y en el aire, SIN rozamiento: así no se queda pegada a las paredes
             // (subiendo o cayendo). En el suelo vuelve el rozamiento de siempre.
-            SetSlippery(!HasFootContact() || rb.linearVelocity.y > 1f);
+            SetSlippery(climbing || !HasFootContact() || rb.linearVelocity.y > 1f);
             rb.linearVelocity = walkVel;
 
+            if (climbing) return;   // pegada a la cuesta: ni gravedad extra ni saltitos de escalón
             if (stepAssist && Mathf.Abs(inputX) > 0.01f) TryStepUp(Mathf.Sign(inputX));
 
             // ==========================================================
@@ -1533,6 +1555,50 @@ namespace Ratms.Networking
 
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, stepUpVelocity);
             nextStepTime = Time.time + 0.18f;
+        }
+
+        /// <summary>
+        ///  0.84 — CUESTA QUE HAY DELANTE, leída en los píxeles del terreno.
+        ///  Mira la altura del suelo en varios puntos por delante de los pies y
+        ///  devuelve la pendiente (subida / avance) que hace falta para pasar
+        ///  por encima de todos. Los bultitos de 1-2 píxeles casi no cuentan;
+        ///  una pared de verdad (más de ~62°) devuelve false y se salta.
+        /// </summary>
+        private bool TrySlopeAhead(float dir, out float slope)
+        {
+            slope = 0f;
+            var col = GetComponent<Collider2D>();
+            if (col == null) return false;
+            Bounds b = col.bounds;
+            float size = Mathf.Max(0.5f, b.size.x / 0.29f);   // una rata enorme mira más lejos (y sube bultos mayores)
+            float feet = b.min.y, front = dir > 0f ? b.max.x : b.min.x;
+            float up = float.MinValue, sum = 0f;
+            int n = 0;
+            for (int i = 1; i <= 4; i++)
+            {
+                float d = 0.08f * i * size;
+                float? y = GroundTop(front + dir * d, feet + 0.62f * size, feet - 0.5f * size);
+                if (y == null) { if (n == 0) return false; break; }   // pared alta o hueco
+                float s = (y.Value - feet) / (d + 0.1f * size);
+                up = Mathf.Max(up, s);
+                sum += s;
+                n++;
+            }
+            // Cuesta arriba manda el punto más alto; cuesta abajo, la media (para no despegarse).
+            slope = up > 0.12f ? up : sum / n;
+            if (slope > 1.9f || slope < -1.6f) return false;
+            // Sitio para la cabeza al subir
+            return slope < 0.3f || !Ratms.World.DestructibleTerrain.IsSolidAtWorld(new Vector2(front + dir * 0.04f, b.max.y + 0.06f));
+        }
+
+        /// <summary>Altura del suelo en una columna, entre dos alturas (null = empieza dentro de tierra, o no hay suelo).</summary>
+        private static float? GroundTop(float x, float from, float to)
+        {
+            const float px = 1f / 32f;
+            if (Ratms.World.DestructibleTerrain.IsSolidAtWorld(new Vector2(x, from))) return null;
+            for (float y = from - px; y >= to; y -= px)
+                if (Ratms.World.DestructibleTerrain.IsSolidAtWorld(new Vector2(x, y))) return y + px * 0.5f;
+            return null;
         }
 
         private static PhysicsMaterial2D slipperyMat;
@@ -1687,7 +1753,8 @@ namespace Ratms.Networking
             }
             shownAim = IsOwner ? aimAngle.Value
                                : Mathf.LerpAngle(shownAim, aimAngle.Value, 1f - Mathf.Exp(-18f * Time.deltaTime));
-            ApplyAimRotation(shownAim + AimWobble(), facingRight.Value);
+            ApplyAimRotation(shownAim + AimWobble() + ChaosAimSway(), facingRight.Value);
+            JetLateUpdate();   // 0.84
             StatusLateUpdate();   // 0.50: globo, pegamento, carrito... (lo ven todos)
         }
 

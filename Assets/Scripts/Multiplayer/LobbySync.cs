@@ -130,7 +130,7 @@ namespace Ratms.Networking
             bool listening = nm != null && nm.IsListening && nm.CustomMessagingManager != null;
             if (!listening)
             {
-                if (registered) { registered = false; helloSent = false; roster.Clear(); server.Clear(); localReady = false; profiles.Clear(); PlayerIcon.ClearAll(); }
+                if (registered) { registered = false; helloSent = false; versionWarned = false; roster.Clear(); server.Clear(); localReady = false; profiles.Clear(); PlayerIcon.ClearAll(); }
                 return;
             }
             if (!registered) Register(nm);
@@ -156,6 +156,7 @@ namespace Ratms.Networking
             cmm.RegisterNamedMessageHandler("ratms_roster", OnRoster);
             cmm.RegisterNamedMessageHandler("ratms_bye", (sender, _) => NetworkTurnManager.Leavers.Add(sender));
             cmm.RegisterNamedMessageHandler("ratms_hostbye", (_, _) => ConnectionLostOverlay.HostClosed = true);
+            cmm.RegisterNamedMessageHandler("ratms_version", OnVersionRejected);   // 0.95
             if (nm.IsServer)
             {
                 nm.OnClientDisconnectCallback -= OnClientLeft;
@@ -198,6 +199,51 @@ namespace Ratms.Networking
             nm.CustomMessagingManager.SendNamedMessage("ratms_bye", NetworkManager.ServerClientId, w, NetworkDelivery.Reliable);
         }
 
+        // ------------------------------------------------------------
+        //  0.95 — VERSIONES
+        // ------------------------------------------------------------
+        private bool versionWarned;
+        /// <summary>Aviso para el anfitrión cuando echa a alguien por la versión (lo pinta la sala).</summary>
+        public static string Notice { get; private set; }
+        public static float NoticeAt { get; private set; } = -100f;
+
+        private static string TryReadString(FastBufferReader r)
+        {
+            try
+            {
+                if (!r.TryBeginRead(4)) return null;
+                r.ReadValueSafe(out string s);
+                return s;
+            }
+            catch (System.Exception) { return null; }
+        }
+
+        private void RejectVersion(NetworkManager nm, ulong sender, string theirs)
+        {
+            using var w = new FastBufferWriter(64, Allocator.Temp);
+            w.WriteValueSafe(Ratms.UI.MenuDressing.Version);
+            nm.CustomMessagingManager.SendNamedMessage("ratms_version", sender, w, NetworkDelivery.Reliable);
+            Notice = Ratms.UI.Loc.Pack("Alguien ha intentado entrar con Ratms {0}: necesita la {1}.", string.IsNullOrEmpty(theirs) ? "antiguo" : theirs, Ratms.UI.MenuDressing.Version);
+            NoticeAt = Time.unscaledTime;
+            Debug.LogWarning($"[LobbySync] Cliente {sender} con versión {theirs ?? "(antigua)"}: lo saco de la sala.");
+            StartCoroutine(KickLater(sender));
+        }
+
+        private System.Collections.IEnumerator KickLater(ulong id)
+        {
+            yield return new WaitForSecondsRealtime(0.6f);   // que le llegue el aviso antes de cortar
+            var nm = NetworkManager.Singleton;
+            if (nm != null && nm.IsServer && System.Linq.Enumerable.Contains(nm.ConnectedClientsIds, id)) nm.DisconnectClient(id);
+        }
+
+        private void OnVersionRejected(ulong _, FastBufferReader r)
+        {
+            string hostVer = TryReadString(r);
+            if (versionWarned) return;
+            versionWarned = true;
+            VersionCheck.Show(hostVer, VersionCheck.Newer(Ratms.UI.MenuDressing.Version, hostVer));
+        }
+
         private void OnClientLeft(ulong id)
         {
             if (server.Remove(id)) Broadcast();
@@ -228,6 +274,7 @@ namespace Ratms.Networking
             WriteProfile(w, TeamProfile.Local());
             w.WriteValueSafe((sbyte)localSide);
             WriteIcon(w, PlayerIcon.LoadLocal() is { } ic ? PlayerIcon.Pack(ic) : null);   // 0.51
+            w.WriteValueSafe(Ratms.UI.MenuDressing.Version);   // 0.95: para avisar si no es la misma versión
             nm.CustomMessagingManager.SendNamedMessage("ratms_hello", NetworkManager.ServerClientId, w, NetworkDelivery.ReliableFragmentedSequenced);
         }
 
@@ -241,6 +288,13 @@ namespace Ratms.Networking
             sbyte side = -1;
             if (r.TryBeginRead(1)) r.ReadValueSafe(out side);
             PlayerIcon.Set(sender, ReadIcon(r));   // 0.51
+            // 0.95: ¿misma versión? Las de antes de la 0.95 no la mandan.
+            string ver = TryReadString(r);
+            if (ver != Ratms.UI.MenuDressing.Version)
+            {
+                RejectVersion(nm, sender, ver);
+                return;
+            }
             server[sender] = new Entry { id = sender, name = string.IsNullOrWhiteSpace(name) ? "Rata" : name, ready = ready, side = side };
             PlayerNameRegistry.SetName(sender, server[sender].name);
             Broadcast();
@@ -264,6 +318,7 @@ namespace Ratms.Networking
             w.WriteValueSafe(roster.Count);
             foreach (var e in roster) { w.WriteValueSafe(e.id); w.WriteValueSafe(e.name); w.WriteValueSafe(e.ready); w.WriteValueSafe(e.side); }
             foreach (var e in roster) WriteIcon(w, PlayerIcon.PackedOf(e.id));   // 0.51: iconos de todos
+            w.WriteValueSafe(Ratms.UI.MenuDressing.Version);   // 0.95
             foreach (var id in nm.ConnectedClientsIds)
                 if (id != nm.LocalClientId)
                     nm.CustomMessagingManager.SendNamedMessage("ratms_roster", id, w, NetworkDelivery.ReliableFragmentedSequenced);
@@ -285,6 +340,15 @@ namespace Ratms.Networking
             }
             foreach (var e in roster) PlayerIcon.Set(e.id, ReadIcon(r));   // 0.51
             rules = rulesText;
+            // 0.95: un anfitrión de antes de la 0.95 no manda su versión: es más viejo que yo
+            string hostVer = TryReadString(r);
+            if (hostVer != Ratms.UI.MenuDressing.Version && !versionWarned)
+            {
+                versionWarned = true;
+                VersionCheck.Show(hostVer, VersionCheck.Newer(Ratms.UI.MenuDressing.Version, hostVer) || string.IsNullOrEmpty(hostVer));
+                SayGoodbye();
+                NetworkManager.Singleton?.Shutdown();
+            }
         }
     }
 }

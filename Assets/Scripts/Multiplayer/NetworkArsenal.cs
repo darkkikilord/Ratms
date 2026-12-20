@@ -253,10 +253,11 @@ namespace Ratms.Networking
 
         private IEnumerator BurstRoutine(Vector2 dir)
         {
-            for (int i = 0; i < burstBullets; i++)
+            int bullets = burstBullets * (Chaos.On(ChaosMod.TripleShot) ? 3 : 1);   // 0.84: modo Caos
+            for (int i = 0; i < bullets; i++)
             {
                 if (ownHealth != null && ownHealth.IsDead.Value) yield break;
-                float spread = Random.Range(-burstSpreadDeg, burstSpreadDeg) * (0.5f + i / (float)burstBullets);   // se abre al final
+                float spread = Random.Range(-burstSpreadDeg, burstSpreadDeg) * (0.5f + i / (float)bullets) * (bullets > burstBullets ? 1.8f : 1f);   // se abre al final
                 Vector2 d = Quaternion.Euler(0f, 0f, spread) * dir;
                 Vector2 origin = (ownHealth != null ? ownHealth.BodyCenter : (Vector2)transform.position) + dir * 0.2f;
                 Vector2 end = origin + d * bulletRange;
@@ -272,14 +273,14 @@ namespace Ratms.Networking
                         nh.ApplyDamageServer(dmg, nh.BodyCenter, DamageType.Generic, origin);
                         nh.ApplyKnockbackClientRpc((d + Vector2.up * 0.35f).normalized * 1.8f, 0.12f);
                     }
-                    else if (i % 3 == 0 && NetworkDestructibleTerrain.Instance != null)
+                    else if (i % (bullets > burstBullets ? 9 : 3) == 0 && NetworkDestructibleTerrain.Instance != null)
                     {
                         // Agujeritos (uno de cada tres balas: reconstruir el collider cuesta).
                         NetworkDestructibleTerrain.Instance.ServerCarveAt(hit.point, 0.28f);
                     }
                 }
                 BulletFxClientRpc(origin, end, hitRat);
-                yield return new WaitForSeconds(burstInterval);
+                if (bullets == burstBullets || i % 3 == 2) yield return new WaitForSeconds(burstInterval);
             }
         }
 

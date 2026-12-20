@@ -91,11 +91,13 @@ namespace Ratms.Networking
                 // Si aún no (vale 0), esperamos al OnValueChanged.
             }
             StartReplayHandshake();   // 0.80: quien entra tarde recibe los agujeros de la partida
+            SyncSpawn();              // 0.95: corrección del mapa si alguien lo tiene distinto
         }
 
         public override void OnNetworkDespawn()
         {
             mapSeed.OnValueChanged -= OnSeedChanged;
+            SyncDespawn();   // 0.95
             if (Instance == this) Instance = null;
         }
 

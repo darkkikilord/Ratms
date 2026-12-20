@@ -74,6 +74,9 @@ namespace Ratms.UI
                 var c = GUI.color; GUI.color = new Color(1f, 0.85f, 0.45f);
                 TrenchGUI.Small(new Rect(r.x + 230f, y, r.width - 230f, 26f), MatchRules.GameDescription(MatchRules.Game));
                 GUI.color = c;
+                // 0.84: qué puede salir en el Caos (en el hueco de la izquierda, bajo "Modo")
+                if (MatchRules.Game == GameMode.Caos && TrenchGUI.Button(new Rect(r.x, y - 2f, 222f, 30f), Loc.F("Modificadores: {0}", Chaos.EnabledCount)))
+                    ChaosPicker.Open();
                 y += gap - rowH + 26f;
             }
             // 0.32: forma del mapa

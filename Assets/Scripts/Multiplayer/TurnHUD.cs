@@ -210,6 +210,18 @@ namespace Ratms.Networking
                 bool armless = menu != null && !menu.HandsOk && menu.SelectedWeapon == WeaponsMenuUI.WeaponId.None;
                 GUI.Label(new Rect(panel.x, panel.y + panelSize.y + 2f, panel.width, 24f),
                           armless ? Ratms.UI.Loc.T("Arma: ¡MORDISCO! (ESPACIO)   · sin brazos") : Ratms.UI.Controls.Explain(Ratms.UI.Loc.F("Arma: {0}{1}   (1-0 o TAB)", weapon, ammoText)), windStyle);
+                // 0.84: depósito del jetpack
+                if (menu != null && menu.SelectedWeapon == WeaponsMenuUI.WeaponId.Jetpack && tm.CurrentRat != null)
+                {
+                    float fuel = tm.CurrentRat.JetFuel01;
+                    var tank = new Rect(panel.center.x - 110f, panel.y + panelSize.y + 52f, 220f, 14f);
+                    GUI.DrawTexture(tank, barBackTex);
+                    var pcol = GUI.color;
+                    GUI.color = fuel < 0.3f ? warningColor : new Color(1f, 0.72f, 0.25f);
+                    GUI.DrawTexture(new Rect(tank.x, tank.y, tank.width * fuel, tank.height), barFillTex);
+                    GUI.color = pcol;
+                    GUI.Label(new Rect(tank.x - 160f, tank.y - 6f, 150f, 26f), Ratms.UI.Loc.T("Combustible"), windStyle);
+                }
                 // Lesiones de la rata del turno
                 string injuries = turnHealth != null ? turnHealth.InjuryText : "";
                 if (!string.IsNullOrEmpty(injuries))

@@ -65,6 +65,11 @@ namespace Ratms.Networking
             var tm = NetworkTurnManager.Instance;
             if (tm != null && !tm.CanAct(rpc.Receive.SenderClientId, NetworkObjectId)) return;
 
+            foreach (var d in (Vector2[])Chaos.Spread(dir).Clone()) ShootOne(d);   // 0.84: tres con "Triple ración"
+        }
+
+        private void ShootOne(Vector2 dir)
+        {
             Vector2 origin = Origin();
             Vector2 end = origin + dir * range;
             bool hitRat = false;

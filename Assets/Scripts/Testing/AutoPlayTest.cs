@@ -186,6 +186,7 @@ namespace Ratms.Testing
             if (role == "practice") { yield return RunPractice(); yield break; }
             if (role == "arsenal") { yield return RunArsenal(); yield break; }
             if (role == "trench" || role == "trench2" || role == "water" || role == "fun" || role == "pixels" || role == "biomes" || role == "gore") { yield return RunTrench(); yield break; }
+            if (role == "chaos") { yield return RunChaos(); yield break; }   // 0.84
             if (role == "modes") { yield return RunModes(); yield break; }
             if (role == "show") { yield return RunShow(); yield break; }
             if (role == "promo") { yield return RunPromo(); yield break; }
@@ -235,7 +236,9 @@ namespace Ratms.Testing
             yield return Capture("02_partida");
 
             // --- 3b) Movimiento: andar, frenar, saltar ---------------
+            onlyMovement = role == "move";   // 0.84
             yield return MovementChecks(rat);
+            if (onlyMovement) { Finish(null); yield break; }
 
             // --- 3c) Viento: misil soltado en el cielo -----------------
             yield return WindTest();
@@ -510,6 +513,17 @@ namespace Ratms.Testing
                 var mine = FindLocalRat();
                 if (mine == null) { Log("Cliente: mi rata ha muerto"); break; }
                 Log($"Cliente: mi turno con '{mine.RatName.Value}' (equipo {mine.TeamIndex.Value}) · puedo moverla: {(mine.CanControlNow ? "✓" : "⚠")}");
+                // 0.95: estropeo MI mapa a propósito; al empezar el turno siguiente el anfitrión manda su huella y lo corrijo
+                if (myTurns == 0)
+                {
+                    var tt = FindFirstObjectByType<DestructibleTerrain>();
+                    Vector2 spot = new Vector2(tt.transform.position.x + tt.WorldSize.x * 0.5f, tt.transform.position.y + tt.WorldSize.y * 0.3f);
+                    NetworkDestructibleTerrain.TestBreakLocalMap(spot, 1.6f);
+                    Log("Cliente: estropeo mi mapa a propósito (un agujero que el anfitrión no tiene)");
+                }
+                else if (myTurns == 1)
+                    Check($"Cliente: mapa corregido con el del anfitrión {NetworkDestructibleTerrain.Resyncs} vez/veces ({NetworkDestructibleTerrain.LastResyncPixels} píxeles)",
+                          NetworkDestructibleTerrain.Resyncs >= 1 && NetworkDestructibleTerrain.LastResyncPixels > 0, "Cliente: el mapa estropeado no se corrige");
 
                 if (myTurns == 0)
                 {
@@ -2237,9 +2251,23 @@ namespace Ratms.Testing
             yield return CraterEscapeTest(rat, rb, 0.30f, 0.45f, depthBelowSurface: 0.2f, radius: 2.5f, label: "cráter de bazooka");
             yield return CraterEscapeTest(rat, rb, 0.48f, 0.62f, depthBelowSurface: 1.2f, radius: 2.4f, label: "explosión enterrada");
 
+            // 0.84: -Role move → muchos cráteres seguidos, para medir con números y no con suerte
+            if (onlyMovement)
+            {
+                craterTries = craterOk = 0;
+                for (int i = 0; i < 12 && !finished; i++)
+                {
+                    float f = 0.2f + 0.6f * ((i * 5) % 12) / 12f;
+                    yield return CraterEscapeTest(rat, rb, f, f + 0.09f, depthBelowSurface: i % 2 == 0 ? 0.2f : 1.2f, radius: i % 3 == 0 ? 2.5f : i % 3 == 1 ? 1.6f : 3f, label: $"cráter {i + 1}");
+                }
+                Check($"Cráteres → sale de {craterOk} de {craterTries}", craterTries >= 5 && craterOk >= craterTries * 0.85f, "La rata se queda en demasiados cráteres");
+            }
+
             rat.TestInputX = null;
             rat.TestJumpHeld = false;
         }
+        private int craterTries, craterOk;
+        private bool onlyMovement;
 
         private IEnumerator Walk(NetworkPlayerMovement rat, Rigidbody2D rb, float dir, float seconds, string label)
         {
@@ -2499,6 +2527,14 @@ namespace Ratms.Testing
             yield return CloseupWithColliders(rat, $"02g_{(label.Contains("enterrada") ? "enterrada" : "crater")}", size: 2.2f);
 
             Vector2 start = rat.GetComponent<NetworkHealth>().BodyCenter;
+            // Si la explosión ha abierto una cueva de debajo, la rata cae a un pozo: eso no es salir de un cráter.
+            if (start.y < blast.y - radius - 0.6f)
+            {
+                Log($"({label}: ha caído a una cueva {surfaceY - start.y:0.0} u más abajo; no cuenta)");
+                yield return PlaceOnFlatSpot(rat, 0.3f, 0.7f, "tras la cueva");
+                yield break;
+            }
+            craterTries++;
             float t = 0f, nextJump = 0f;
             bool escaped = false;
             // Como un jugador: prueba a salir por la derecha y, si no puede,
@@ -2515,9 +2551,13 @@ namespace Ratms.Testing
                 // (el embudo hace la boca más ancha que el radio).
                 var surfHere = gen.GetSurfaceWorldPos(now.x);
                 float groundHere = surfHere.HasValue ? surfHere.Value.y : surfaceY;
-                if (Mathf.Abs(now.x - blast.x) > radius * 1.25f && now.y > groundHere - 0.25f) { escaped = true; break; }
+                // 0.84: fuera = fuera del círculo que abrió la explosión y por encima de su centro (antes exigía
+                // alejarse 1,25 radios en horizontal y, con una colina al lado, contaba como atascada a una rata ya fuera)
+                if (Vector2.Distance(now, blast) > radius + 0.35f && now.y > blast.y && rat.GetComponent<Rigidbody2D>().linearVelocity.y < 0.5f) { escaped = true; break; }
                 yield return null;
             }
+            if (escaped) craterOk++;
+            else if (onlyMovement) yield return CloseupWithColliders(rat, $"02x_{label.Replace(' ', '_')}_atascada", size: 2.6f);   // 0.84: ver dónde se queda
             rat.TestInputX = 0f;
             rat.TestJumpHeld = false;
             Vector2 end = rat.GetComponent<NetworkHealth>().BodyCenter;

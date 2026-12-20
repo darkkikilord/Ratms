@@ -44,7 +44,7 @@ namespace Ratms.Networking
             Weather.Calor => "OLA DE CALOR\nEl fuego dura el doble y se extiende; el agua se evapora",
             Weather.Helada => "HELADA\nEl mar se ha congelado: se anda por encima (resbalando)",
             Weather.Granizo => "GRANIZO\nCuidado ahí fuera: caen piedras de hielo",
-            Weather.Tornado => "TORNADO\nUn remolino cruza el mapa y se lo lleva todo",
+            Weather.Tornado => "TORNADO\nCruza el mapa y arrastra a todo el mundo, también en cuevas",
             Weather.Noche => "NOCHE CERRADA\nSolo ves lo que alumbran el fuego, las explosiones y las lámparas",
             _ => null,
         };
@@ -601,6 +601,22 @@ namespace Ratms.Networking
                        : Current == Weather.Acido ? (acidSprite ??= Dot(1, 7, new Color32(150, 235, 70, 170)))
                        : Current == Weather.Granizo ? (hailSprite ??= Dot(2, 2, new Color32(236, 246, 255, 255)))
                        : (rainSprite ??= Dot(1, 7, new Color32(170, 200, 235, 150)));
+            // 0.90: el clima se adapta al ambiente — dentro del bar llueve CERVEZA, en el
+            // hemiciclo llueven BILLETES, en la cocina nieva HARINA y en la feria, CONFETI.
+            var biome = Ratms.World.BiomeManager.Instance != null && Ratms.World.BiomeManager.Instance.Current != null ? Ratms.World.BiomeManager.Instance.Current.type : Ratms.World.BiomeType.Meadow;
+            bool slowRain = false, confetti = false;
+            if (Current == Weather.Lluvia || Current == Weather.Tormenta)
+            {
+                if (biome == Ratms.World.BiomeType.Bar) sprite = beerSprite ??= Dot(1, 6, new Color32(236, 168, 48, 200));
+                else if (biome == Ratms.World.BiomeType.Sewer) sprite = sewerSprite ??= Dot(1, 6, new Color32(150, 200, 100, 170));
+                else if (biome == Ratms.World.BiomeType.Hemicycle) { sprite = moneySprite ??= Bill(); slowRain = true; n /= 3; }
+            }
+            else if (snow)
+            {
+                if (biome == Ratms.World.BiomeType.Kitchen) sprite = flourSprite ??= Dot(2, 2, new Color32(252, 246, 232, 230));
+                else if (biome == Ratms.World.BiomeType.Fair) { sprite = Dot(2, 3, new Color32(255, 255, 255, 255)); confetti = true; }
+                else if (biome == Ratms.World.BiomeType.Bar) sprite = foamSprite ??= Dot(2, 2, new Color32(255, 248, 226, 220));
+            }
             var cam = Camera.main;
             Vector2 c = cam != null ? (Vector2)cam.transform.position : Vector2.zero;
             float hh = cam != null ? cam.orthographicSize : 8f, hw = hh * 1.8f;
@@ -611,8 +627,9 @@ namespace Ratms.Networking
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = sprite;
                 sr.sortingOrder = 60;
+                if (confetti) sr.color = Color.HSVToRGB(Random.value, 0.65f, 1f);
                 go.transform.position = new Vector3(c.x + Random.Range(-hw, hw), c.y + Random.Range(-hh, hh), 0f);
-                var vel = snow ? new Vector2(0f, -Random.Range(0.9f, 1.8f)) : Current == Weather.Granizo ? new Vector2(0f, -Random.Range(11f, 15f)) : new Vector2(0f, -Random.Range(14f, 19f));
+                var vel = snow || slowRain ? new Vector2(0f, -Random.Range(0.9f, 1.8f)) : Current == Weather.Granizo ? new Vector2(0f, -Random.Range(11f, 15f)) : new Vector2(0f, -Random.Range(14f, 19f));
                 drops.Add(new Drop { t = go.transform, vel = vel, sway = Random.value * 10f });
             }
             if (!snow && !Application.isBatchMode)
@@ -623,6 +640,18 @@ namespace Ratms.Networking
                 rainLoop.volume = (Current == Weather.Tormenta ? 0.5f : 0.3f) * PlayerPrefs.GetFloat("opt_master", 0.8f) * PlayerPrefs.GetFloat("opt_sfx", 0.8f);
                 rainLoop.Play();
             }
+        }
+
+        private Sprite beerSprite, sewerSprite, moneySprite, flourSprite, foamSprite;
+
+        /// <summary>0.90: billete verde (la lluvia del hemiciclo).</summary>
+        private static Sprite Bill()
+        {
+            var t = new Texture2D(7, 4) { filterMode = FilterMode.Point };
+            var px = new Color32[28];
+            for (int i = 0; i < 28; i++) { int x = i % 7, y = i / 7; px[i] = x == 0 || x == 6 || y == 0 || y == 3 ? new Color32(70, 122, 72, 255) : x == 3 ? new Color32(70, 122, 72, 255) : new Color32(130, 182, 120, 255); }
+            t.SetPixels32(px); t.Apply();
+            return Sprite.Create(t, new Rect(0, 0, 7, 4), new Vector2(0.5f, 0.5f), 32f);
         }
 
         private static Sprite Dot(int w, int h, Color32 c)

@@ -160,6 +160,7 @@ namespace Ratms.Networking
         {
             DestroyStatus2Visuals();
             if (balloonSr != null) Destroy(balloonSr.gameObject);
+            if (jetSr != null) Destroy(jetSr.gameObject);   // 0.84
         }
     }
 }

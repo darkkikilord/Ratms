@@ -43,7 +43,7 @@ namespace Ratms.Networking
         {
             if (w == W.None || w == W.Rope || w == W.SelectRat) return Kind.None;
             if (WeaponsMenuUI.ClickTargeted(w)) return Kind.Click;
-            if (w == W.Flamethrower || w == W.WaterGun) return Kind.Hold;
+            if (w == W.Flamethrower || w == W.WaterGun || w == W.Jetpack) return Kind.Hold;
             if (w == W.Bazooka || w == W.Grenade || w == W.ClusterBomb || NetworkTrenchArsenal.UsesTrajectory(w)) return Kind.Charge;
             if (w == W.Dynamite || w == W.Mine || w == W.RatBomb || w == W.RabidRat || w == W.GrannyRat || w == W.StinkRat
                 || w == W.Mole || w == W.Stampede || w == W.Cart) return Kind.Drop;

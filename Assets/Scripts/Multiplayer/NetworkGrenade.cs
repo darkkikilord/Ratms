@@ -144,6 +144,17 @@ namespace Ratms.Networking
         }
         private float nextFuseSpark;
 
+        private bool rubber;
+        /// <summary>0.84 — (Servidor) "Granadas de goma" del modo Caos: rebote sin pérdidas ni rozamiento.</summary>
+        private void MakeRubber()
+        {
+            rubber = true;
+            var mat = new PhysicsMaterial2D("Goma") { bounciness = 1f, friction = 0f };
+            rb.sharedMaterial = mat;
+            rb.linearDamping = 0f;
+            foreach (var c in GetComponentsInChildren<Collider2D>()) c.sharedMaterial = mat;
+        }
+
         // ==============================================================
         /// <summary>
         ///  SOLO SERVIDOR, ANTES de <c>NetworkObject.Spawn()</c>: convierte
@@ -200,6 +211,7 @@ namespace Ratms.Networking
                 // 0.32: si acaba DENTRO de la tierra (dinamita en una cuesta, agujero
                 // debajo...), los bordes del terreno no la paran: el guardián la saca.
                 Ratms.World.TerrainGuard.Attach(gameObject);
+                if (!pendingDynamite && Chaos.On(ChaosMod.RubberNades)) MakeRubber();   // 0.84
             }
 
             if (IsDynamite.Value) ApplyDynamiteVisual();
@@ -317,6 +329,12 @@ namespace Ratms.Networking
 
             // Tras el último rebote, subimos drag para que se quede quieta
             // hasta que se acabe el fusible y explote donde ha caído.
+            if (rubber)
+            {
+                // 0.84: granadas de goma — nunca pierden fuerza (y si se duermen, se las espabila)
+                if (rb != null) rb.linearVelocity = rb.linearVelocity.normalized * Mathf.Clamp(rb.linearVelocity.magnitude * 1.08f, 7f, 18f);
+                return;
+            }
             if (bounceCount >= maxBounces && rb != null)
             {
                 rb.linearDamping = stopDrag;
@@ -338,6 +356,7 @@ namespace Ratms.Networking
         {
             if (!IsServer || exploded) return;
             exploded = true;
+            float explosionRadius = Chaos.BlastRadius(this.explosionRadius);   // 0.84: modo Caos
 
             // Daño en área con falloff lineal.
             // OJO: a diferencia del misil, la granada SÍ puede dañar al
@@ -379,8 +398,10 @@ namespace Ratms.Networking
 
             // Carvea el TERRENO DESTRUCTIBLE en red. La granada rompe más
             // mapa que el misil — parte de su diseño como arma de control de zona.
+            NetworkTurnManager.ChaosClusterMuted = Variant.Value == 2;   // 0.84: las bombitas no sueltan más bombitas
             if (NetworkDestructibleTerrain.Instance != null)
                 NetworkDestructibleTerrain.Instance.ServerCarveAt(at, explosionRadius);
+            NetworkTurnManager.ChaosClusterMuted = false;
 
             // FX a todos los clientes
             ExplosionFxClientRpc(at);
@@ -430,7 +451,7 @@ namespace Ratms.Networking
             if (explosionSfx != null)
                 AudioSource.PlayClipAtPoint(explosionSfx, at, explosionSfxVolume);
 
-            Fx.Explosion(at, IsDynamite.Value ? Mathf.Max(explosionRadius, 4f) : Variant.Value == 2 ? 1.5f : Variant.Value == 1 ? 2.2f : explosionRadius);
+            Fx.Explosion(at, Chaos.BlastRadius(IsDynamite.Value ? Mathf.Max(explosionRadius, 4f) : Variant.Value == 2 ? 1.5f : Variant.Value == 1 ? 2.2f : explosionRadius));
             Sfx.Play(IsDynamite.Value ? Sfx.Id.BigExplosion : Sfx.Id.Explosion);
 
             // POPUP DE IMPACTO: feedback visual fijo aunque la granada

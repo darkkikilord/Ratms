@@ -28,6 +28,8 @@ namespace Ratms.Networking
         [Header("Referencias — lanzamiento")]
         [Tooltip("Prefab de la granada en red (debe tener NetworkObject + NetworkGrenade + Rigidbody2D).")]
         [SerializeField] private GameObject grenadePrefab;
+        /// <summary>0.84: el modo Caos también suelta bombitas con este prefab.</summary>
+        public GameObject GrenadePrefab => grenadePrefab;
 
         [Tooltip("Punto desde el que sale la granada. Suele ser el mismo firePoint que usa el bazooka (punta del cañón o mano).")]
         [SerializeField] private Transform firePoint;
@@ -356,23 +358,31 @@ namespace Ratms.Networking
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
             Quaternion rot = Quaternion.Euler(0f, 0f, angle);
 
-            GameObject go = Instantiate(grenadePrefab, spawnPos, rot);
-            var no = go.GetComponent<NetworkObject>();
-            if (no == null)
+            // 0.84: normalmente una; tres en abanico con "Triple ración" (modo Caos)
+            var shots = new System.Collections.Generic.List<GameObject>();
+            var dirs = (Vector2[])Chaos.Spread(direction).Clone();
+            for (int i = 0; i < dirs.Length; i++)
             {
-                Debug.LogError("[NetworkGrenadeThrower] grenadePrefab no tiene NetworkObject — no se puede spawnear.");
-                Destroy(go);
-                return;
+                GameObject go = Instantiate(grenadePrefab, spawnPos + (Vector3)Chaos.SpreadOffset(i, direction), rot);
+                var no = go.GetComponent<NetworkObject>();
+                if (no == null)
+                {
+                    Debug.LogError("[NetworkGrenadeThrower] grenadePrefab no tiene NetworkObject — no se puede spawnear.");
+                    Destroy(go);
+                    return;
+                }
+
+                var grenade = go.GetComponent<NetworkGrenade>();
+                // Bomba de racimo: mismo prefab, otra configuración (antes del Spawn).
+                if (cluster && grenade != null) grenade.PrepareAsCluster(grenadePrefab);
+
+                no.Spawn(destroyWithScene: true);
+                shots.Add(go);
+
+                if (grenade != null)
+                    grenade.ServerInit(NetworkObject, dirs[i] * force);
             }
-
-            var grenade = go.GetComponent<NetworkGrenade>();
-            // Bomba de racimo: mismo prefab, otra configuración (antes del Spawn).
-            if (cluster && grenade != null) grenade.PrepareAsCluster(grenadePrefab);
-
-            no.Spawn(destroyWithScene: true);
-
-            if (grenade != null)
-                grenade.ServerInit(NetworkObject, direction * force);
+            Chaos.IgnoreEachOther(shots, transform.root.gameObject);
         }
     }
 }

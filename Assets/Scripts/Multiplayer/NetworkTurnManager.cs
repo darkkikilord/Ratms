@@ -46,7 +46,14 @@ namespace Ratms.Networking
         public float MaxWindAcceleration => maxWindAcceleration;
 
         /// <summary>Segundos totales de cada turno (para la barra del HUD).</summary>
-        public float TurnDuration => TurnSecondsNet.Value > 0 ? TurnSecondsNet.Value : turnDuration;
+        public float TurnDuration
+        {
+            get
+            {
+                float s = TurnSecondsNet.Value > 0 ? TurnSecondsNet.Value : turnDuration;
+                return Chaos.On(ChaosMod.ShortTurns) ? Mathf.Min(10f, s) : s;   // 0.84: modo Caos
+            }
+        }
 
         // =========================================================
         // Estado sincronizado
@@ -179,6 +186,7 @@ namespace Ratms.Networking
             StatsOnSpawn();
             ModesOnSpawn();
             SpectacleOnSpawn();
+            ChaosOnSpawn();   // 0.84
         }
 
         public override void OnNetworkDespawn()
@@ -186,6 +194,7 @@ namespace Ratms.Networking
             CurrentRatId.OnValueChanged -= OnCurrentRatChanged;
             ItemsOnDespawn();
             StatsOnDespawn();
+            ChaosOnDespawn();   // 0.84
             if (IsServer && NetworkManager.Singleton != null)
                 NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnected;
             if (Instance == this) Instance = null;
@@ -340,6 +349,7 @@ namespace Ratms.Networking
             if (wasRealTurn && ModesOnTurnEnd(CurrentTeam.Value)) return;   // 0.25: la Colina puede acabar la partida
             if (wasRealTurn) SpectacleOnTurnEnd();   // 0.27: rayos de la tormenta
             if (wasRealTurn) FunOnTurnEnd(CurrentRatId.Value);   // 0.50: pegamento, lapa, climas...
+            if (wasRealTurn) ChaosTurnEndServer();   // 0.84
             if (SuddenDeath.Value && wasRealTurn)
                 WaterRise.Value += MatchRules.SuddenDeathRisePerTurn;
 
@@ -349,6 +359,7 @@ namespace Ratms.Networking
             if ((deathsThisTurn > 0 || bigHitsThisTurn > 0) && SlowMotion.Enabled) transitionTimer += DeathReplay.Length;
             // 0.41: la repetición de una muerte empieza al reventar el TNT, que llega más tarde.
             if (deathsThisTurn > 0 && DeathBlastNet.Value && SlowMotion.Enabled) transitionTimer += DeathBomb.Fuse;
+            transitionTimer += TakeChaosTransition();   // 0.84: cartas, bombardeo...
             deathsThisTurn = 0;
             bigHitsThisTurn = 0;
             CurrentTurnClientId.Value = ulong.MaxValue;
@@ -395,6 +406,7 @@ namespace Ratms.Networking
                     TurnTimeRemaining.Value = TurnDuration;
                     Wind.Value = RollWind();
                     TelemetryOnTurnBegin();   // 0.82: cierra la cuenta del arma del turno anterior
+                    NetworkDestructibleTerrain.Instance?.BroadcastHashServer();   // 0.95: ¿todos con el mismo mapa?
                     ItemsOnTurnBegin();
                     PoisonOnTurnBegin();
                     ModesOnTurnBegin();
@@ -445,6 +457,7 @@ namespace Ratms.Networking
 
         private float RollWind()
         {
+            if (Chaos.On(ChaosMod.Hurricane)) return Random.value < 0.5f ? -1f : 1f;   // 0.84: modo Caos
             bool storm = WeatherFx.Current == Weather.Tormenta;   // 0.30: en la tormenta el viento SIEMPRE sopla fuerte
             if (!windEnabled || (!storm && Random.value < calmChance)) return 0f;
             float magnitude = Mathf.Max(0.1f, Random.value * Random.value * 1.4f);

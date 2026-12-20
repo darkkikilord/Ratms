@@ -214,6 +214,7 @@ namespace Ratms.Networking
         {
             if (!IsServer || exploded) return;
             exploded = true;
+            float explosionRadius = Chaos.BlastRadius(this.explosionRadius);   // 0.84: modo Caos
 
             // 1) Daño en área con falloff lineal.
             var hits = Physics2D.OverlapCircleAll(at, explosionRadius, damageMask);

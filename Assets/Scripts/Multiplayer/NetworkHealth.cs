@@ -378,6 +378,7 @@ namespace Ratms.Networking
             using var perfScope = Ratms.World.PerfProbe.Time("Daño: aplicar a una rata");   // 0.83: prueba de rendimiento
             if (!IsServer) return;
             if (IsDead.Value || amount <= 0) return;
+            if (Chaos.On(ChaosMod.Glass) && type != DamageType.Water && type != DamageType.Drown) amount *= 3;   // 0.84: ratas de cristal
 
             int newHp = Mathf.Max(0, CurrentHealth.Value - amount);
             int lost = CurrentHealth.Value - newHp;
@@ -469,6 +470,7 @@ namespace Ratms.Networking
 
             // 0.24: las ratas pesadas vuelan menos, las enanas más.
             if (move != null) force *= move.Body.knock;
+            if (Chaos.On(ChaosMod.Shove)) force *= 1.75f;   // 0.84: √3 de velocidad = el triple de lejos
             rb.AddForce(force, ForceMode2D.Impulse);
         }
 

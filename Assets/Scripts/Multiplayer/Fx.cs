@@ -428,6 +428,19 @@ namespace Ratms.Networking
             });
         }
 
+        /// <summary>0.84 — Lengua de fuego del jetpack hacia abajo, con su humillo.</summary>
+        public static void JetFlame(Vector2 at, float size)
+        {
+            ref var f = ref I.New(at, new Vector2(Random.Range(-0.5f, 0.5f), Random.Range(-4.5f, -3f)), Random.Range(0.16f, 0.26f), Cloud(Random.Range(0, 4)));
+            f.drag = 1f; f.s0 = 0.17f * size; f.s1 = 0.04f * size;
+            f.c0 = new Color(0.8f, 0.95f, 1f, 1f); f.cm = new Color(1f, 0.65f, 0.15f, 0.95f); f.c1 = new Color(0.8f, 0.15f, 0.05f, 0f); f.midT = 0.3f;
+            if (Random.value > 0.3f) return;
+            float g = Random.Range(0.55f, 0.75f);
+            ref var s = ref I.New(at + Vector2.down * 0.35f, new Vector2(Random.Range(-0.4f, 0.4f), -1.2f), Random.Range(0.5f, 0.9f), Cloud(Random.Range(0, 4)));
+            s.drag = 1.5f; s.wind = 0.3f; s.s0 = 0.12f * size; s.s1 = 0.42f * size;
+            s.c0 = new Color(g, g, g, 0.45f); s.c1 = new Color(g, g, g, 0f);
+        }
+
         /// <summary>Bocanada de humo para la estela de un proyectil.</summary>
         public static void TrailPuff(Vector2 at)
         {

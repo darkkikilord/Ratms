@@ -100,4 +100,46 @@ public static class RatmsPrefabSetup
         Debug.Log($"[RatmsPrefabSetup] Añadido {typeof(T).Name} a la rata.");
         return true;
     }
+
+    // ------------------------------------------------------------------
+    //  0.95 — LIMPIEZA: componentes del juego de UN jugador (antes del
+    //  multijugador) que seguían pegados a los prefabs sin hacer nada.
+    //  Hay que quitarlos ANTES de borrar sus scripts, o los prefabs se
+    //  quedarían con "Missing Script".
+    //    Unity.exe -batchmode -quit -projectPath <repo> -executeMethod RatmsPrefabSetup.RemoveLegacyComponents
+    // ------------------------------------------------------------------
+    [MenuItem("Ratms/Setup/Quitar componentes viejos (un jugador)")]
+    public static void RemoveLegacyComponents()
+    {
+        int n = 0;
+        // Primero el prefab anidado (el lanzamisiles de la mano), luego la rata que lo contiene
+        n += Strip("Assets/Prefabs/armas/misil_0.prefab", "missile");
+        n += Strip("Assets/Prefabs/armas/lanzamisiles_0.prefab", "Bazooka", "TrajectoryLine");
+        n += Strip(RatPrefabPath, "Health", "Playermovement", "Bazooka", "TrajectoryLine");
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[RatmsPrefabSetup] Componentes viejos quitados: {n}");
+    }
+
+    private static int Strip(string path, params string[] typeNames)
+    {
+        var root = PrefabUtility.LoadPrefabContents(path);
+        int n = 0;
+        try
+        {
+            foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (mb == null || System.Array.IndexOf(typeNames, mb.GetType().Name) < 0) continue;
+                var go = mb.gameObject;
+                bool trajectory = mb.GetType().Name == "TrajectoryLine";
+                Object.DestroyImmediate(mb, true);
+                n++;
+                // La línea de trayectoria vieja traía su LineRenderer (apagado): fuera también
+                if (trajectory && go.GetComponent<LineRenderer>() is LineRenderer lr) Object.DestroyImmediate(lr, true);
+            }
+            if (n > 0) PrefabUtility.SaveAsPrefabAsset(root, path);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+        Debug.Log($"[RatmsPrefabSetup] {path}: {n} componentes viejos quitados");
+        return n;
+    }
 }

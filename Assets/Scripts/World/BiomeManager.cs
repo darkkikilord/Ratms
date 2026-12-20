@@ -101,7 +101,7 @@ namespace Ratms.World
         // ==============================================================
         private static BiomeDefinition[] BuildDefaultBiomes()
         {
-            return new[] { BuildMeadow(), BuildSewer(), BuildKitchen(), BuildDump(), BuildArctic(), BuildDesert(), BuildGraveyard(), BuildFactory(), BuildHemicycle() };   // 0.50
+            return new[] { BuildMeadow(), BuildSewer(), BuildKitchen(), BuildDump(), BuildArctic(), BuildDesert(), BuildGraveyard(), BuildFactory(), BuildHemicycle(), BuildBar(), BuildFair() };   // 0.90: almacén y feria   // 0.50
         }
 
         private static BiomeDefinition BuildMeadow()

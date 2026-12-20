@@ -10,8 +10,7 @@ namespace Ratms.Networking
     ///   · Lluvia ácida: al acabar cada turno, las ratas SIN TECHO pierden 3.
     ///   · Granizo: de vez en cuando una piedra de hielo le da a una rata al
     ///     descubierto (1-3 y un empujoncito).
-    ///   · Tornado: cruza el mapa de lado a lado; lo que pilla sube dando
-    ///     vueltas y sale despedido por arriba. La X viaja por red
+    ///   · Tornado: cruza el mapa por el fondo y arrastra a todas por igual, sin mirar el terreno
     ///     (<see cref="TornadoX"/>) para que todos lo dibujen en el mismo sitio.
     ///  La ola de calor, la helada y la noche no necesitan servidor (ver
     ///  <see cref="WeatherRules"/>, <see cref="Ratms.World.TerrainFeatures050"/>
@@ -79,44 +78,53 @@ namespace Ratms.Networking
             WeatherFxClientRpc(1, hit.BodyCenter);
         }
 
+        /// <summary>Hasta dónde agarra a cada lado del centro (u). Igual a cualquier altura.</summary>
+        public const float TornadoReach = 2.3f;
+        private readonly Dictionary<NetworkHealth, float> tornadoSince = new();
+
+        /// <summary>
+        ///  0.84 — (Servidor) El tornado va al FONDO: no mira el terreno para nada.
+        ///  Cruza el mapa de punta a punta y arrastra igual a la que está en una
+        ///  colina que a la del fondo de un hoyo o de una cueva: la levanta, se la
+        ///  lleva con él y, al cabo de un rato, la escupe hacia delante.
+        /// </summary>
         private void TornadoTick()
         {
             if (weatherTerrain == null) weatherTerrain = FindFirstObjectByType<DestructibleTerrain>();
             var t = weatherTerrain;
             if (t == null) return;
-            float x0 = t.transform.position.x + 3f, x1 = t.transform.position.x + t.WorldSize.x - 3f;
-            if (!tornadoPlaced) { tornadoPlaced = true; TornadoX.Value = Mathf.Lerp(x0, x1, Random.Range(0.15f, 0.35f)); tornadoDir = 1f; }
-            // Anda despacito (y a veces cambia de idea)
-            float x = TornadoX.Value + tornadoDir * 1.15f * Time.deltaTime;
-            if (x < x0 || x > x1 || Random.value < Time.deltaTime * 0.03f) tornadoDir = -tornadoDir;
+            float x0 = t.transform.position.x + 2f, x1 = t.transform.position.x + t.WorldSize.x - 2f;
+            if (!tornadoPlaced) { tornadoPlaced = true; tornadoDir = Random.value < 0.5f ? 1f : -1f; TornadoX.Value = tornadoDir > 0f ? x0 : x1; }
+            float x = TornadoX.Value + tornadoDir * 1.9f * Time.deltaTime;
+            if (x < x0 || x > x1) tornadoDir = -tornadoDir;   // solo da la vuelta en los bordes: nadie se libra
             TornadoX.Value = Mathf.Clamp(x, x0, x1);
 
             if (Time.time < nextTornadoTick) return;
             nextTornadoTick = Time.time + 0.1f;
             float tx = TornadoX.Value;
-            float baseY = Weather050.GroundBelow(tx, t);
             foreach (var h in new List<NetworkHealth>(LivingRats()))
             {
-                Vector2 b = h.BodyCenter;
-                float dx = b.x - tx;
-                if (Mathf.Abs(dx) > 1.7f || b.y > baseY + 11f || b.y < baseY - 2f) continue;
-                if (b.y > baseY + 7.5f)
+                float dx = h.BodyCenter.x - tx;
+                if (Mathf.Abs(dx) > TornadoReach) { tornadoSince.Remove(h); continue; }
+                if (tornadoFling.TryGetValue(h, out float calm) && Time.time < calm) continue;
+                if (!tornadoSince.TryGetValue(h, out float since)) { tornadoSince[h] = since = Time.time; WeatherFxClientRpc(2, h.BodyCenter); }
+                if (Time.time - since > 2.2f)
                 {
-                    // Arriba del todo: ¡fuera! (con un rato de calma para no volver a cogerla al momento)
-                    if (tornadoFling.TryGetValue(h, out float until) && Time.time < until) continue;
-                    tornadoFling[h] = Time.time + 2.5f;
-                    h.ApplyKnockbackClientRpc(new Vector2((dx >= 0f ? 1f : -1f) * Random.Range(6f, 9f), Random.Range(3f, 6f)), 0.9f);
-                    WeatherFxClientRpc(2, b);
+                    // ¡Fuera! (con un rato de calma para no volver a cogerla al momento)
+                    tornadoSince.Remove(h);
+                    tornadoFling[h] = Time.time + 4f;
+                    h.ApplyKnockbackClientRpc(new Vector2(tornadoDir * Random.Range(5f, 8f), Random.Range(3f, 5f)), 0.9f);
                     continue;
                 }
-                if (tornadoFling.TryGetValue(h, out float cd) && Time.time < cd) continue;
-                h.PushClientRpc(new Vector2(-dx * 0.45f + tornadoDir * 0.35f, 1.15f), 0.3f);
+                // Tira hacia el centro, la sube y la lleva en la dirección en que avanza
+                h.PushClientRpc(new Vector2(-dx * 0.5f + tornadoDir * 0.6f, 1.1f), 0.3f);
             }
-            foreach (var col in Physics2D.OverlapBoxAll(new Vector2(tx, baseY + 5f), new Vector2(3.2f, 10f), 0f))
+            var mid = new Vector2(tx, t.transform.position.y + t.WorldSize.y * 0.5f);
+            foreach (var col in Physics2D.OverlapBoxAll(mid, new Vector2(TornadoReach * 2f, t.WorldSize.y + 8f), 0f))
             {
                 var body = col != null ? col.attachedRigidbody : null;
                 if (body == null || body.bodyType != RigidbodyType2D.Dynamic || col.GetComponentInParent<NetworkHealth>() != null) continue;
-                body.linearVelocity = new Vector2(body.linearVelocity.x + (tx - body.position.x) * 0.3f, Mathf.Max(body.linearVelocity.y, 6f));
+                body.linearVelocity = new Vector2(body.linearVelocity.x + (tx - body.position.x) * 0.3f + tornadoDir * 0.4f, Mathf.Max(body.linearVelocity.y, 6f));
             }
         }
 

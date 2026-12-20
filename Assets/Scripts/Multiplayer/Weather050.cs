@@ -11,7 +11,7 @@ namespace Ratms.Networking
     ///   · Ola de calor: cielo anaranjado y aire que tiembla.
     ///   · Helada: nieve suave y el mar congelado (hielo de verdad en el terreno).
     ///   · Granizo: piedras de hielo cayendo.
-    ///   · Tornado: un remolino de polvo y escombros que cruza el mapa.
+    ///   · Tornado: un embudo al fondo que cruza el mapa (TornadoFx.cs).
     ///   · Noche cerrada: todo a oscuras salvo lo que alumbra (ver <see cref="NightOverlay"/>).
     /// </summary>
     public static class Weather050
@@ -200,82 +200,6 @@ namespace Ratms.Networking
             if (tex == null || Event.current.type != EventType.Repaint) return;
             GUI.depth = 55;   // por detrás de los menús, el HUD y el arsenal
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), tex, ScaleMode.StretchToFill, true);
-        }
-    }
-
-    // =====================================================================
-    //  TORNADO (dibujo; el empuje lo hace el servidor)
-    // =====================================================================
-    public class TornadoFx : MonoBehaviour
-    {
-        private const int N = 90;
-        private readonly SpriteRenderer[] dust = new SpriteRenderer[N];
-        private readonly float[] h = new float[N], ph = new float[N], sp = new float[N];
-        private float x, baseY, nextBase, nextBlow, nextWhoosh;
-        private DestructibleTerrain terrain;
-
-        private void Start()
-        {
-            for (int i = 0; i < N; i++)
-            {
-                var go = new GameObject("polvo");
-                go.transform.SetParent(transform, false);
-                dust[i] = go.AddComponent<SpriteRenderer>();
-                bool debris = i % 7 == 0;
-                dust[i].sprite = debris ? null : Weather050.SoftDot();
-                if (debris)
-                {
-                    var t = new Texture2D(2, 2) { filterMode = FilterMode.Point };
-                    var c = new Color(0.35f, 0.25f, 0.15f, 1f);
-                    t.SetPixels(new[] { c, c, c, c }); t.Apply();
-                    dust[i].sprite = Sprite.Create(t, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 32f);
-                }
-                h[i] = Random.value; ph[i] = Random.value * Mathf.PI * 2f; sp[i] = Random.Range(3.5f, 6f);
-            }
-        }
-
-        private void Update()
-        {
-            var tm = NetworkTurnManager.Instance;
-            if (tm == null) return;
-            if (terrain == null) terrain = FindFirstObjectByType<DestructibleTerrain>();
-            float target = tm.TornadoX.Value;
-            x = Mathf.Abs(x - target) > 6f ? target : Mathf.Lerp(x, target, 1f - Mathf.Exp(-4f * Time.deltaTime));
-            if (Time.time >= nextBase) { nextBase = Time.time + 0.25f; baseY = Weather050.GroundBelow(x, terrain); }
-            const float height = 10f;
-            for (int i = 0; i < N; i++)
-            {
-                h[i] += Time.deltaTime * 0.12f;
-                if (h[i] > 1f) h[i] -= 1f;
-                ph[i] += Time.deltaTime * sp[i];
-                float r = 0.35f + h[i] * h[i] * 2.6f;
-                float s = Mathf.Sin(ph[i]);
-                var p = new Vector3(x + Mathf.Cos(ph[i]) * r + Mathf.Sin(Time.time * 1.3f + h[i] * 4f) * 0.4f * h[i], baseY + h[i] * height, 0f);
-                var t = dust[i].transform;
-                t.position = p;
-                bool debris = i % 7 == 0;
-                t.localScale = Vector3.one * (debris ? 1.2f : 0.6f + h[i] * 1.4f);
-                float a = debris ? 1f : 0.33f * (1f - h[i] * 0.4f);
-                float shade = 0.5f + 0.25f * s;
-                dust[i].color = debris ? Color.white : new Color(0.55f * shade + 0.25f, 0.48f * shade + 0.2f, 0.38f * shade + 0.15f, a);
-                dust[i].sortingOrder = s > 0f ? 65 : 30;   // delante o detrás de las ratas, según el giro
-            }
-            // Lo que solo existe en cada PC (trozos, gas, gotas) también se lo lleva
-            if (Time.time >= nextBlow)
-            {
-                nextBlow = Time.time + 0.15f;
-                Vector2 o = new Vector2(x, baseY - 0.3f);
-                BodyParts.Blow(o, Vector2.up, 6f, 1.6f);
-                GasSystem.Blow(o, Vector2.up, 8f, 1f);
-                WaterSystem.Blow(o, Vector2.up, 8f, 1.2f);
-            }
-            var cam = Camera.main;
-            if (cam != null && Time.time >= nextWhoosh)
-            {
-                nextWhoosh = Time.time + 1.3f;
-                float vol = Mathf.Clamp01(1.3f - Mathf.Abs(cam.transform.position.x - x) / 20f);
-                if (vol > 0.05f) Sfx.Play(Sfx.Id.Whoosh, 0.5f * vol, 0.15f);
-            }
         }
     }
 

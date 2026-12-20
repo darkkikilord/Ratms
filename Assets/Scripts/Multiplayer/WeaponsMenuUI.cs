@@ -63,10 +63,12 @@ namespace Ratms.Networking
             Swap = 51, TiedBalloon = 52, Geyser = 53, Roulette = 54, Promise = 55, Budget = 56, Fireworks = 57, Boomerang = 58,
             Fan = 59, Magnet = 60, Foam = 61, Glue = 62, Hornets = 63, ShrinkRay = 64, GrowRay = 65,
             RatCannon = 66, Cart = 67, Plunger = 68, Limpet = 69, MysteryBox = 70,
+            // 0.84
+            Jetpack = 71,
         }
 
         /// <summary>Número de armas (tamaño del bloque de munición por equipo en la red).</summary>
-        public const int Count = 71;
+        public const int Count = 72;
 
         private struct WeaponEntry
         {
@@ -555,7 +557,7 @@ namespace Ratms.Networking
             ("Armas de fuego", new[] { WeaponId.Shotgun, WeaponId.MachineGun, WeaponId.Pistol, WeaponId.Roulette, WeaponId.Sniper, WeaponId.Bow, WeaponId.Boomerang, WeaponId.Flamethrower, WeaponId.Fireball, WeaponId.Homing }),
             ("Cuerpo a cuerpo", new[] { WeaponId.Bat, WeaponId.Bayonet, WeaponId.FirePunch, WeaponId.Prod, WeaponId.Kamikaze, WeaponId.Cart, WeaponId.RatCannon }),
             ("Animales y trampas", new[] { WeaponId.RatBomb, WeaponId.RabidRat, WeaponId.GrannyRat, WeaponId.StinkRat, WeaponId.Mole, WeaponId.Stampede, WeaponId.Mine, WeaponId.GasCan, WeaponId.Cheese, WeaponId.Hornets }),
-            ("Movimiento y obras", new[] { WeaponId.Rope, WeaponId.Teleport, WeaponId.SuperJump, WeaponId.Parachute, WeaponId.Shovel, WeaponId.Blowtorch, WeaponId.Drill, WeaponId.Sandbags, WeaponId.Girder, WeaponId.Foam }),
+            ("Movimiento y obras", new[] { WeaponId.Rope, WeaponId.Jetpack, WeaponId.Teleport, WeaponId.SuperJump, WeaponId.Parachute, WeaponId.Shovel, WeaponId.Blowtorch, WeaponId.Drill, WeaponId.Sandbags, WeaponId.Girder, WeaponId.Foam }),
             ("Desde el cielo", new[] { WeaponId.AirStrike, WeaponId.Napalm, WeaponId.Pigeon, WeaponId.MineStrike, WeaponId.Anvil, WeaponId.Meteors, WeaponId.Earthquake, WeaponId.Geyser }),
             ("Trucos sucios", new[] { WeaponId.Swap, WeaponId.TiedBalloon, WeaponId.Fan, WeaponId.Magnet, WeaponId.Glue, WeaponId.ShrinkRay, WeaponId.GrowRay, WeaponId.Plunger, WeaponId.MysteryBox }),
             ("Agua, política y utilidades", new[] { WeaponId.WaterGun, WeaponId.WaterBalloon, WeaponId.Promise, WeaponId.Budget, WeaponId.Medkit, WeaponId.Scales, WeaponId.SelectRat, WeaponId.None }),

@@ -156,6 +156,7 @@ namespace Ratms.Networking
         // ==============================================================
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkNinjaRope.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // Si se acaba el turno (o muere), soltamos.
             if (IsOwner && IsAttached && movement != null && !movement.CanControlNow) Release();
 

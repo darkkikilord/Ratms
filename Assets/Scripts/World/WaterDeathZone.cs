@@ -457,6 +457,7 @@ namespace Ratms.World
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: WaterDeathZone.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var tm = Ratms.Networking.NetworkTurnManager.Instance;
             float targetRise = tm != null ? tm.WaterRise.Value + tm.Tide.Value : 0f;   // 0.50: + la marea
             currentRise = Mathf.MoveTowards(currentRise, targetRise, 0.6f * Time.deltaTime);
@@ -490,6 +491,7 @@ namespace Ratms.World
 
         private void FixedUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: WaterDeathZone.FixedUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // SOLO el servidor decide muertes. Los clientes solo ven el agua.
             if (!IsServerActive()) return;
             if (Time.time < nextCheckTime) return;

@@ -197,6 +197,7 @@ namespace Ratms.UI
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Loc.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // Textos que el código cambia a menudo (estado del lobby...): se
             // traducen solos al frame siguiente.
             if (text != null && lastShown != null && text.text != lastShown) Apply();

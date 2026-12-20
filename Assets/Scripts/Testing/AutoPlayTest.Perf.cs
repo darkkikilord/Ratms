@@ -47,7 +47,12 @@ namespace Ratms.Testing
             if (finished) yield break;
             yield return new WaitForSeconds(3f);
 
+            Ratms.World.PerfProbe.Reset();
+            Ratms.World.PerfProbe.On = true;
+            int f0 = Time.frameCount;
             yield return PerfSample("Partida quieta (40 ratas, tormenta)", 6f);
+            Ratms.World.PerfProbe.On = false;
+            Log($"Rendimiento · quién crea basura en la partida quieta (por fotograma):{Ratms.World.PerfProbe.Report(true, Time.frameCount - f0, 25)}");
             yield return SeamWalk(tm);
             var cam = FindFirstObjectByType<CameraFollow>();
             if (cam != null)

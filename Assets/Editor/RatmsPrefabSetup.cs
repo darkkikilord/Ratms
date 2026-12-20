@@ -115,7 +115,15 @@ public static class RatmsPrefabSetup
         // Primero el prefab anidado (el lanzamisiles de la mano), luego la rata que lo contiene
         n += Strip("Assets/Prefabs/armas/misil_0.prefab", "missile");
         n += Strip("Assets/Prefabs/armas/lanzamisiles_0.prefab", "Bazooka", "TrajectoryLine");
-        n += Strip(RatPrefabPath, "Health", "Playermovement", "Bazooka", "TrajectoryLine");
+        n += Strip(RatPrefabPath, "Health", "PlayerMovement", "Bazooka", "TrajectoryLine");
+        // El "probador" del terreno (clic = agujero) seguía en la escena de partida, apagado
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/Escenario_TerrainTest.unity");
+        int s = 0;
+        foreach (var root in scene.GetRootGameObjects())
+            foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true))
+                if (mb != null && mb.GetType().Name == "DestructibleTerrainTester") { Object.DestroyImmediate(mb); s++; }
+        if (s > 0) UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene);
+        n += s;
         AssetDatabase.SaveAssets();
         Debug.Log($"[RatmsPrefabSetup] Componentes viejos quitados: {n}");
     }

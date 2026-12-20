@@ -346,6 +346,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: MultiplayerMenuController.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (multiplayerPanel != null && multiplayerPanel.activeInHierarchy) WireQuickMatch();
         }
 
@@ -512,6 +513,7 @@ namespace Ratms.Networking
         // ================================================================
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: MultiplayerMenuController.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // Refresco defensivo mientras el lobby esté abierto, por si se pierde
             // algún evento (poco común pero nos curamos en salud).
             if (lobbyPanel != null && lobbyPanel.activeInHierarchy)

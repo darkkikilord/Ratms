@@ -263,6 +263,7 @@ namespace Ratms.World
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: DestructibleTerrain.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (pendingAt > 0f && Time.time >= pendingAt) FlushPending();   // 0.80: el escombro llega al suelo
             if (dirty)
             {

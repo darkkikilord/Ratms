@@ -309,6 +309,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: RatAppearance.Gore050.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             t += Time.deltaTime;
             const float walk = 1.5f, fall = 0.35f;
             float k = Mathf.Min(t, walk);
@@ -347,6 +348,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: RatAppearance.Gore050.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             t += Time.deltaTime;
             // Cae hasta el suelo
             Vector2 p = transform.position;
@@ -386,6 +388,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: RatAppearance.Gore050.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             t += Time.deltaTime;
             bool on = ((int)(t * 14f)) % 2 == 0;
             sr.sprite = on ? xray : charred;
@@ -416,6 +419,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: RatAppearance.Gore050.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var sea = Ratms.World.WaterDeathZone.Current;
             if (sea == null) return;
             x += NetworkTurnManager.WindAcceleration * 0.03f * Time.deltaTime;

@@ -126,6 +126,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: LobbySync.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var nm = NetworkManager.Singleton;
             bool listening = nm != null && nm.IsListening && nm.CustomMessagingManager != null;
             if (!listening)

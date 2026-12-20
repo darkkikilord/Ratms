@@ -75,6 +75,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ShootingCoach.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             bool on = TryContext(out var rat, out var w, out var kind) && !rat.FiredThisTurn && !Learned(kind);
             // ¿Ha disparado? Cuenta como un uso de ese tipo de arma.
             if (rat != null && rat.FiredThisTurn && !wasFired && lastKind != Kind.None && !InTest)
@@ -131,6 +132,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ShootingCoach.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (Event.current.type != EventType.Repaint) return;
             if (!TryContext(out var rat, out var w, out var kind) || rat.FiredThisTurn || Learned(kind)) return;
             var cam = Camera.main;

@@ -17,8 +17,23 @@ namespace Ratms.Networking
         private float builtScale = -1f;
         private readonly System.Collections.Generic.List<Rect> labelRects = new();
 
+        private static readonly System.Collections.Generic.List<NetworkPlayerMovement> all = new();
+        private static ulong sortTurn;
+        private static Vector2 sortCam;
+        private static System.Comparison<NetworkPlayerMovement> byTurnThenDistance;
+        /// <summary>La rata del turno primero; luego, de la más cercana a la cámara a la más lejana.</summary>
+        private static int ByTurnThenDistance(NetworkPlayerMovement a, NetworkPlayerMovement b)
+        {
+            bool ta = a != null && sortTurn == a.NetworkObjectId, tb = b != null && sortTurn == b.NetworkObjectId;
+            if (ta != tb) return ta ? -1 : 1;
+            float da = a != null ? ((Vector2)a.transform.position - sortCam).sqrMagnitude : float.MaxValue;
+            float db = b != null ? ((Vector2)b.transform.position - sortCam).sqrMagnitude : float.MaxValue;
+            return da.CompareTo(db);
+        }
+
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: OffscreenRatMarkers.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = 10;   // por DEBAJO de menús y paneles (más profundidad = más al fondo)
             if (Event.current.type != EventType.Repaint) return;
             if (cam == null) cam = GetComponent<Camera>() != null ? GetComponent<Camera>() : Camera.main;
@@ -36,16 +51,13 @@ namespace Ratms.Networking
             // cercanas; un NOMBRE que pisaría a otro ya dibujado no se pone (la
             // flecha sí, para saber que por ahí hay alguien).
             labelRects.Clear();
-            var all = FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None);
-            var camPos = (Vector2)cam.transform.position;
-            System.Array.Sort(all, (a, b) =>
-            {
-                bool ta = a != null && tm.CurrentRatId.Value == a.NetworkObjectId, tb = b != null && tm.CurrentRatId.Value == b.NetworkObjectId;
-                if (ta != tb) return ta ? -1 : 1;
-                float da = a != null ? ((Vector2)a.transform.position - camPos).sqrMagnitude : float.MaxValue;
-                float db = b != null ? ((Vector2)b.transform.position - camPos).sqrMagnitude : float.MaxValue;
-                return da.CompareTo(db);
-            });
+            // 0.95: lista de ratas compartida y comparador guardado (antes, un array y una
+            // función nuevos en cada llamada de dibujo: basura en cada fotograma)
+            all.Clear();
+            all.AddRange(NetworkPlayerMovement.All);
+            sortTurn = tm.CurrentRatId.Value;
+            sortCam = (Vector2)cam.transform.position;
+            all.Sort(byTurnThenDistance ??= ByTurnThenDistance);
             foreach (var m in all)
             {
                 if (m == null || !m.IsSpawned || m.IsTestDummy) continue;

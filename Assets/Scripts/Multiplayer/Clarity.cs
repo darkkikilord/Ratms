@@ -21,6 +21,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Clarity.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (health == null) return;
             bool alive = health.IsSpawned && !health.IsDead.Value && gameObject.activeInHierarchy;
             int sig = !alive ? 0 : (health.Injuries.Value | (health.Poisoned ? 256 : 0));
@@ -75,6 +76,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Clarity.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var tm = NetworkTurnManager.Instance;
             var rat = tm != null && tm.IsSpawned && !tm.InTransition.Value ? tm.CurrentRat : null;
             if (rat == null || !rat.gameObject.activeInHierarchy)

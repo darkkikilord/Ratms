@@ -51,6 +51,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: LobbyCard.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var nm = NetworkManager.Singleton;
             if (menu == null || !menu.LobbyVisible || nm == null || !nm.IsListening) { CloseEditor(); return; }
             if (editor != null) return;   // 0.51: editando "Mi equipo": la tarjeta se esconde

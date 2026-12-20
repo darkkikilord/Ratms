@@ -72,6 +72,7 @@ namespace Ratms.UI
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: TeamEditor.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             TrenchGUI.Begin();
             var r = new Rect((TrenchGUI.VW - 1260f) * 0.5f, (TrenchGUI.VH - 960f) * 0.5f, 1260f, 960f);   // 0.50: más ancho (13 piezas)
             TrenchGUI.Panel(r);

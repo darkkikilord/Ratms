@@ -153,6 +153,7 @@ namespace Ratms.Networking
         // ==============================================================
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkShotgun.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             bool show = IsEquipped && movement != null;
             if (gun == null && show) gun = MakeGun();
             if (gun != null && gun.gameObject.activeSelf != show) gun.gameObject.SetActive(show);

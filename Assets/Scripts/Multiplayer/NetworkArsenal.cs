@@ -409,6 +409,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkArsenal.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var id = Equipped;
             bool inHand = (id == WeaponsMenuUI.WeaponId.Flamethrower || id == WeaponsMenuUI.WeaponId.MachineGun || id == WeaponsMenuUI.WeaponId.WaterGun)
                           && movement != null && (ownHealth == null || !ownHealth.IsDead.Value);
@@ -510,6 +511,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkArsenal.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             pos.x += dir * speed * Time.deltaTime;
             // Cabeceo suave: así parece que vuela y no que se desliza.
             transform.position = new Vector3(pos.x, pos.y + Mathf.Sin(Time.time * 3f) * 0.08f, 0f);

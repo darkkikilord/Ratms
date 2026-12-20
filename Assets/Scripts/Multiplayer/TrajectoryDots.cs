@@ -198,6 +198,7 @@ namespace Ratms.Networking
         // ==============================================================
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: TrajectoryDots.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!visible || firePoint == null) return;
             if (ownerRoot == null)
             {

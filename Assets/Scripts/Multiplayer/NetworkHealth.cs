@@ -324,6 +324,7 @@ namespace Ratms.Networking
         private float nextDrip;
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkHealth.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!IsSpawned || IsDead.Value || MaxHealth <= 0) return;
             float hp = CurrentHealth.Value / (float)MaxHealth;
             if (hp >= 0.35f || Time.time < nextDrip) return;

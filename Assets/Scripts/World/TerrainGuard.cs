@@ -54,6 +54,7 @@ namespace Ratms.World
 
         private void FixedUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: TerrainGuard.FixedUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (rb == null || !rb.simulated || rb.bodyType != RigidbodyType2D.Dynamic) { hasLast = false; return; }
             // Recién creado, la física aún puede tener la posición del prefab.
             if (Time.time - enabledAt < 0.1f) return;

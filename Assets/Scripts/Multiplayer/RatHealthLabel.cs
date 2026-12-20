@@ -108,6 +108,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: RatHealthLabel.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (labelGO == null) return;
             // Si la rata muere (transform desactivado), ocultamos el label.
             if (transform == null || !gameObject.activeInHierarchy)

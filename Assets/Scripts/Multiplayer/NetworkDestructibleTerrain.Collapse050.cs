@@ -31,6 +31,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkDestructibleTerrain.Collapse050.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!IsServer || collapseQueue.Count == 0) return;
             for (int k = collapseQueue.Count - 1; k >= 0; k--)
             {

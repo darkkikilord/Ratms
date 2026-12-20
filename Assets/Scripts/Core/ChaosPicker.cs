@@ -36,6 +36,7 @@ namespace Ratms.UI
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ChaosPicker.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -40;
             TrenchGUI.Begin();
             TrenchGUI.Dim(0.6f);

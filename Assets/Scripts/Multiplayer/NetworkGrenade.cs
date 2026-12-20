@@ -283,6 +283,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGrenade.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // Todos descuentan (para pintar la cuenta atrás); solo el
             // servidor decide la explosión.
             timeRemaining = fuseNet.Value - (Time.time - spawnTime);
@@ -302,6 +303,7 @@ namespace Ratms.Networking
         /// <summary>VIENTO (solo servidor, que es quien simula). Ver NetworkMissile.</summary>
         private void FixedUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGrenade.FixedUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!IsServer || exploded || rb == null || !rb.simulated) return;
             float accel = NetworkTurnManager.WindAcceleration * windFactor;
             if (Mathf.Abs(accel) > 0.0001f)
@@ -311,6 +313,14 @@ namespace Ratms.Networking
         // ==============================================================
         // COLISIÓN: la granada REBOTA, no explota
         // ==============================================================
+        /// <summary>0.84: granada de goma rodando casi parada → ¡boing! hacia arriba (que rebote "como loca" de verdad).</summary>
+        private void OnCollisionStay2D(Collision2D collision)
+        {
+            if (!rubber || !IsServer || exploded || rb == null) return;
+            if (rb.linearVelocity.sqrMagnitude < 16f)
+                rb.linearVelocity = new Vector2(Random.Range(-3f, 3f), Random.Range(7f, 9f));
+        }
+
         private void OnCollisionEnter2D(Collision2D collision)
         {
             if (!IsServer || exploded) return;
@@ -475,6 +485,7 @@ namespace Ratms.Networking
         // ==============================================================
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGrenade.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // Antes solo lo veía el que la lanzaba, y además solo en el HOST
             // (ownerNetObj solo existe en el servidor y el fusible solo se
             // descontaba allí). Ahora lo ven TODOS: es información de la

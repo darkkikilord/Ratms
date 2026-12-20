@@ -84,6 +84,7 @@ namespace Ratms.Networking
         // ==============================================================
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkBazooka.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // Visual del bazooka: se gestiona en TODOS los clientes (sincronizado).
             ApplyWeaponVisibility();
 

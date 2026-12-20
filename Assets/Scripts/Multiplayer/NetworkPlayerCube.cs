@@ -61,6 +61,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkPlayerCube.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // 🔑 Solo el DUEÑO del cubo procesa el input.
             //    Los otros clientes verán el cubo moverse gracias al NetworkTransform.
             if (!IsOwner) return;

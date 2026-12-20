@@ -564,8 +564,16 @@ namespace Ratms.Networking
                 Debug.LogWarning($"[NetworkPlayerMovement] {name}: bodySprite no encontrado, el flip no se verá.");
         }
 
+        /// <summary>
+        ///  0.95 — Todas las ratas en partida (se apuntan al aparecer y se borran al
+        ///  desaparecer). Recorrerla no crea basura, a diferencia de
+        ///  FindObjectsByType, que fabrica un array nuevo en cada llamada.
+        /// </summary>
+        public static readonly System.Collections.Generic.List<NetworkPlayerMovement> All = new();
+
         public override void OnNetworkSpawn()
         {
+            if (!All.Contains(this)) All.Add(this);   // 0.95
             Ratms.World.DestructibleTerrain.ShapeChanged += OnTerrainShapeChanged;
             if (IsServer && SpawnNextAsTestDummy)
             {
@@ -656,6 +664,7 @@ namespace Ratms.Networking
 
         public override void OnNetworkDespawn()
         {
+            All.Remove(this);   // 0.95
             DestroyStatusVisuals();   // 0.50
             Ratms.World.DestructibleTerrain.ShapeChanged -= OnTerrainShapeChanged;
             facingRight.OnValueChanged -= OnFacingChanged;
@@ -726,6 +735,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkPlayerMovement.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (IsServer) StatusServerUpdate();   // 0.50
             // El timer de "fin de turno tras disparar" corre aunque ya no podamos controlar,
             // para que el servidor efectivamente avance el turno.
@@ -1314,6 +1324,7 @@ namespace Ratms.Networking
 
         private void FixedUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkPlayerMovement.FixedUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (rb == null) return;
 
             // RED DE SEGURIDAD: el terreno es de bordes (EdgeCollider2D), que no
@@ -1739,6 +1750,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkPlayerMovement.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             ApplyFlipVisual(facingRight.Value);
             // LA MANO DE VERDAD: el weaponHolder era la mano del rig antiguo y
             // las armas flotaban delante de la rata nueva. Ahora lo llevamos a

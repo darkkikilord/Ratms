@@ -454,7 +454,6 @@ namespace Ratms.Testing
             yield return prepare("granizo", 0f);
             yield return ToOpenSky();
             h0 = me.CurrentHealth.Value;
-            int d0 = 0;
             yield return new WaitForSeconds(2f);
             yield return Capture("C03_granizo");
             yield return new WaitForSeconds(5f);

@@ -263,6 +263,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Career.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // 4 s cada cartel; si hay más esperando, 2,5 s.
             if (current != null && Time.unscaledTime - shownAt > (queue.Count > 0 ? 2.5f : 4f)) current = null;
             if (current == null && queue.Count > 0)
@@ -275,6 +276,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Career.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (current == null) return;
             GUI.depth = -60;
             TrenchGUI.Begin();

@@ -18,6 +18,7 @@ namespace Ratms.UI
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: PlayModeMenu.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             TrenchGUI.Begin();
             var r = new Rect((TrenchGUI.VW - 860f) * 0.5f, (TrenchGUI.VH - 924f) * 0.5f, 860f, 924f);   // 0.32: +fila "Mapa"
             TrenchGUI.Panel(r);

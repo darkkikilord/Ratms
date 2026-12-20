@@ -116,6 +116,7 @@ namespace Ratms.Networking
         // ==============================================================
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkTeleport.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             bool show = IsOwner && IsEquipped && movement != null && !movement.FiredThisTurn &&
                         (NetworkTurnManager.Instance == null || NetworkTurnManager.Instance.IsActiveRat(NetworkObjectId));
             if (marker == null)

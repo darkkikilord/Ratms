@@ -544,6 +544,7 @@ namespace Ratms.UI
 
         public void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: MainMenuLook.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (canvas == null) return;
             var r = canvas.rect;
             var local = new Vector3(r.xMin + r.width * normalized.x, r.yMin + r.height * normalized.y, 0f);
@@ -574,6 +575,7 @@ namespace Ratms.UI
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: MainMenuLook.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             float dt = Time.unscaledDeltaTime;
             float target = over ? baseTilt * 0.3f : baseTilt;
             // Muelle amortiguado hacia el ángulo objetivo.
@@ -618,6 +620,7 @@ namespace Ratms.UI
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: MainMenuLook.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (hasPlank) return;
             float target = down ? 0.95f : over ? 1.04f : 1f;
             scale = Mathf.Lerp(scale, target, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));

@@ -24,6 +24,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ControlHints.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (Event.current.type != EventType.Repaint || !Enabled) return;
             var tm = NetworkTurnManager.Instance;
             if (tm == null || tm.GameEnded.Value || tm.InTransition.Value || Ratms.UI.PauseMenu.IsOpen) return;

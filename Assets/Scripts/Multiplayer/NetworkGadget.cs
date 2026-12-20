@@ -260,6 +260,7 @@ namespace Ratms.Networking
         // ==============================================================
         private void FixedUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGadget.FixedUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!IsServer || exploded || rb == null) return;
             float age = Time.time - spawnTime;
             if (ownerIgnored && age > 0.4f && !IsWalker(Type)) IgnoreOwner(false);
@@ -298,6 +299,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGadget.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             DrawTick();
             if (!IsServer || exploded) return;
             float age = Time.time - spawnTime;
@@ -875,6 +877,7 @@ namespace Ratms.Networking
         /// <summary>Cuenta atrás encima de lo que tiene mecha.</summary>
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGadget.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (exploded || Camera.main == null || Event.current.type != EventType.Repaint) return;
             if (!IsWalker(Type) && Type != Kind.GasCan && Type != Kind.Cheese && Type != Kind.HolyCheese && Type != Kind.Banana && Type != Kind.Mole) return;
             float left = fuseNet.Value - (Time.time - spawnTime);

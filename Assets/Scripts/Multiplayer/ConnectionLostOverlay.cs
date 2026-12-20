@@ -37,6 +37,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ConnectionLostOverlay.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var nm = NetworkManager.Singleton;
             bool inGame = SceneManager.GetActiveScene().name != "MainMenu";
             bool connectedClient = nm != null && nm.IsListening && nm.IsConnectedClient && !nm.IsServer;
@@ -61,6 +62,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ConnectionLostOverlay.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!showing) return;
             GUI.depth = -900;
             TrenchGUI.Begin();

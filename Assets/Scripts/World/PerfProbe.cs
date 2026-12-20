@@ -13,19 +13,24 @@ namespace Ratms.World
     public static class PerfProbe
     {
         public static bool On;
-        private static readonly Dictionary<string, (double ms, int n)> acc = new();
+        private static readonly Dictionary<string, (double ms, int n, long bytes)> acc = new();
+        /// <summary>0.95: memoria reservada en cada parte (la "basura" que luego recoge el GC).</summary>
+        /// <remarks>GC.GetAllocatedBytesForCurrentThread devuelve 0 en el Mono de Unity: se mira cuánto crece el montón
+        /// (si el GC salta a mitad, la cuenta sale negativa y no se suma).</remarks>
+        private static long Allocated() => UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong();
 
         public readonly struct Scope : System.IDisposable
         {
             private readonly string key;
-            private readonly long start;
-            public Scope(string key) { this.key = key; start = Stopwatch.GetTimestamp(); }
+            private readonly long start, bytes0;
+            public Scope(string key) { this.key = key; bytes0 = Allocated(); start = Stopwatch.GetTimestamp(); }
             public void Dispose()
             {
                 if (key == null) return;
                 double ms = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+                long b = System.Math.Max(0L, Allocated() - bytes0);
                 acc.TryGetValue(key, out var v);
-                acc[key] = (v.ms + ms, v.n + 1);
+                acc[key] = (v.ms + ms, v.n + 1, v.bytes + b);
             }
         }
 
@@ -33,13 +38,24 @@ namespace Ratms.World
 
         public static void Reset() => acc.Clear();
 
-        public static string Report()
+        public static string Report() => Report(false, 0, 40);
+
+        /// <summary>Reparto: por tiempo o (0.95) por memoria, en KB por fotograma si se dan los fotogramas.</summary>
+        public static string Report(bool byBytes, int frames, int max = 40)
         {
             var sb = new System.Text.StringBuilder();
-            var list = new List<KeyValuePair<string, (double ms, int n)>>(acc);
-            list.Sort((a, b) => b.Value.ms.CompareTo(a.Value.ms));
+            var list = new List<KeyValuePair<string, (double ms, int n, long bytes)>>(acc);
+            if (byBytes) list.Sort((a, b) => b.Value.bytes.CompareTo(a.Value.bytes));
+            else list.Sort((a, b) => b.Value.ms.CompareTo(a.Value.ms));
+            int shown = 0;
             foreach (var kv in list)
-                sb.Append($"\n      {kv.Key}: {kv.Value.ms:F1} ms en total · {kv.Value.n} veces · {kv.Value.ms / kv.Value.n:F2} ms cada una");
+            {
+                if (shown++ >= max || (byBytes && kv.Value.bytes <= 0)) break;
+                if (byBytes)
+                    sb.Append($"\n      {kv.Key}: {kv.Value.bytes / 1024.0 / System.Math.Max(1, frames):F2} KB/fotograma · {kv.Value.ms / System.Math.Max(1, frames):F3} ms/fotograma · {kv.Value.n} llamadas");
+                else
+                    sb.Append($"\n      {kv.Key}: {kv.Value.ms:F1} ms en total · {kv.Value.n} veces · {kv.Value.ms / kv.Value.n:F2} ms cada una");
+            }
             return sb.ToString();
         }
     }

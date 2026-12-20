@@ -37,6 +37,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: WindStreak.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             age += Time.deltaTime;
             if (age >= life) { Destroy(gameObject); return; }
             transform.position += (Vector3)(vel * Time.deltaTime);

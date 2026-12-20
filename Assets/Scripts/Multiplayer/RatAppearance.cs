@@ -346,6 +346,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: RatAppearance.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (sr == null || movement == null) return;
             if (originalBody != null && originalBody.enabled) originalBody.enabled = false;
             if (artVersion != CustomRatArt.Version) { artVersion = CustomRatArt.Version; if (Look.art != 0) Redraw(); }   // 0.50: ha llegado su dibujo

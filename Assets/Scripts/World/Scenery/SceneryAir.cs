@@ -86,6 +86,7 @@ namespace Ratms.World.Scenery
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: SceneryAir.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (t == null || t.Length == 0) return;
             View(out var c, out float hw, out float hh);
             float dt = Time.deltaTime, time = Time.time, wind = Wind();

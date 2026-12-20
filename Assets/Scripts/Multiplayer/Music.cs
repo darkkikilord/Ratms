@@ -173,6 +173,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Music.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // Terminó de componerse una canción → AudioClip (solo en el hilo principal)
             if (composing != null && composing.IsCompleted)
             {
@@ -245,6 +246,7 @@ namespace Ratms.Networking
         /// <summary>Rótulo discreto "♪ Nombre" abajo a la derecha al empezar una canción.</summary>
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Music.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(shownName)) return;
             float t = Time.unscaledTime - shownAt;
             if (t > 5f) return;

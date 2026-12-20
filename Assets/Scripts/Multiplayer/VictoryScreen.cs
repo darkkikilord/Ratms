@@ -79,6 +79,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: VictoryScreen.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // Enganche defensivo — el TurnManager puede aparecer más tarde que
             // este componente (spawnea con la escena en red). Suscribimos una
             // sola vez cuando lo detectamos.

@@ -345,12 +345,6 @@ PrefabInstance:
       addedObject: {fileID: 1578442732782953379}
     - targetCorrespondingSourceObject: {fileID: -2253911629886400664, guid: ff40e08c35b3b5e4280614a25ea75254, type: 3}
       insertIndex: -1
-      addedObject: {fileID: -2373594254576239802}
-    - targetCorrespondingSourceObject: {fileID: -2253911629886400664, guid: ff40e08c35b3b5e4280614a25ea75254, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 743793227952524979}
-    - targetCorrespondingSourceObject: {fileID: -2253911629886400664, guid: ff40e08c35b3b5e4280614a25ea75254, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 4221632023526993218}
     - targetCorrespondingSourceObject: {fileID: -2253911629886400664, guid: ff40e08c35b3b5e4280614a25ea75254, type: 3}
       insertIndex: -1
@@ -395,11 +389,6 @@ PrefabInstance:
 --- !u!95 &1190916561255911831 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 1160356261127867848, guid: ff40e08c35b3b5e4280614a25ea75254, type: 3}
-  m_PrefabInstance: {fileID: 44074552202140767}
-  m_PrefabAsset: {fileID: 0}
---- !u!212 &3659720798393306299 stripped
-SpriteRenderer:
-  m_CorrespondingSourceObject: {fileID: 3626916397498700004, guid: ff40e08c35b3b5e4280614a25ea75254, type: 3}
   m_PrefabInstance: {fileID: 44074552202140767}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &6927920246332017463 stripped
@@ -480,46 +469,6 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.1145822, y: 0.16906258}
   m_EdgeRadius: 0
---- !u!114 &-2373594254576239802
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6927920246332017463}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0151815fc30586e48ae14d766d74217f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  weaponHolder: {fileID: 5163334998011194808}
-  bazookaPrefab: {fileID: 2785891972660730188, guid: 9262d534e99124947828eed8a117be17, type: 3}
-  bodySprite: {fileID: 3659720798393306299}
-  moveForce: 15.85
-  maxSpeed: 4.2
-  linearDrag: 4
-  jumpForce: 12
-  groundCheck: {fileID: 2694106041307057042}
-  groundRadius: 0.1
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 64
-  chargeRate: 7
-  maxForce: 20
-  angleStep: 80
---- !u!114 &743793227952524979
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6927920246332017463}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4b8b3bb604d9adb4ab1817ffec39cf96, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  maxHealth: 100
 --- !u!114 &4221632023526993218
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -694,7 +643,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
-  toggleKey: 9
   panelSize: {x: 300, y: 380}
   panelOffset: {x: 20, y: 20}
   defaultWeapon: -1
@@ -829,6 +777,9 @@ MonoBehaviour:
   flameFuelSeconds: 2.2
   flameInterval: 0.07
   flameSpeed: 10.5
+  waterTankSeconds: 2.6
+  waterInterval: 0.06
+  waterSpeed: 12.5
   burstBullets: 14
   burstInterval: 0.065
   bulletRange: 15

@@ -189,6 +189,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: WeaponTelemetry.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (WeaponTelemetry.Consent != -1) return;
             if (SceneManager.GetActiveScene().name != "MainMenu") return;
 

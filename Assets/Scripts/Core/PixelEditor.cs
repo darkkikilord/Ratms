@@ -82,6 +82,7 @@ namespace Ratms.UI
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: PixelEditor.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             TrenchGUI.Begin();
             var r = new Rect((TrenchGUI.VW - 1100f) * 0.5f, (TrenchGUI.VH - 820f) * 0.5f, 1100f, 820f);
             TrenchGUI.Panel(r);

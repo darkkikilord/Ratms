@@ -47,6 +47,7 @@ namespace Ratms.Networking
         // ==============================================================
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: GameFeel.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var tm = NetworkTurnManager.Instance;
             var rat = tm != null && !tm.GameEnded.Value ? tm.CurrentRat : null;
             UpdateEquip(rat);
@@ -204,6 +205,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: GameFeel.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (Event.current.type != EventType.Repaint) return;
             var cam = Camera.main;
             if (cam == null) return;

@@ -197,6 +197,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkTurnManager.Modes.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (tm == null || !tm.IsSpawned) return;
             bool hill = tm.CurrentGame == GameMode.Colina && tm.HillPos.Value != Vector2.zero;
             if (hill && flag == null) BuildFlag();
@@ -255,6 +256,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkTurnManager.Modes.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (tm == null || !tm.IsSpawned || tm.CurrentGame == GameMode.Normal || tm.GameEnded.Value) return;
             TrenchGUI.Begin();
             if (style == null)

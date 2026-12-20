@@ -303,6 +303,7 @@ namespace Ratms.Networking
         // =========================================================
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkTurnManager.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             ItemsUpdate();
             DeathBlastUpdate();   // 0.41: ratas muertas que revientan con TNT
             FunUpdate();          // 0.50

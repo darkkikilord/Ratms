@@ -170,6 +170,7 @@ namespace Ratms.World.Scenery
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: SceneryBackdrop.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (cam == null) cam = Camera.main;
             if (cam == null) return;
             Vector3 c = cam.transform.position;

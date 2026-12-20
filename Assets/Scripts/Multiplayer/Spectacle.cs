@@ -93,17 +93,14 @@ namespace Ratms.Networking
     //  CÁMARA LENTA
     // =====================================================================
     /// <summary>
-    ///  0.27 — CÁMARA LENTA al reventar una rata: el juego va a cámara lenta
-    ///  un momento, la cámara se acerca y salen franjas de cine. Pasa a la vez
-    ///  en todos los PCs (lo dispara la muerte, que llega a todos). Se puede
-    ///  quitar en Opciones; en las pruebas automáticas está apagada.
+    ///  0.27 — CÁMARA LENTA al reventar una rata. Desde la 0.30 no se ralentiza
+    ///  el juego en directo: la cámara se acerca y la cámara lenta se ve en la
+    ///  REPETICIÓN. Se puede quitar en Opciones; en las pruebas está apagada.
     /// </summary>
     public class SlowMotion : MonoBehaviour
     {
         private static SlowMotion instance;
         private static float lastAt = -99f;
-        private float until, bars;
-        private bool active;
 
         public static bool Enabled => PlayerPrefs.GetInt("opt_slowmo", 1) == 1 && !IsAutoTest;
         private static bool? autoTest;
@@ -131,29 +128,6 @@ namespace Ratms.Networking
             yield break;
         }
 
-        private void OnDestroy() { if (active) Time.timeScale = 1f; }
-
-        private void Update()
-        {
-            bars = Mathf.MoveTowards(bars, active ? 1f : 0f, Time.unscaledDeltaTime * 4f);
-            // Si alguien pausa o cambia de escena a mitad, que no se quede lento
-            if (active && Time.unscaledTime > until + 2f) { Time.timeScale = 1f; active = false; }
-        }
-
-        private void OnGUI()
-        {
-            if (bars <= 0.01f) return;
-            TrenchGUI.Begin();
-            float h = 70f * bars;
-            var c = GUI.color;
-            GUI.color = Color.black;
-            GUI.DrawTexture(new Rect(0f, 0f, TrenchGUI.VW, h), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(0f, TrenchGUI.VH - h, TrenchGUI.VW, h), Texture2D.whiteTexture);
-            GUI.color = new Color(1f, 0.85f, 0.4f, bars);
-            TrenchGUI.Label(new Rect(30f, TrenchGUI.VH - h + 16f, 600f, 40f), "¡CÁMARA LENTA!");
-            GUI.color = c;
-            TrenchGUI.End();
-        }
     }
 
     // =====================================================================
@@ -178,6 +152,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Spectacle.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (bubbles.Count == 0) return;
             var cam = Camera.main;
             if (cam == null) return;
@@ -226,6 +201,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Spectacle.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!Controls.Down(Controls.Act.Taunt) || Time.unscaledTime < next) return;
             if (GUIUtility.keyboardControl != 0 || PauseMenu.IsOpen) return;
             var tm = NetworkTurnManager.Instance;
@@ -468,6 +444,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Spectacle.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var cam = Camera.main;
             if (cam == null || string.IsNullOrEmpty(ratName) || cam.orthographicSize > 9f) return;
             Vector3 sp = cam.WorldToScreenPoint(transform.position + Vector3.up * 0.62f);
@@ -521,6 +498,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Spectacle.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             life -= Time.unscaledDeltaTime;
             float a = Mathf.Clamp01(life / 0.45f);
             bool on = (int)(life * 30f) % 3 != 0;   // parpadea
@@ -559,6 +537,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Spectacle.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (built != Current) Rebuild();
             var cam = Camera.main;
             if (cam == null || drops.Count == 0) { flash = Mathf.MoveTowards(flash, 0f, Time.unscaledDeltaTime * 3f); return; }
@@ -665,6 +644,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Spectacle.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (Current == Weather.Despejado && flash <= 0f) return;
             GUI.depth = 50;   // 0.30.1: POR DETRÁS de menús, arsenal y marcadores (antes los tapaba)
             var c = GUI.color;

@@ -78,9 +78,6 @@ namespace Ratms.Networking
             public KeyCode  shortcut;
         }
 
-        [Header("Teclas")]
-        [SerializeField] private KeyCode toggleKey = KeyCode.Tab;
-
         [Header("Panel")]
         [SerializeField] private Vector2 panelSize = new Vector2(300f, 320f);
         [Tooltip("Offset desde la esquina inferior izquierda.")]
@@ -304,6 +301,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: WeaponsMenuUI.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             bool mine = IsMyActiveRat();
             UpdateMateMarkers(mine && SelectedWeapon == WeaponId.SelectRat);
             if (!mine) { visible = false; return; }
@@ -718,9 +716,40 @@ namespace Ratms.Networking
             Ratms.UI.TrenchGUI.End();
         }
 
-        private void OnGUI()
+        // ------------------------------------------------------------------
+        //  0.95 — UN SOLO OnGUI PARA TODOS LOS MENÚS. Cada rata lleva su menú y,
+        //  con un OnGUI en cada uno, Unity llamaba a 40 OnGUI por evento (cada
+        //  llamada crea basura aunque no dibuje nada). Ahora los menús se apuntan
+        //  en una lista y un único dibujante pinta solo el de mi rata del turno.
+        // ------------------------------------------------------------------
+        private static readonly System.Collections.Generic.List<WeaponsMenuUI> menus = new();
+        private void OnEnable() { if (!menus.Contains(this)) menus.Add(this); MenuDrawer.Ensure(); }
+        private void OnDisable() => menus.Remove(this);
+
+        /// <summary>El único que tiene OnGUI: dibuja el arsenal de mi rata del turno.</summary>
+        private sealed class MenuDrawer : MonoBehaviour
         {
-            if (!IsMyActiveRat()) return;
+            private static MenuDrawer instance;
+            public static void Ensure()
+            {
+                if (instance != null) return;
+                instance = new GameObject("[Arsenal]").AddComponent<MenuDrawer>();
+                DontDestroyOnLoad(instance.gameObject);
+            }
+
+            private void OnGUI()
+            {
+                using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: WeaponsMenuUI.OnGUI");
+                for (int i = 0; i < menus.Count; i++)
+                {
+                    var m = menus[i];
+                    if (m != null && m.isActiveAndEnabled && m.IsMyActiveRat()) { m.DrawArsenal(); return; }
+                }
+            }
+        }
+
+        private void DrawArsenal()
+        {
             if (!visible) { DrawQuickBar(); return; }
 
             Ratms.UI.TrenchGUI.Begin();

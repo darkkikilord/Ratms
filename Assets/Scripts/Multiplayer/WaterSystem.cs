@@ -140,6 +140,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: WaterSystem.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (sea == null) sea = FindFirstObjectByType<WaterDeathZone>();
             if (Time.time >= ratsRefreshAt)

@@ -200,6 +200,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkBat.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             UpdateAimIndicator();
             if (visual == null) return;
             bool show = IsBatEquipped || swingRoutine != null;

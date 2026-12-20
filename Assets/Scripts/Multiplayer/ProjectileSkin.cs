@@ -37,6 +37,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ProjectileSkin.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (art == null) return;
             Vector3 p = transform.position;
             Vector2 d = p - lastPos;

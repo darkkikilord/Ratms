@@ -179,6 +179,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: EmoteFx.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             float dt = Time.deltaTime;
             for (int i = ps.Count - 1; i >= 0; i--)
             {

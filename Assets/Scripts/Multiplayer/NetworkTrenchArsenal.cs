@@ -346,6 +346,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkTrenchArsenal.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             bool mine = IsOwner && movement != null && movement.CanControlNow && !movement.FiredThisTurn;
             var id = Equipped;
             UpdateHeld(id);

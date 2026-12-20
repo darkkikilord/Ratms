@@ -33,6 +33,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: MysteryRoulette.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (pool == null || pool.Length == 0) return;
             float t = Time.unscaledTime - start;
             if (t > spin + 2.2f) { enabled = false; return; }

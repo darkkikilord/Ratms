@@ -728,6 +728,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Fx.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             for (int i = delayed.Count - 1; i >= 0; i--)
             {
                 if (Time.time < delayed[i].at) continue;
@@ -1077,6 +1078,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Fx.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             Vector2 p = transform.position;
             // ¿Hay suelo justo debajo? (miramos los píxeles del terreno)
             if (DestructibleTerrain.IsSolidAtWorld(p + Vector2.down * 0.02f)) { fallSpeed = 0f; return; }

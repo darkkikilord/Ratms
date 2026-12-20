@@ -203,6 +203,7 @@ namespace Ratms.Networking
         /// </summary>
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: DeathReplay.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!cameraPath) return;
             if (state != State.Recording && state != State.Waiting) return;
             if (Time.unscaledTime < nextCapture || Time.unscaledTime < holdUntil) return;
@@ -281,6 +282,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: DeathReplay.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var tm = NetworkTurnManager.Instance;
             switch (state)
             {
@@ -363,6 +365,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: DeathReplay.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (state != State.Playing) { DrawToast(); return; }
             GUI.depth = -50;   // por encima de todo (también del cartel de victoria)
             var tex = FrameAt(vt, out var nextTex, out float blend, out int texIdx);

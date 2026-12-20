@@ -5,8 +5,7 @@ namespace Ratms.World
     /// <summary>
     ///  0.50 — LOS 7 AMBIENTES NUEVOS: colores del terreno, del agua y del cielo.
     ///  Las siluetas del fondo, lo que cuelga del cielo y la decoración del
-    ///  terreno de cada uno están en <see cref="BiomeArt050"/> y
-    ///  <c>TerrainDecorator.Biomes050.cs</c>.
+    ///  terreno de cada uno están en su escenario (<c>World/Scenery</c>).
     /// </summary>
     public partial class BiomeManager
     {

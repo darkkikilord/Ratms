@@ -139,6 +139,7 @@ namespace Ratms.UI
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: MenuDressing.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (tagline != null && mainPanel != null) tagline.enabled = mainPanel.activeInHierarchy;
             float w = Width(), h = Height();
             // Desfile

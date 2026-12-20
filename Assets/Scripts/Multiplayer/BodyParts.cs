@@ -150,6 +150,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: BodyParts.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             var sea = WaterLevel();

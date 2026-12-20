@@ -136,6 +136,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: TornadoFx.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var tm = NetworkTurnManager.Instance;
             if (tm == null || layers == null) return;
             if (terrain == null) terrain = FindFirstObjectByType<DestructibleTerrain>();

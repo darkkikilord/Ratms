@@ -115,6 +115,7 @@ namespace Ratms.UI
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: MenuScene050.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             float t = Time.time;
             if (title != null)
             {

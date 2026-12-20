@@ -77,6 +77,7 @@ namespace Ratms.UI
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: LoadingScreen.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // Engancharse a las cargas de escena de NGO (su SceneManager nace al arrancar la red).
             var nm = NetworkManager.Singleton;
             if (!subscribed && nm != null && nm.IsListening && nm.SceneManager != null)
@@ -117,6 +118,7 @@ namespace Ratms.UI
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: LoadingScreen.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!showing || alpha <= 0.001f) return;
             GUI.depth = -1000;   // por encima de todo
             TrenchGUI.Begin();

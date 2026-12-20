@@ -60,6 +60,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: VictoryOverlay.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             float now = Time.unscaledTime, dt = Time.unscaledDeltaTime;
             // Tres andanadas de confeti (y "pops") al principio; luego, alguno suelto.
             if (now >= nextBurst && bursts < 3)
@@ -125,6 +126,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: VictoryOverlay.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -20;
             TrenchGUI.Begin();
             float now = Time.unscaledTime, age = now - shownAt;

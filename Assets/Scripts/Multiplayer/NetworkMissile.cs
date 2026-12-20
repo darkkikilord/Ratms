@@ -161,6 +161,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkMissile.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // Estela de humo (local, en todos los clientes).
             if (IsSpawned && Time.time >= nextTrail)
             {
@@ -181,6 +182,7 @@ namespace Ratms.Networking
         /// </summary>
         private void FixedUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkMissile.FixedUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!IsServer || exploded || rb == null || !rb.simulated) return;
             float accel = NetworkTurnManager.WindAcceleration * windFactor;
             if (Mathf.Abs(accel) > 0.0001f)

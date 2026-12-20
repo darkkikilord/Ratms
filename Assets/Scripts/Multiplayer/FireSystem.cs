@@ -144,6 +144,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: FireSystem.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (water == null) water = FindFirstObjectByType<WaterDeathZone>();
             if (Time.time >= ratsRefreshAt)

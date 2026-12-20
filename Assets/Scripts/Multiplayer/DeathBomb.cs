@@ -98,6 +98,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: DeathBomb.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (done) return;
             t += Time.deltaTime;
             float k = t / Fuse;

@@ -30,6 +30,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: VersionCheck.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -950;
             TrenchGUI.Begin();
             TrenchGUI.Dim(0.75f);

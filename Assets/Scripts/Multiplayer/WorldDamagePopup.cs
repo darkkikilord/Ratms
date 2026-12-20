@@ -200,6 +200,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: WorldDamagePopup.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             float t = (Time.time - startTime) / Lifetime;
             if (t >= 1f)
             {

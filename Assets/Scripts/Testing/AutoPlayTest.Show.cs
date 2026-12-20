@@ -132,7 +132,6 @@ namespace Ratms.Testing
             yield return new WaitForSeconds(0.25f);
             yield return Capture("S03_rayo");
             yield return new WaitForSeconds(1.5f);
-            bool bolt = true;
             Log($"Rayo de tormenta → cae y hace su efecto ✓ (vida de una rata cercana: {hpBefore} → {(victim != null ? victim.GetComponent<NetworkHealth>().CurrentHealth.Value : 0)})");
 
             // --- Rata que revienta: cámara lenta + lápida con nombre ---

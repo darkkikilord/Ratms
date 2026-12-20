@@ -430,6 +430,17 @@ MonoBehaviour:
   posSmooth: 0.15
   targetZoom: 6
   zoomSpeed: 1
+  scrollZoom: 1
+  minZoom: 4
+  maxZoom: 14
+  maxFreeZoom: 24
+  scrollStep: 0.8
+  aimLookAhead: 1.6
+  projectileLead: 0.35
+  projectileExtraZoom: 2.5
+  flyingSpeed: 3.5
+  edgeScrollSpeed: 16
+  edgeFraction: 0.025
 --- !u!81 &379989437
 AudioListener:
   m_ObjectHideFlags: 0
@@ -807,21 +818,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1efeef28d476c8a4b84fc303b3db7efa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  bgWidth: 400
-  bgHeight: 80
-  autoPositionFromTerrain: 1
-  cloudSpeed: 0.8
-  followCamera: 1
-  skyParallax: 0.05
-  silhouetteFarParallax: 0.15
-  silhouetteNearParallax: 0.35
-  cloudsParallax: 0.08
-  skySortingOrder: -30
-  silhouetteFarOrder: -25
-  silhouetteNearOrder: -22
-  cloudsOrder: -20
-  forcedZ: 0
-  debugLog: 1
 --- !u!4 &1255890686
 Transform:
   m_ObjectHideFlags: 0
@@ -1183,7 +1179,6 @@ GameObject:
   - component: {fileID: 1511765424}
   - component: {fileID: 1511765423}
   - component: {fileID: 1511765422}
-  - component: {fileID: 1511765421}
   - component: {fileID: 1511765426}
   - component: {fileID: 1511765427}
   - component: {fileID: 1511765428}
@@ -1194,21 +1189,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1511765421
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1511765420}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 55842240c98ddaa4ebcc81bf74c6b3f2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  smallRadius: 1.2
-  bigRadius: 3
-  regenerateKey: 114
 --- !u!114 &1511765422
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1233,12 +1213,20 @@ MonoBehaviour:
     rgba: 4282818640
   grassBandPx: 6
   drawGizmos: 1
+  colliderMode: 0
+  contourSimplifyPx: 0.8
+  minContourPoints: 12
+  contourEdgeRadius: 0.015
   forceSkylineCollider: 1
   detectCavesAsColliderHoles: 1
   minCavePixels: 80
   debugColliderBuild: 1
   craterRadiusScale: 0.85
   craterIrregularity: 0.15
+  craterDepthRatio: 0.65
+  craterFunnelHeight: 0.9
+  craterScorchPx: 5
+  craterScorchStrength: 0.45
 --- !u!60 &1511765423
 PolygonCollider2D:
   m_ObjectHideFlags: 0
@@ -1377,21 +1365,6 @@ MonoBehaviour:
   height: 1024
   seed: 0
   randomSeedEachGenerate: 1
-  baseHeightRatio: 0.55
-  hillAmplitude: 130
-  hillFrequency: 0.0025
-  detailAmplitude: 40
-  detailFrequency: 0.012
-  microAmplitude: 12
-  microFrequency: 0.05
-  ridgeAmplitude: 40
-  ridgeFrequency: 0.008
-  profileSmoothPasses: 2
-  generateCaves: 1
-  caveFrequency: 0.012
-  caveThreshold: 0.62
-  caveDepthMargin: 35
-  maxCaveDepth: 280
   grassColor:
     serializedVersion: 2
     rgba: 4282488395
@@ -1409,18 +1382,6 @@ MonoBehaviour:
   dirtColorDark:
     serializedVersion: 2
     rgba: 4280170325
-  dirtGrainFrequency: 0.08
-  dirtSpeckleStrength: 0.25
-  dirtPebbleDensity: 55
-  pebbleMinRadius: 14
-  pebbleMaxRadius: 26
-  dirtStrataStrength: 0.18
-  mineralSpeckleDensity: 3
-  floatingIslandCount: 3
-  floatingIslandMinRadius: 35
-  floatingIslandMaxRadius: 90
-  floatingIslandMinAboveGround: 70
-  floatingIslandTopMargin: 80
   generateOnStart: 0
 --- !u!114 &1511765427
 MonoBehaviour:
@@ -1496,6 +1457,12 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   turnDuration: 30
   transitionDelay: 1.5
+  windEnabled: 1
+  calmChance: 0.15
+  maxWindAcceleration: 3.5
+  deathBlastRadius: 2.1
+  deathBlastDamage: 22
+  deathBlastKnockback: 7
 --- !u!114 &1693215636
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1518,6 +1485,10 @@ MonoBehaviour:
   snapToTerrainSurface: 1
   surfaceSearchRadiusPx: 80
   surfaceOffsetY: 2.5
+  useRandomValidSpawn: 1
+  minDistanceBetweenSpawns: 12
+  randomSpawnOffsetY: 0.15
+  floatingIslandSpawnChance: 0.35
   initialSpawnDelay: 0.4
   verifySpawnIsClear: 1
   spawnClearRadius: 0.5

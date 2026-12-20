@@ -125,6 +125,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGrenadeThrower.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             ApplyVisibility();
 
             // La trayectoria-preview solo la renderiza el dueño.
@@ -144,6 +145,7 @@ namespace Ratms.Networking
         /// </summary>
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGrenadeThrower.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (ownerMovement == null) ownerMovement = GetComponentInParent<NetworkPlayerMovement>();
             // Tras soltarla ya no la llevas en la mano (FiredThisTurn solo lo
             // conoce el dueño; en los demás clientes se ve hasta el cambio de arma).

@@ -209,6 +209,7 @@ public class CameraFollow : MonoBehaviour
     // ==============================================================
     private void LateUpdate()
     {
+        using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Camerafollow.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
         if (cam == null) cam = Camera.main;
         if (cam == null) return;
         if (terrain == null) terrain = FindFirstObjectByType<DestructibleTerrain>();

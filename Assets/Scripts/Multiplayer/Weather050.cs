@@ -113,6 +113,7 @@ namespace Ratms.Networking
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Weather050.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var cam = Camera.main;
             if (cam == null) return;
             if (tex == null || W != 128)
@@ -197,6 +198,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Weather050.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (tex == null || Event.current.type != EventType.Repaint) return;
             GUI.depth = 55;   // por detrás de los menús, el HUD y el arsenal
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), tex, ScaleMode.StretchToFill, true);
@@ -227,6 +229,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Weather050.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var cam = Camera.main;
             if (cam == null) return;
             float hh = cam.orthographicSize, hw = hh * cam.aspect;
@@ -259,6 +262,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Weather050.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var lava = TerrainFeatures050.LavaGlow;
             if (lava.Count > 0 && Time.time >= nextEmber)
             {

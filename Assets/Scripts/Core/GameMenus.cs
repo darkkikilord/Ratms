@@ -13,6 +13,7 @@ namespace Ratms.UI
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: GameMenus.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -10;
             TrenchGUI.Begin();
             // 0.36.1: el alto sale del bloque de opciones (antes 800 fijo y, al añadir
@@ -52,6 +53,7 @@ namespace Ratms.UI
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: GameMenus.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -10;
             TrenchGUI.Begin();
             TrenchGUI.Dim(0.5f);

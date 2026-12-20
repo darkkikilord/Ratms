@@ -134,6 +134,7 @@ namespace Ratms.World
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: BiomeSyncer.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!IsServer || !IsSpawned || !Ratms.Networking.MatchRules.WeatherRotates) return;
             var tm = Ratms.Networking.NetworkTurnManager.Instance;
             if (tm == null || tm.GameEnded.Value || tm.CurrentRatId.Value == ulong.MaxValue && !tm.InTransition.Value) return;

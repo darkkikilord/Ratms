@@ -356,6 +356,7 @@ namespace Ratms.Networking
         // ------------------------------------------------------------
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ChatSystem.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var nm = NM;
             bool listening = Listening;
             if (!listening)
@@ -425,6 +426,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ChatSystem.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!Listening) return;
             bool show = ChatAllowed || (emoteMenu && InGame);
             if (!show) return;

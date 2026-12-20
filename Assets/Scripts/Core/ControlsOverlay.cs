@@ -53,6 +53,7 @@ namespace Ratms.UI
         /// </summary>
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ControlsOverlay.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             Controls.BlockGameplayThisFrame();   // que al probar teclas no se mueva la rata
             if (waitAct == null) return;
             if (allKeys == null)
@@ -82,6 +83,7 @@ namespace Ratms.UI
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ControlsOverlay.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -30;   // por encima de Opciones y de la pausa
             TrenchGUI.Begin();
             TrenchGUI.Dim(0.6f);

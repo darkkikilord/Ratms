@@ -59,6 +59,7 @@ namespace Ratms.Networking
 
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: TurnHUD.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!Input.GetKeyDown(KeyCode.Escape) || Ratms.UI.PauseMenu.IsOpen) return;
             if (ChatSystem.Busy) return;   // 0.37: ESC cierra el chat o los emotes, no abre la pausa
             if (pause == null)
@@ -87,6 +88,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: TurnHUD.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             var nm = NetworkManager.Singleton;
             if (nm == null || !(nm.IsClient || nm.IsServer)) return;
 

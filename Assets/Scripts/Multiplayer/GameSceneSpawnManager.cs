@@ -192,6 +192,7 @@ namespace Ratms.Networking
         // ================================================================
         private void Update()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: GameSceneSpawnManager.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!IsServer) return;
             fallCheckTimer += Time.deltaTime;
             if (fallCheckTimer < fallCheckInterval) return;

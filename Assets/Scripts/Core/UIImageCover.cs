@@ -90,6 +90,7 @@ namespace Ratms.UI
 
         private void LateUpdate()
         {
+            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: UIImageCover.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             // 0.36.1: también si cambia el tamaño del CANVAS, no solo el de la
             // pantalla. Al volver de una partida (o al cambiar de resolución) el
             // primer cálculo podía hacerse ANTES de que el CanvasScaler ajustase

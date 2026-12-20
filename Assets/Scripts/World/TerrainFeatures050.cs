@@ -80,8 +80,10 @@ namespace Ratms.World
         /// <summary>Un tramo de superficie más o menos llano de <paramref name="len"/> px (o -1).</summary>
         private static int FlatSpot(int[] top, int w, int len, System.Random rng, int maxBump = 6)
         {
-            for (int tries = 0; tries < 60; tries++)
+            // 0.90: más intentos (las piezas del escenario dejan menos tramos llanos) y, en el último tercio, algo menos exigente
+            for (int tries = 0; tries < 180; tries++)
             {
+                if (tries == 120) maxBump += 4;
                 int x0 = rng.Next(len + 8, w - len - 8);
                 if (top[x0] < 20) continue;
                 int lo = top[x0], hi = top[x0];

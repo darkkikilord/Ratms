@@ -19,7 +19,7 @@ Corrige cada `error CS` y repite hasta 0 errores.
 
 ## 2. Compilación de Unity (antes de cerrar una versión o si tocas prefabs, red o el editor)
 La rápida NO ejecuta lo que solo hace Unity: el post-procesado de Netcode (ILPP: RPCs y NetworkVariables mal declarados), importar assets, ni los `.meta`.
-- Si Unity está **cerrado**: `B:\Juegos\6000.0.50f1\Editor\Unity.exe -batchmode -nographics -quit -projectPath <repo> -logFile <log>` y busca `error` en el log.
+- Si Unity está **cerrado**: `& "C:\Program Files\Unity\Hub\Editor\6000.0.50f1\Editor\Unity.exe" -batchmode -nographics -quit -projectPath <repo> -logFile <log>` y busca `error` en el log.
 - Si Unity está **abierto** (`Get-Process Unity`): usa `tools\autotest.ps1`, que compila desde una copia (y además juega la prueba automática). Copia al repo los `.meta` de scripts nuevos que se generen en la copia.
 
 ## 3. Después

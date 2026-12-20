@@ -17,7 +17,7 @@ param(
     [switch]$Rematch,   # 0.36.1: prueba de la revancha online
     [string]$Biome = "",
     [switch]$Coop,
-    [string]$UnityExe = "B:\Juegos\6000.0.50f1\Editor\Unity.exe",
+    [string]$UnityExe = "C:\Program Files\Unity\Hub\Editor\6000.0.50f1\Editor\Unity.exe",
     [int]$TimeoutSeconds = 300
 )
 

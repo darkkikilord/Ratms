@@ -25,7 +25,7 @@ param(
     [string]$Lang = "",
     [string]$Mode = "",
     [switch]$Slowmo,
-    [string]$UnityExe = "B:\Juegos\6000.0.50f1\Editor\Unity.exe",
+    [string]$UnityExe = "C:\Program Files\Unity\Hub\Editor\6000.0.50f1\Editor\Unity.exe",
     [int]$TimeoutSeconds = 320,
     [int]$Width = 1280,
     [int]$Height = 720

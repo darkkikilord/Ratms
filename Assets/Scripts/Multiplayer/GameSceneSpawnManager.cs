@@ -301,6 +301,7 @@ namespace Ratms.Networking
                 string ratName = prof != null && s < TeamProfile.Slots && !string.IsNullOrWhiteSpace(prof.names[s]) ? prof.names[s] : NextRatName();
                 ulong chosen = prof != null && s < TeamProfile.Slots ? CustomRatArt.ServerResolve(owner, prof.looks[s]) : 0u;   // 0.50: dibujo propio
                 NetworkPlayerMovement.SpawnNextLook = chosen != 0 ? chosen : RatLook.Random(nameRng, bodies[r % bodies.Count]).Pack();
+                NetworkPlayerMovement.SpawnNextStyle = prof != null && s < TeamProfile.Slots && prof.styles[s].c != 0 ? prof.styles[s] : RandomStyle(nameRng);   // 0.99
                 SpawnRat(owner, team, ratName, asPlayerObject: given.Add(owner));
             }
         }
@@ -374,6 +375,7 @@ namespace Ratms.Networking
                         ? profile.names[r] : NextRatName();
                     ulong chosen = profile != null && r < TeamProfile.Slots ? CustomRatArt.ServerResolve(clientId, profile.looks[r]) : 0u;   // 0.50: dibujo propio
                     NetworkPlayerMovement.SpawnNextLook = chosen != 0 ? chosen : RatLook.Random(nameRng, bodies[r % bodies.Count]).Pack();
+                    NetworkPlayerMovement.SpawnNextStyle = profile != null && r < TeamProfile.Slots && profile.styles[r].c != 0 ? profile.styles[r] : RandomStyle(nameRng);   // 0.99
                     SpawnRat(clientId, team, ratName, asPlayerObject: !playerObjectGiven);
                     playerObjectGiven = true;
                 }
@@ -391,6 +393,9 @@ namespace Ratms.Networking
 
         private readonly List<string> namePool = new();
         private readonly System.Random nameRng = new();
+
+        /// <summary>0.99: las ratas sin perfil (las demás de la partida local, las de relleno) también van arregladas, pero no todas.</summary>
+        private static (ulong, ulong, ulong) RandomStyle(System.Random rng) => rng.NextDouble() < 0.6 ? RatStyle.Random(rng).Pack() : (0UL, 0UL, 0UL);
 
         private string NextRatName()
         {

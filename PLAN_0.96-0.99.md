@@ -45,3 +45,7 @@
 ## Dudas para ti
 - ¿Este orden te vale (mando primero) o prefieres otro?
 - La ficha pirata: ¿solo la broma de la animación, o que además dé algo (un cosmético dorado, un logro)?
+
+## Estado (21 dic 2026)
+- 0.96, 0.97 y 0.98 HECHAS y probadas (v0.98 con .exe). 0.99 hecha: 421 objetos, colores, proporciones, editor Vestir, conjuntos guardados.
+- Para la 0.99.1 (segunda entrega acordada): efectos (moscas, humo, brillo), lápida y muerte propias, bailes, rastro al saltar, bandera/escudo/título de equipo, pinturas de armas, nombres de objetos en inglés, y personalizar también los equipos 2+ de la partida local.

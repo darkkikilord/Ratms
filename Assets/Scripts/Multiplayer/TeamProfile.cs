@@ -39,6 +39,20 @@ namespace Ratms.Networking
             PlayerPrefs.DeleteKey($"team_look{i}");
         }
 
+        /// <summary>0.99: estilo (objetos de personalización) de la rata i.</summary>
+        public static RatStyle Style(int i)
+        {
+            var p = PlayerPrefs.GetString($"team_style_{i}", "").Split(',');
+            if (p.Length == 3 && ulong.TryParse(p[0], out var a) && ulong.TryParse(p[1], out var b) && ulong.TryParse(p[2], out var c))
+                return RatStyle.Unpack(a, b, c);
+            return RatStyle.None;
+        }
+        public static void SetStyle(int i, RatStyle st)
+        {
+            var (a, b, c) = st.Pack();
+            PlayerPrefs.SetString($"team_style_{i}", $"{a},{b},{c}");
+        }
+
         private static string Clean(string s, int max)
         {
             s = (s ?? "").Trim();
@@ -51,12 +65,13 @@ namespace Ratms.Networking
             public string team = "";
             public readonly string[] names = new string[Slots];
             public readonly ulong[] looks = new ulong[Slots];
+            public readonly (ulong a, ulong b, ulong c)[] styles = new (ulong, ulong, ulong)[Slots];   // 0.99
         }
 
         public static Data Local()
         {
             var d = new Data { team = TeamName };
-            for (int i = 0; i < Slots; i++) { d.names[i] = RatName(i); d.looks[i] = Look(i); }
+            for (int i = 0; i < Slots; i++) { d.names[i] = RatName(i); d.looks[i] = Look(i); d.styles[i] = Style(i).Pack(); }
             return d;
         }
     }

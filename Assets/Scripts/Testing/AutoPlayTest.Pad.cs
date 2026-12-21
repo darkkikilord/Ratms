@@ -115,13 +115,21 @@ namespace Ratms.Testing
             yield return PlaceOnFlatSpot(rat, 0.3f, 0.7f, "mando", widenIfBumpy: true);
             yield return Capture("P02_partida_mando");
 
-            // Andar
-            float x0 = rb.position.x;
-            yield return PadStick(new Vector2(1f, 0f), 1.2f);
-            Check($"Andar → stick a la derecha avanza {rb.position.x - x0:+0.00;-0.00} u", rb.position.x - x0 > 0.5f, "Mando: el stick no hace andar a la rata");
-            x0 = rb.position.x;
-            yield return PadStick(new Vector2(-1f, 0f), 1.2f);
-            Check($"Andar → stick a la izquierda avanza {rb.position.x - x0:+0.00;-0.00} u", x0 - rb.position.x > 0.5f, "Mando: el stick a la izquierda no anda");
+            // Andar (si el sitio resulta ser un hoyo sin salida, se prueba en otra zona del mapa)
+            float right = 0f, left = 0f;
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                if (attempt > 0) yield return PlaceOnFlatSpot(rat, attempt == 1 ? 0.1f : 0.6f, attempt == 1 ? 0.4f : 0.9f, "mando (otra zona)");
+                float x0 = rb.position.x;
+                yield return PadStick(new Vector2(1f, 0f), 1.2f);
+                right = rb.position.x - x0;
+                x0 = rb.position.x;
+                yield return PadStick(new Vector2(-1f, 0f), 1.2f);
+                left = x0 - rb.position.x;
+                if (right > 0.5f && left > 0.5f) break;
+            }
+            Check($"Andar → stick a la derecha avanza {right:+0.00;-0.00} u", right > 0.5f, "Mando: el stick no hace andar a la rata");
+            Check($"Andar → stick a la izquierda avanza {-left:+0.00;-0.00} u", left > 0.5f, "Mando: el stick a la izquierda no anda");
             yield return Settle(rb);
 
             // Saltar

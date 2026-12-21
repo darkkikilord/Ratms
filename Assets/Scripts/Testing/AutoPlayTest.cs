@@ -99,10 +99,12 @@ namespace Ratms.Testing
             if (GetArg("-autoTestRole") == "shapes") maxSeconds = Mathf.Max(maxSeconds, 420f);   // 0.95: 18 mapas a ~16 s cada uno
             if (GetArg("-autoTestRole") == "pad") maxSeconds = Mathf.Max(maxSeconds, 300f);   // 0.96
             if (GetArg("-autoTestRole") == "events") maxSeconds = Mathf.Max(maxSeconds, 480f);   // 0.98: 11 eventos
+            if (GetArg("-autoTestRole") == "cosmetics") maxSeconds = Mathf.Max(maxSeconds, 400f);   // 0.99
             MatchRules.OverrideCollapse = GetArg("-autoTestRole") == "fun" || GetArg("-autoTestRole") == "pixels";  // 0.50: los derrumbes, solo en su prueba
             // 0.70: la forma de mapa guardada en este PC (p. ej. "al azar") hacía que la prueba
             // general a veces empezara al borde de un precipicio. La forma clásica, salvo en su prueba.
             if (GetArg("-autoTestRole") != "shapes") MatchRules.OverrideMapShape = Ratms.World.MapShape.Normal;
+            MatchRules.OverrideMapEvents = false;   // 0.98: sin eventos del mapa en las pruebas (la de eventos los fuerza a mano)
             // 0.80: en la prueba general, sin barriles (uno al lado del cráter de prueba lo agrandaba y la rata no salía)
             if (string.IsNullOrEmpty(GetArg("-autoTestRole"))) MatchRules.OverrideBarrels = 0;
 
@@ -193,6 +195,7 @@ namespace Ratms.Testing
             if (role == "pad") { yield return RunPad(); yield break; }   // 0.96
             if (role == "showtime") { yield return RunShowtime(); yield break; }   // 0.97
             if (role == "events") { yield return RunEvents(); yield break; }   // 0.98
+            if (role == "cosmetics") { yield return RunCosmetics(); yield break; }   // 0.99
             if (role == "modes") { yield return RunModes(); yield break; }
             if (role == "show") { yield return RunShow(); yield break; }
             if (role == "promo") { yield return RunPromo(); yield break; }
@@ -2205,11 +2208,16 @@ namespace Ratms.Testing
         /// <summary>Espera a un turno NUEVO de la rata (con el arma disponible).</summary>
         private IEnumerator WaitFreshTurn(NetworkManager nm, NetworkPlayerMovement rat)
         {
-            yield return WaitFor(() => NetworkTurnManager.Instance != null &&
-                                       NetworkTurnManager.Instance.IsTurnOf(nm.LocalClientId) &&
-                                       !rat.FiredThisTurn &&
-                                       NetworkTurnManager.Instance.TurnTimeRemaining.Value > 15f,
-                                 45f, "un turno nuevo con arma disponible");
+            for (float t = 0f; t < 45f && !finished; t += Time.unscaledDeltaTime)
+            {
+                var tm0 = NetworkTurnManager.Instance;
+                if (tm0 != null && tm0.IsTurnOf(nm.LocalClientId) && rat != null && !rat.FiredThisTurn && tm0.TurnTimeRemaining.Value > 15f) yield break;
+                yield return null;
+            }
+            if (finished) yield break;
+            var tm1 = NetworkTurnManager.Instance;   // 0.98: por qué no llega
+            Log("   ↳ diagnóstico del turno: " + (tm1 != null ? tm1.TestTurnState : "sin gestor") + $" · mi rata disparó={(rat != null && rat.FiredThisTurn)} · castigo pendiente={(tm1 != null && tm1.PunishPending)}");
+            Finish("No ocurrió a tiempo (45s): un turno nuevo con arma disponible");
         }
 
         // =========================================================

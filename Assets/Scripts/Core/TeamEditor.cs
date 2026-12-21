@@ -119,7 +119,7 @@ namespace Ratms.UI
                     if (previewCache[i] == 0) previewCache[i] = RatLook.Random(rng).Pack();
                     look = previewCache[i];
                 }
-                var spr = RatAppearance.Preview(look, RatAppearance.ColorForTeam(0));
+                var spr = RatAppearance.Preview(look, RatAppearance.ColorForTeam(0), TeamProfile.Style(i));   // 0.99: ya vestida
                 var tr = spr.textureRect;
                 var c = GUI.color;
                 if (TeamProfile.Look(i) == 0) GUI.color = new Color(1f, 1f, 1f, 0.45f);   // al azar: retrato "fantasma"
@@ -187,6 +187,14 @@ namespace Ratms.UI
                     pe.Open(i, look);
                     enabled = false;
                     pe.OnClose = () => { enabled = true; };
+                }
+                // 0.99: VESTIR (objetos de personalización, colores y proporciones)
+                if (TrenchGUI.Button(new Rect(row.xMax - 670f, row.y + 30f, 160f, 48f), "Vestir", big: true))
+                {
+                    var se = gameObject.AddComponent<StyleEditor>();
+                    se.Open(i);
+                    enabled = false;
+                    se.OnClose = () => { enabled = true; };
                 }
                 if (TrenchGUI.Button(new Rect(row.xMax - 330f, row.y + 30f, 160f, 48f), "Otra"))
                     TeamProfile.SetLook(i, RatLook.Random(rng).Pack());

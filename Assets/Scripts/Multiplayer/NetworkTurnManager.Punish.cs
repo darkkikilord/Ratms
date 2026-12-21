@@ -36,7 +36,9 @@ namespace Ratms.Networking
         /// <summary>(Servidor) Un equipo acaba de quedarse sin ratas.</summary>
         private void PunishOnEliminatedServer(Team t, bool matchOver)
         {
-            if (!MatchRules.Punish || teams.Count < 2) return;
+            if (!MatchRules.Punish || teams.Count < 2 || MatchRules.Mode == MatchMode.Practice) return;
+            // Las dianas de práctica no eligen nada (nadie las maneja)
+            if (t.rats.TrueForAll(r => r == null || r.IsTestDummy)) return;
             // Tres cartas al azar que no estén ya en juego
             var pool = new List<ChaosMod>();
             for (int i = 0; i < Chaos.Count; i++)

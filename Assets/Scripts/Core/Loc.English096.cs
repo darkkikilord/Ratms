@@ -115,6 +115,16 @@ namespace Ratms.UI
             ("¡SE SUELTA LA NORIA!", "THE FERRIS WHEEL BREAKS LOOSE!"), ("¡EVENTO!", "EVENT!"),
             ("Resultado: ¡TODOS CAMBIAN DE ESCAÑO!", "Result: EVERYONE SWAPS SEATS!"), ("Resultado: ¡RECORTES! Todas pierden 15 de vida", "Result: CUTS! Everyone loses 15 health"),
             ("Resultado: ¡SUBVENCIÓN! Todas ganan 20 de vida", "Result: SUBSIDY! Everyone gains 20 health"),
+            // 0.99 — Vestir
+            ("Vestir", "Dress up"), ("VESTIR A {0}", "DRESS UP {0}"), ("LA RATA {0}", "RAT {0}"), ("{0} objetos en el catálogo", "{0} items in the catalogue"),
+            ("Al azar", "Random"), ("Quitar todo", "Remove all"), ("Copiar a todo el equipo", "Copy to the whole team"), ("¡Todo el equipo va igual!", "The whole team matches!"),
+            ("Conjuntos guardados", "Saved outfits"), ("Guardar {0}", "Save {0}"), ("Poner {0}", "Wear {0}"), ("Conjunto guardado", "Outfit saved"),
+            ("Buscar…", "Search…"), ("Página {0}/{1}", "Page {0}/{1}"), ("Nada", "Nothing"), ("Color", "Colour"), ("Color principal", "Main colour"),
+            ("Segundo color (rayas, cuadros, detalles…)", "Second colour (stripes, checks, details…)"), ("Se desbloquea con el logro «{0}»", "Unlocked with the achievement “{0}”"),
+            ("Cuerpo", "Body"), ("Cabeza", "Head"), ("Barriga", "Belly"), ("Patas", "Legs"), ("Cola", "Tail"), ("normal", "normal"),
+            ("Las proporciones solo cambian el dibujo: el tamaño del blanco depende del tipo de cuerpo.", "Proportions only change the drawing: how big a target you are depends on the body type."),
+            ("Cara", "Face"), ("Boca y barba", "Mouth & beard"), ("Cuello", "Neck"), ("Espalda", "Back"), ("En la mano", "In hand"),
+            ("Ropa", "Clothes"), ("Calzado", "Shoes"), ("Tatuaje", "Tattoo"), ("Estampado", "Fur pattern"),
             ("PARTIDA LOCAL  (mismo PC, os pasáis el teclado o el mando)", "LOCAL MATCH  (same PC, pass the keyboard or the controller)"),
         };
     }

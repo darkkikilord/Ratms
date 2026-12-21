@@ -444,6 +444,11 @@ namespace Ratms.Networking
 
         /// <summary>Aspecto de la rata (ver <see cref="RatLook"/>): anatomía, pelaje, casco... 0 = al azar.</summary>
         public readonly NetworkVariable<ulong> LookCode = new(0);
+        /// <summary>0.99: estilo (objetos de personalización), en tres trozos (ver <see cref="RatStyle.Pack"/>).</summary>
+        public readonly NetworkVariable<ulong> StyleA = new(0), StyleB = new(0), StyleC = new(0);
+        /// <summary>0.99: estilo para la próxima rata que nazca (lo pone el que reparte las ratas).</summary>
+        public static (ulong a, ulong b, ulong c) SpawnNextStyle;
+        public RatStyle Style => RatStyle.Unpack(StyleA.Value, StyleB.Value, StyleC.Value);
 
         /// <summary>0.24: ventajas del cuerpo de esta rata (vida, velocidad, salto, golpe, caída, empujón).</summary>
         public RatLook.BodyStats Body
@@ -595,6 +600,8 @@ namespace Ratms.Networking
             {
                 LookCode.Value = SpawnNextLook != 0 ? SpawnNextLook : RatLook.Random(new System.Random()).Pack();
                 SpawnNextLook = 0;
+                (StyleA.Value, StyleB.Value, StyleC.Value) = SpawnNextStyle;   // 0.99
+                SpawnNextStyle = (0, 0, 0);
             }
 
             // Re-resuelve las refs visuales por si el prefab las tiene mal cacheadas
@@ -649,7 +656,14 @@ namespace Ratms.Networking
 
             // Rata dibujada por código (más bonita, casco del color del equipo).
             if (useProceduralRat && GetComponent<RatAppearance>() == null)
-                gameObject.AddComponent<RatAppearance>().Init(this, TeamIndex.Value >= 0 ? TeamIndex.Value : (int)(OwnerClientId % MatchRules.MaxTeams), IsTestDummy, LookCode.Value);
+            {
+                var ap = gameObject.AddComponent<RatAppearance>();
+                ap.Init(this, TeamIndex.Value >= 0 ? TeamIndex.Value : (int)(OwnerClientId % MatchRules.MaxTeams), IsTestDummy, LookCode.Value);
+                // 0.99: su estilo, y si cambia (llega tarde por red), se redibuja
+                if (!IsTestDummy) ap.SetStyle(Style);
+                void Restyle(ulong _, ulong __) { if (ap != null && !IsTestDummy) ap.SetStyle(Style); }
+                StyleA.OnValueChanged += Restyle; StyleB.OnValueChanged += Restyle; StyleC.OnValueChanged += Restyle;
+            }
 
             // Si SOY yo (y aún no hay turnos repartidos), que la cámara me
             // siga. Luego el TurnManager la pone sobre la rata de cada turno.

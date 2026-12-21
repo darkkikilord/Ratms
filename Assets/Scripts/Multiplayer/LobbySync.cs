@@ -75,7 +75,11 @@ namespace Ratms.Networking
         private static void WriteProfile(FastBufferWriter w, TeamProfile.Data d)
         {
             w.WriteValueSafe(d.team ?? "");
-            for (int i = 0; i < TeamProfile.Slots; i++) { w.WriteValueSafe(d.names[i] ?? ""); w.WriteValueSafe(d.looks[i]); }
+            for (int i = 0; i < TeamProfile.Slots; i++)
+            {
+                w.WriteValueSafe(d.names[i] ?? ""); w.WriteValueSafe(d.looks[i]);
+                w.WriteValueSafe(d.styles[i].a); w.WriteValueSafe(d.styles[i].b); w.WriteValueSafe(d.styles[i].c);   // 0.99
+            }
         }
 
         private static TeamProfile.Data ReadProfile(FastBufferReader r)
@@ -87,7 +91,8 @@ namespace Ratms.Networking
             {
                 r.ReadValueSafe(out string n);
                 r.ReadValueSafe(out ulong l);
-                d.names[i] = n; d.looks[i] = l;
+                r.ReadValueSafe(out ulong sa); r.ReadValueSafe(out ulong sb); r.ReadValueSafe(out ulong sc);   // 0.99
+                d.names[i] = n; d.looks[i] = l; d.styles[i] = (sa, sb, sc);
             }
             return d;
         }
@@ -172,7 +177,7 @@ namespace Ratms.Networking
         {
             var d = TeamProfile.Local();
             var sb = new System.Text.StringBuilder(d.team ?? "");
-            for (int i = 0; i < TeamProfile.Slots; i++) sb.Append('|').Append(d.names[i]).Append(':').Append(d.looks[i]);
+            for (int i = 0; i < TeamProfile.Slots; i++) sb.Append('|').Append(d.names[i]).Append(':').Append(d.looks[i]).Append(':').Append(d.styles[i].a).Append('.').Append(d.styles[i].b).Append('.').Append(d.styles[i].c);
             sb.Append("|icon:").Append(PlayerIcon.LocalSig);   // 0.51: el icono también se reenvía si cambia
             return sb.ToString();
         }

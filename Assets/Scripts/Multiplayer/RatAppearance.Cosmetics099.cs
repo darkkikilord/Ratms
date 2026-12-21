@@ -49,7 +49,7 @@ namespace Ratms.Networking
         {
             if (x < 0 || y < 0 || x >= S || y >= S) return;
             byte cur = mat[y * S + x];
-            if (cur == Fur || cur == Belly || cur == Spot || cur == Mange) Set(mat, sh, x, y, m, (sbyte)s);
+            if (cur == Fur || cur == Belly || cur == Spot || cur == Mange || cur == CosPat) Set(mat, sh, x, y, m, (sbyte)s);
         }
 
         /// <summary>Proporciones elegidas: cabeza, barriga, patas y cola.</summary>

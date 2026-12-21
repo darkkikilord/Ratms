@@ -45,7 +45,7 @@ namespace Ratms.Networking
         private const float PivotY = 1f;       // fila de los pies (debajo queda el contorno)
 
         private enum Frame { Idle0, Idle1, Blink, Walk0, Walk1, Walk2, Walk3, Air, Hurt, Count }
-        private static readonly Dictionary<(ulong, int, int), Sprite[]> cache = new();
+        private static readonly Dictionary<(ulong, int, int, long), Sprite[]> cache = new();
 
         private NetworkPlayerMovement movement;
         private SpriteRenderer originalBody;
@@ -81,7 +81,13 @@ namespace Ratms.Networking
         private float nextCrawlDrip;
 
         private int artVersion = -1;
-        private void Redraw() => frames = GetFrames(Look.Pack(), Team, wound, splat, inj);
+        private void Redraw() => frames = GetFrames(Look.Pack(), Team, wound, splat, inj, Style);
+
+        /// <summary>0.99: estilo (objetos de personalización) de esta rata.</summary>
+        public RatStyle Style { get; private set; } = RatStyle.None;
+
+        /// <summary>0.99: cambia el estilo (llega por red) y se vuelve a dibujar.</summary>
+        public void SetStyle(RatStyle st) { Style = st; Redraw(); }
 
         /// <summary>Cuánta sangre ajena lleva encima (0-3).</summary>
         public int Splat => splat;
@@ -343,6 +349,16 @@ namespace Ratms.Networking
 
         /// <summary>Sprite de muestra (quieta) de un aspecto: para menús y pruebas.</summary>
         public static Sprite Preview(ulong lookCode, Color32 team) => GetFrames(lookCode, team)[(int)Frame.Idle0];
+
+        /// <summary>0.99: muestra con su estilo (objetos de personalización).</summary>
+        public static Sprite Preview(ulong lookCode, Color32 team, RatStyle style) => GetFrames(lookCode, team, 0, 0, 0, style)[(int)Frame.Idle0];
+
+        /// <summary>0.99: los 4 fotogramas de andar, con estilo.</summary>
+        public static Sprite[] WalkFrames(ulong lookCode, Color32 team, RatStyle style)
+        {
+            var f = GetFrames(lookCode, team, 0, 0, 0, style);
+            return new[] { f[(int)Frame.Walk0], f[(int)Frame.Walk1], f[(int)Frame.Walk2], f[(int)Frame.Walk3] };
+        }
 
         private void LateUpdate()
         {
@@ -700,7 +716,7 @@ namespace Ratms.Networking
         // ============================================================
         //  DIBUJO
         // ============================================================
-        private static Sprite[] GetFrames(ulong lookCode, Color32 team, int wound = 0, int splat = 0, byte inj = 0)
+        private static Sprite[] GetFrames(ulong lookCode, Color32 team, int wound = 0, int splat = 0, byte inj = 0, RatStyle? style = null)
         {
             // 0.50: rata dibujada a mano (editor de píxeles)
             var lk = RatLook.Unpack(lookCode);
@@ -709,11 +725,12 @@ namespace Ratms.Networking
                 var custom = CustomRatArt.Frames(lk.art, team, (int)Frame.Count, new Vector2(PivotX, PivotY));
                 if (custom != null) return custom;
             }
-            var key = (lookCode, (team.r << 16) | (team.g << 8) | team.b, wound + splat * 4 + inj * 16);
+            var st = style ?? RatStyle.None;
+            var key = (lookCode, (team.r << 16) | (team.g << 8) | team.b, wound + splat * 4 + inj * 16, st.Hash);
             if (cache.TryGetValue(key, out var cached)) return cached;
             var look = RatLook.Unpack(lookCode);
             var result = new Sprite[(int)Frame.Count];
-            for (int i = 0; i < result.Length; i++) result[i] = Draw((Frame)i, look, team, wound, splat, inj);
+            for (int i = 0; i < result.Length; i++) result[i] = Draw((Frame)i, look, team, wound, splat, inj, st);
             cache[key] = result;
             return result;
         }
@@ -726,15 +743,16 @@ namespace Ratms.Networking
                            // 0.24
                            Spot = 28, Bone = 29, Lamp = 30, Red = 31, Hide = 32, Felt = 33, Metal = 34;
 
-        private static Sprite Draw(Frame frame, RatLook look, Color32 team, int wound = 0, int splat = 0, byte inj = 0)
+        private static Sprite Draw(Frame frame, RatLook look, Color32 team, int wound = 0, int splat = 0, byte inj = 0, RatStyle? style = null)
         {
-            var (mat, shade) = DrawMat(frame, look, wound, splat, inj);
-            return ToSprite(mat, shade, look, team);
+            var (mat, shade) = DrawMat(frame, look, wound, splat, inj, style);
+            return ToSprite(mat, shade, look, team, null, style);
         }
 
         /// <summary>El dibujo en "materiales" (antes de pasarlo a color). 0.42: también lo usa el despiece.</summary>
-        private static (byte[] mat, sbyte[] shade) DrawMat(Frame frame, RatLook look, int wound = 0, int splat = 0, byte inj = 0)
+        private static (byte[] mat, sbyte[] shade) DrawMat(Frame frame, RatLook look, int wound = 0, int splat = 0, byte inj = 0, RatStyle? style0 = null)
         {
+            var style = style0 ?? RatStyle.None;   // 0.99
             // --- Mutilaciones (ver NetworkHealth.Injuries) ---
             int legsLost = inj & 3, armsLost = (inj >> 2) & 3;
             bool headHurt = (inj & 16) != 0, peg = (inj & 32) != 0, hook = (inj & 64) != 0;
@@ -750,7 +768,7 @@ namespace Ratms.Networking
 
             var mat = new byte[S * S];
             var shade = new sbyte[S * S];     // -1 sombra, 0 medio, +1 luz
-            var a = AnatomyOf(look.body);
+            var a = Proportions(AnatomyOf(look.body), style);   // 0.99: cabeza, barriga, patas y cola a tu gusto
             var rng = new System.Random(look.variant * 31 + 7);
 
             // --- Pose ---
@@ -810,6 +828,10 @@ namespace Ratms.Networking
                     }
             }
 
+            // 0.99: adorno en la cola
+            if (tailLen > 0f)
+                DrawTail099(mat, shade, style, a.tailX - 9f * tailLen, a.tailY + bob + (4f + 5f * tailUp) * tailLen + (tailLen > 0.6f ? 1.2f : 0f), a.tailX, a.tailY + bob);
+
             // --- 0.24: CAPA del color del equipo, ondeando por detrás ---
             if (look.acc == RatLook.AccessoryType.Capa)
             {
@@ -823,6 +845,8 @@ namespace Ratms.Networking
                     for (int x = x0; x <= x1; x++) Set(mat, shade, x, y, x == x0 ? BandD : Band, (sbyte)(x == x0 ? -1 : 0), onlyEmpty: true);
                 }
             }
+
+            DrawBack099(mat, shade, style, a, hx, hy, bob, tailSway, air);   // 0.99: alas, mochilas...
 
             // --- Pata de atrás ---
             if (backLegGone) LegStump(mat, shade, a.backLegX, a.legH, footLift);
@@ -873,6 +897,10 @@ namespace Ratms.Networking
                     Set(mat, shade, x, Mathf.RoundToInt(a.by + bob - 2), (x % 4 == 0) ? Blood : Bandage, 0, onlyIfSolid: true);
                 }
 
+            // 0.99: tatuaje (debajo de la ropa) y ropa
+            DrawTattoo099(mat, shade, style, a, bob);
+            DrawOutfit099(mat, shade, style, a, bob);
+
             // --- Pata de delante (o pata de palo) ---
             if (frontLegGone && !frontPeg) LegStump(mat, shade, a.frontLegX, a.legH, footLift);
             else if (frontPeg)
@@ -888,6 +916,10 @@ namespace Ratms.Networking
                 Ellipse(mat, shade, a.frontLegX + 1.5f + frontFoot, 1.6f + footLift, 2.6f, 1.2f, Pink);
                 Set(mat, shade, a.frontLegX + 4 + frontFoot, 1 + footLift, Claw, 0);
             }
+
+            // 0.99: calzado
+            if (!backLegGone) DrawShoe099(mat, shade, style, a.backLegX + 1.5f + backFoot, 1.6f + footLift);
+            if (!frontLegGone && !frontPeg) DrawShoe099(mat, shade, style, a.frontLegX + 1.5f + frontFoot, 1.6f + footLift);
 
             // --- Brazo de delante (o muñón vendado) ---
             float ay = a.armY + bob + (air ? 2.5f : 0f) + (hurt ? 1.5f : 0f);
@@ -949,6 +981,8 @@ namespace Ratms.Networking
                 Set(mat, shade, scx - 2, scy - 1 + (air ? 1 : 0), Band, 0);
             }
             DrawAccessory(mat, shade, look, a, hx, hy, bob);
+            if (!frontArmGone) DrawHand099(mat, shade, style, armX + a.armR + 0.4f, ay);   // 0.99: lo que lleva en la mano
+            DrawNeck099(mat, shade, style, a, hx, hy);   // 0.99
 
             // --- Oreja de atrás ---
             if (look.ear != RatLook.EarType.Arrancada && !a.naked)
@@ -1086,6 +1120,8 @@ namespace Ratms.Networking
                 }
             }
 
+            DrawMouth099(mat, shade, style, a, hx, hy, noseX);   // 0.99: bigotes, barbas, cosas en la boca
+
             // --- Ojo ---
             int ey = Mathf.RoundToInt(hy - 0.2f + (a.naked ? 0.8f : 0f));
             int exx = Mathf.RoundToInt(hx + 2f - (a.naked ? 0.5f : 0f));
@@ -1155,11 +1191,14 @@ namespace Ratms.Networking
                 }
             }
 
+            if (!masked) DrawFace099(mat, shade, style, a, hx, hy, exx, ey, noseX);   // 0.99: gafas, máscaras...
+
             // --- 0.24: estampados del pelaje ---
             FurPattern(mat, shade, look, rng);
+            DrawPattern099(mat, shade, style, a, bob);   // 0.99
 
             // --- Casco / gorro ---
-            DrawHat(mat, shade, look, a, hx, hy);
+            if (!DrawHat099(mat, shade, style, a, hx, hy)) DrawHat(mat, shade, look, a, hx, hy);   // 0.99: el nuevo manda
 
             // --- Bigotes ---
             if (!masked)
@@ -1542,9 +1581,10 @@ namespace Ratms.Networking
         // ============================================================
         //  A COLOR
         // ============================================================
-        private static Sprite ToSprite(byte[] mat, sbyte[] shade, RatLook look, Color32 team, Vector2? pivotPx = null)
+        private static Sprite ToSprite(byte[] mat, sbyte[] shade, RatLook look, Color32 team, Vector2? pivotPx = null, RatStyle? style = null)
         {
             var p = PaletteOf(look);
+            var styleColors = style ?? RatStyle.None;   // 0.99
             bool albino = look.fur == RatLook.FurType.Albina;
             Color32 eye = new Color32(226, 214, 160, 255), pupil = albino ? new Color32(220, 30, 40, 255) : new Color32(150, 18, 18, 255);
             Color32 whisker = new Color32(176, 166, 150, 190);
@@ -1605,7 +1645,7 @@ namespace Ratms.Networking
                     Hide => s > 0 ? new Color32(176, 132, 82, 255) : s < 0 ? new Color32(112, 80, 48, 255) : new Color32(146, 106, 64, 255),
                     Felt => s > 0 ? new Color32(64, 58, 62, 255) : s < 0 ? new Color32(20, 18, 20, 255) : new Color32(38, 34, 38, 255),
                     Metal => s > 0 ? new Color32(196, 198, 204, 255) : new Color32(140, 142, 150, 255),
-                    _ => new Color32(0, 0, 0, 0),
+                    _ => CosColor(mat[i], s, styleColors) ?? new Color32(0, 0, 0, 0),   // 0.99: objetos con su color
                 };
             }
             // Contorno: todo píxel vacío que toca a uno relleno (no bigote)

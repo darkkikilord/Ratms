@@ -30,7 +30,7 @@ namespace Ratms.UI
         private void Update()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: CareerOverlay.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            if (Input.GetKeyDown(KeyCode.Escape)) Close();
+            if (Input.GetKeyDown(KeyCode.Escape) || TrenchGUI.PadBack()) Close();
         }
 
         private void OnGUI()

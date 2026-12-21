@@ -235,6 +235,23 @@ namespace Ratms.Networking
         ///  las de la lista normal). El contenido va como 100 + arma.
         /// </summary>
         private const byte ScarceContentBase = 100;
+
+        // ------------------------------------------------------------------
+        //  0.98 — CAJAS LEGENDARIAS: muy raras, doradas y con chispas; traen TRES
+        //  armas bestias y absurdas (una de cada). Contenido 200..249.
+        // ------------------------------------------------------------------
+        private const byte LegendaryContentBase = 200;
+        public const float LegendaryChance = 0.05f;
+        public static readonly WeaponsMenuUI.WeaponId[] LegendaryLoot =
+        {
+            WeaponsMenuUI.WeaponId.HolyCheese, WeaponsMenuUI.WeaponId.Meteors, WeaponsMenuUI.WeaponId.Earthquake,
+            WeaponsMenuUI.WeaponId.Stampede, WeaponsMenuUI.WeaponId.MineStrike, WeaponsMenuUI.WeaponId.GrannyRat,
+            WeaponsMenuUI.WeaponId.RatCannon, WeaponsMenuUI.WeaponId.Hornets, WeaponsMenuUI.WeaponId.Anvil,
+            WeaponsMenuUI.WeaponId.Fireworks, WeaponsMenuUI.WeaponId.Promise, WeaponsMenuUI.WeaponId.Budget,
+        };
+        public static bool IsLegendary(byte content) => content >= LegendaryContentBase && content < TrapContent;
+        /// <summary>Para las pruebas: la próxima caja que caiga será legendaria / la próxima que se abra traerá la ficha pirata.</summary>
+        public static bool TestForceLegendary, TestForcePirate;
         private static readonly WeaponsMenuUI.WeaponId[] ScarceLoot =
         {
             // Las de siempre salen más (dos entradas): que haya con qué pelear.
@@ -289,10 +306,14 @@ namespace Ratms.Networking
             float top = Mathf.Min(terrain.transform.position.y + terrain.WorldSize.y - 0.5f, p.Value.y + 7f);
             bool health = Random.value < 0.3f;
             byte content = health ? (byte)0 : Random.value < trapChance ? TrapContent : (byte)Random.Range(0, CrateLoot.Length);
-            if (!health && content != TrapContent && CurrentGame == GameMode.Escasez)
+            // 0.98: muy de vez en cuando, legendaria
+            bool legendary = !health && (TestForceLegendary || (MatchRules.LegendaryCrates && Random.value < LegendaryChance));
+            TestForceLegendary = false;
+            if (legendary) { content = (byte)(LegendaryContentBase + Random.Range(0, 40)); AnnounceClientRpc("¡CAJA LEGENDARIA!", new Color(1f, 0.82f, 0.25f)); }
+            if (!legendary && !health && content != TrapContent && CurrentGame == GameMode.Escasez)
                 content = (byte)(ScarceContentBase + (int)PickScarce());
             // 0.50: a veces la caja trae una de las armas nuevas (la caja misteriosa, rara)
-            else if (!health && content != TrapContent && Random.value < 0.35f && PickNew050() is WeaponsMenuUI.WeaponId nw)
+            else if (!legendary && !health && content != TrapContent && Random.value < 0.35f && PickNew050() is WeaponsMenuUI.WeaponId nw)
                 content = (byte)(ScarceContentBase + (int)nw);
             SpawnItemServer(health ? ItemKind.HealthCrate : ItemKind.WeaponCrate, content, new Vector2(p.Value.x, top));
             if (!quiet) AnnounceClientRpc(health ? "¡Botiquín en camino!" : "¡Caja de suministros!", new Color(0.95f, 0.85f, 0.5f));
@@ -321,6 +342,7 @@ namespace Ratms.Networking
                 _ => WeaponArt.WeaponCrate(),
             };
             sr.sortingOrder = 45;
+            if (it.kind == ItemKind.WeaponCrate && IsLegendary(content)) it.view.AddComponent<LegendaryGlow>();   // 0.98: dorada y con chispas
             if (it.kind == ItemKind.Barrel)
             {
                 // Sólido: las ratas pueden subirse y los misiles chocan contra él.
@@ -339,6 +361,15 @@ namespace Ratms.Networking
                 csr.sortingOrder = 44;
             }
             items[id] = it;
+        }
+
+        [ClientRpc]
+        private void PirateTokenClientRpc(ulong finderId)
+        {
+            NetworkPlayerMovement finder = null;
+            foreach (var m in NetworkPlayerMovement.All) if (m != null && m.NetworkObjectId == finderId) finder = m;
+            PirateTokenFx.Play(finder != null ? finder.RatName.Value.ToString() : null);
+            if (finder != null && finder.IsOwner) Career.OnPirateToken();
         }
 
         [ClientRpc]
@@ -428,6 +459,27 @@ namespace Ratms.Networking
 
         private (int, string, Color) PickUpServer(Item it, Team team, NetworkPlayerMovement rat, NetworkHealth h)
         {
+            // 0.98: ACCESO A LA TIENDA PIRATA (1 entre 100.000 cajas). Después, la caja da lo suyo.
+            if (it.kind != ItemKind.Barrel && (TestForcePirate || Random.value < PirateTokenFx.Chance))
+            {
+                TestForcePirate = false;
+                PirateTokenClientRpc(rat != null ? rat.NetworkObjectId : ulong.MaxValue);
+            }
+            if (it.kind == ItemKind.WeaponCrate && IsLegendary(it.content))
+            {
+                var pool = new List<WeaponsMenuUI.WeaponId>(LegendaryLoot);
+                var got = new List<string>();
+                for (int i = 0; i < 3 && pool.Count > 0; i++)
+                {
+                    int k = (it.content - LegendaryContentBase + i * 7) % pool.Count;
+                    var w = pool[k];
+                    pool.RemoveAt(k);
+                    AddAmmoServer(team.index, w, 1);
+                    got.Add(WeaponsMenuUI.ShortNameEs(w));
+                }
+                AnnounceServer(Ratms.UI.Loc.Pack("¡{0} abre una CAJA LEGENDARIA!", rat != null ? rat.RatName.Value.ToString() : "?"), new Color(1f, 0.82f, 0.25f));
+                return (it.id, "★ " + string.Join(" · ", got) + " ★", new Color(1f, 0.82f, 0.25f));
+            }
             if (it.kind == ItemKind.HealthCrate)
             {
                 h.HealServer(MatchRules.HealthCrateAmount);

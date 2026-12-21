@@ -97,6 +97,8 @@ namespace Ratms.Testing
             MatchRules.OverrideBiome = forcedBiome ?? BiomeType.Meadow;   // 0.50: sin -Biome, pradera (capturas comparables)
             if (GetArg("-autoTestRole") == "fun") maxSeconds = Mathf.Max(maxSeconds, 420f);   // 0.50: 20 armas + 6 climas + terreno: no cabe en 240 s
             if (GetArg("-autoTestRole") == "shapes") maxSeconds = Mathf.Max(maxSeconds, 420f);   // 0.95: 18 mapas a ~16 s cada uno
+            if (GetArg("-autoTestRole") == "pad") maxSeconds = Mathf.Max(maxSeconds, 300f);   // 0.96
+            if (GetArg("-autoTestRole") == "events") maxSeconds = Mathf.Max(maxSeconds, 480f);   // 0.98: 11 eventos
             MatchRules.OverrideCollapse = GetArg("-autoTestRole") == "fun" || GetArg("-autoTestRole") == "pixels";  // 0.50: los derrumbes, solo en su prueba
             // 0.70: la forma de mapa guardada en este PC (p. ej. "al azar") hacía que la prueba
             // general a veces empezara al borde de un precipicio. La forma clásica, salvo en su prueba.
@@ -188,6 +190,9 @@ namespace Ratms.Testing
             if (role == "arsenal") { yield return RunArsenal(); yield break; }
             if (role == "trench" || role == "trench2" || role == "water" || role == "fun" || role == "pixels" || role == "biomes" || role == "gore") { yield return RunTrench(); yield break; }
             if (role == "chaos") { yield return RunChaos(); yield break; }   // 0.84
+            if (role == "pad") { yield return RunPad(); yield break; }   // 0.96
+            if (role == "showtime") { yield return RunShowtime(); yield break; }   // 0.97
+            if (role == "events") { yield return RunEvents(); yield break; }   // 0.98
             if (role == "modes") { yield return RunModes(); yield break; }
             if (role == "show") { yield return RunShow(); yield break; }
             if (role == "promo") { yield return RunPromo(); yield break; }
@@ -2595,6 +2600,11 @@ namespace Ratms.Testing
                 if (c == null) continue;
                 float score = 0f;
                 bool valid = true;
+                // 0.96: lejos de las demás ratas (una pegada al lado la tapa y "no anda")
+                foreach (var other in NetworkPlayerMovement.All)
+                    if (other != null && other != rat && other.isActiveAndEnabled && Mathf.Abs(other.transform.position.x - x) < 2.5f
+                        && Mathf.Abs(other.transform.position.y - c.Value) < 3f) { valid = false; break; }
+                if (!valid) continue;
                 for (float dx = -2f; dx <= 2f; dx += 0.5f)
                 {
                     float? s = CurrentSurfaceY(gen, x + dx);
@@ -2684,9 +2694,17 @@ namespace Ratms.Testing
 
         private IEnumerator WaitMyTurn(NetworkManager nm)
         {
-            yield return WaitFor(() => NetworkTurnManager.Instance != null &&
-                                       NetworkTurnManager.Instance.IsTurnOf(nm.LocalClientId),
-                                 25f, "volver a tener el turno");   // 0.95: tras una caída gorda el cambio de turno (golpe, repetición, transición) pasa de 10 s
+            // 0.95: tras una caída gorda el cambio de turno (golpe, repetición, transición) pasa de 10 s
+            for (float t = 0f; t < 25f && !finished; t += Time.unscaledDeltaTime)
+            {
+                if (NetworkTurnManager.Instance != null && NetworkTurnManager.Instance.IsTurnOf(nm.LocalClientId)) yield break;
+                yield return null;
+            }
+            if (finished) yield break;
+            // 0.96: si no vuelve, se apunta POR QUÉ antes de parar
+            var tm = NetworkTurnManager.Instance;
+            Log("   ↳ diagnóstico del turno: " + (tm != null ? tm.TestTurnState : "sin gestor de turnos"));
+            Finish("No ocurrió a tiempo (25s): volver a tener el turno");
         }
 
         // =========================================================

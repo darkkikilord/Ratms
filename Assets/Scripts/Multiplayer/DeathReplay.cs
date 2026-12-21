@@ -304,7 +304,7 @@ namespace Ratms.Networking
                     if (!boomPlayed && vt >= deathAt) { boomPlayed = true; Sfx.PlayPitched(Sfx.Id.BigExplosion, 0.8f, 0.55f); }
                     bool myTurn = tm != null && !tm.InTransition.Value && tm.CurrentRat != null && tm.CurrentRat.IsOwner;
                     if (Input.GetKeyDown(KeyCode.G) && !saving) StartCoroutine(SaveGif());
-                    bool skip = Input.anyKeyDown && !Input.GetKeyDown(KeyCode.G) && vt > deathAt - Before + 0.3f;
+                    bool skip = (Input.anyKeyDown || Ratms.UI.Pad.AnyDown() != Ratms.UI.Pad.Btn.None) && !Input.GetKeyDown(KeyCode.G) && vt > deathAt - Before + 0.3f;
                     if (vt >= deathAt + After || myTurn || skip || tm == null) End();
                     break;
                 }

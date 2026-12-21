@@ -312,6 +312,54 @@ namespace Ratms.Networking
             Object.Destroy(clip, data.Length / (float)Rate + 1f);   // clip de un solo uso
         }
 
+        // ------------------------------------------------------------
+        //  0.97 — EL PRESENTADOR: el narrador de la partida habla en ratuno con
+        //  voz de comentarista de lucha libre (grave, lento, saturado y con eco
+        //  de estadio). Suena en el centro, por encima de todo.
+        // ------------------------------------------------------------
+        public static Profile AnnouncerProfile => new Profile
+        {
+            f0 = 112f, throat = 0.86f, rasp = 0.1f, vibDepth = 0.025f, vibRate = 5.5f,
+            syllable = 0.105f, buzz = 0.85f, sub = 0.25f, drive = 0.35f,
+        };
+
+        /// <summary>Lo último que ha dicho el presentador (para las pruebas).</summary>
+        public static string LastAnnounce { get; private set; }
+
+        public static void Announce(string text, float volume = 1f)
+        {
+            LastAnnounce = text;
+            if (Application.isBatchMode || string.IsNullOrWhiteSpace(text)) return;
+            float v = volume * Volume * PlayerPrefs.GetFloat("opt_master", 0.8f);
+            if (v <= 0.001f) return;
+            var data = AnnouncerData(text);
+            var clip = AudioClip.Create("presentador", data.Length, 1, Rate, false);
+            clip.SetData(data, 0);
+            var src = Source();
+            src.panStereo = 0f;
+            src.pitch = 1f;
+            src.PlayOneShot(clip, Mathf.Min(1f, v * 1.2f));
+            Said++;
+            Object.Destroy(clip, data.Length / (float)Rate + 1f);
+        }
+
+        /// <summary>El sonido del presentador diciendo un texto (con el eco del estadio).</summary>
+        public static float[] AnnouncerData(string text)
+        {
+            var p = AnnouncerProfile;
+            var dry = Render(p, TextSyllables(p, text.ToUpperInvariant()), 0.02f, 1f, new System.Random(text.GetHashCode()));
+            int d1 = (int)(Rate * 0.16f), d2 = (int)(Rate * 0.33f);
+            var wet = new float[dry.Length + d2];
+            for (int i = 0; i < wet.Length; i++)
+            {
+                float s = i < dry.Length ? dry[i] : 0f;
+                if (i >= d1 && i - d1 < dry.Length) s += dry[i - d1] * 0.32f;
+                if (i >= d2 && i - d2 < dry.Length) s += dry[i - d2] * 0.14f;
+                wet[i] = Mathf.Clamp(s, -1f, 1f);
+            }
+            return wet;
+        }
+
         /// <summary>Para las pruebas: el sonido de un texto dicho con la voz de <paramref name="lookCode"/>.</summary>
         public static float[] RenderText(ulong lookCode, string text) =>
             Render(ProfileOf(lookCode), TextSyllables(ProfileOf(lookCode), text), 0.012f, 1f, new System.Random(text.GetHashCode()));

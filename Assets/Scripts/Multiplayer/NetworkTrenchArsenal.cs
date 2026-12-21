@@ -206,8 +206,8 @@ namespace Ratms.Networking
                 {
                     Vector2? p = TestClickTarget;
                     TestClickTarget = null;
-                    if (p == null && (menu == null || !menu.IsVisible) && !WeaponsMenuUI.MouseOverUI && Input.GetMouseButtonDown(0) && Camera.main != null)
-                        p = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                    if (p == null && (menu == null || !menu.IsVisible) && !WeaponsMenuUI.MouseOverUI && Ratms.UI.ScreenPointer.ClickDown && Camera.main != null)
+                        p = Camera.main.ScreenToWorldPoint(Ratms.UI.ScreenPointer.Screen);
                     if (p == null) return false;
                     if (id == WeaponsMenuUI.WeaponId.Sandbags || id == WeaponsMenuUI.WeaponId.Girder)
                     {
@@ -329,7 +329,7 @@ namespace Ratms.Networking
             if (reticle == null) return;
             if (reticle.gameObject.activeSelf != show) reticle.gameObject.SetActive(show);
             if (!show) return;
-            Vector2 m = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            Vector2 m = Camera.main.ScreenToWorldPoint(Ratms.UI.ScreenPointer.Screen);
             reticle.position = new Vector3(m.x, m.y, 0f);
             reticle.localScale = Vector3.one * (0.6f + 0.08f * Mathf.Sin(Time.time * 6f));
         }
@@ -389,7 +389,7 @@ namespace Ratms.Networking
             if (ghost)
             {
                 if (sandbagGhost == null) sandbagGhost = MakeGhost();
-                Vector2 p = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                Vector2 p = Camera.main.ScreenToWorldPoint(Ratms.UI.ScreenPointer.Screen);
                 sandbagGhost.enabled = true;
                 sandbagGhost.transform.position = new Vector3(p.x, p.y, -1f);
                 sandbagGhost.transform.localScale = girderG ? new Vector3(GirderW, GirderH, 1f) : new Vector3(sandbagW, sandbagH, 1f);

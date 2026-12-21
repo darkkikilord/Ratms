@@ -504,6 +504,8 @@ namespace Ratms.Networking
         /// </summary>
         /// <summary>0.51: en cada PC, cuando una rata recibe daño (rata, cantidad, ¿la mata?).</summary>
         public static event System.Action<NetworkHealth, int, bool> OnDamagedClient;
+        /// <summary>0.97: en cada PC, cuando una rata muere (la rata, la del turno que la mató o null, cómo).</summary>
+        public static event System.Action<NetworkHealth, NetworkPlayerMovement, DamageType> OnDiedClient;
 
         [ClientRpc]
         private void ShowDamagePopupClientRpc(int amount, Vector3 hitPoint, byte typeByte, bool lethal)
@@ -613,6 +615,7 @@ namespace Ratms.Networking
             if (!newValue) return;
             // 0.35: hoja de servicios (bajas, muertes, logros) de este PC.
             Career.OnRatDied(GetComponent<NetworkPlayerMovement>(), CurrentTurnRat(), lastDamageType);
+            OnDiedClient?.Invoke(this, CurrentTurnRat(), lastDamageType);   // 0.97: narrador, kill feed, rachas
             // Muerte en tierra: REVIENTA (gore) + lápida + frase de humor negro.
             // En el agua no: ya hay salpicadura.
             if (pendingDeathStyle != DeathNormal && GoreDeath050(BodyCenter))

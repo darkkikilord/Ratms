@@ -139,6 +139,7 @@ namespace Ratms.Networking
 
         private void ChaosTurnEndServer()
         {
+            PunishTurnEndServer();   // 0.97: la carta de castigo dura una ronda
             if (CurrentGame != GameMode.Caos && ChaosMask.Value == 0u) return;
             if (Chaos.On(ChaosMod.HotPotato) && PotatoRat.Value != NoRat && --potatoTurns <= 0) PotatoBoomServer();
             if (Chaos.On(ChaosMod.Bombing)) { StartCoroutine(BombingRoutine()); chaosExtraTransition += 3.4f; }

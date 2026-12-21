@@ -490,6 +490,28 @@ namespace Ratms.Networking
         public static bool? OverrideMutilations;
         public static bool EffectiveMutilations => OverrideMutilations ?? Mutilations;
 
+        /// <summary>0.98 — CAJAS LEGENDARIAS (muy raras, traen tres armas bestias).</summary>
+        public static bool LegendaryCrates
+        {
+            get => PlayerPrefs.GetInt("rule_legend", 1) == 1;
+            set => PlayerPrefs.SetInt("rule_legend", value ? 1 : 0);
+        }
+        /// <summary>0.98 — EVENTOS DEL MAPA (cada ambiente tiene el suyo).</summary>
+        public static bool MapEvents
+        {
+            get => PlayerPrefs.GetInt("rule_events", 1) == 1;
+            set => PlayerPrefs.SetInt("rule_events", value ? 1 : 0);
+        }
+        public static bool? OverrideMapEvents;
+        public static bool EffectiveMapEvents => OverrideMapEvents ?? MapEvents;
+
+        /// <summary>0.97 — CASTIGOS: el equipo que se queda sin ratas elige un modificador del Caos para los demás.</summary>
+        public static bool Punish
+        {
+            get => PlayerPrefs.GetInt("rule_punish", 1) == 1;
+            set => PlayerPrefs.SetInt("rule_punish", value ? 1 : 0);
+        }
+
         /// <summary>Probabilidad (0-1) de que caiga una caja al empezar un turno.</summary>
         public static float CrateChance
         {

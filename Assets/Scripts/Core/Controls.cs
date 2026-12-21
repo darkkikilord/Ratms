@@ -30,6 +30,8 @@ namespace Ratms.UI
             Slot1, Slot2, Slot3, Slot4, Slot5, Slot6, Slot7, Slot8, Slot9, Slot10,
             // 0.37 (al final para no mover las teclas guardadas de las demás)
             Chat, Emotes,
+            // 0.96: el mando (también con tecla: ESC para pausa y atrás)
+            Pause, Back, Wheel,
         }
 
         public const int Slots = 10;
@@ -56,6 +58,9 @@ namespace Ratms.UI
             Act.MenuOk => "Menú: elegir",
             Act.Chat => "Chat (escribir)",
             Act.Emotes => "Emotes",
+            Act.Pause => "Pausa",
+            Act.Back => "Menú: atrás",
+            Act.Wheel => "Rueda (mantener)",
             _ => Loc.F("Arma favorita {0}", (int)a - (int)Act.Slot1 + 1),
         };
 
@@ -64,8 +69,8 @@ namespace Ratms.UI
         {
             ("Movimiento", new[] { Act.Left, Act.Right, Act.Jump }),
             ("Armas", new[] { Act.AimUp, Act.AimDown, Act.Fire, Act.Arsenal, Act.NextWeapon, Act.PrevWeapon }),
-            ("Gestos y cámara", new[] { Act.Taunt, Act.Chat, Act.Emotes, Act.Overview, Act.CameraBack }),
-            ("Menús", new[] { Act.MenuUp, Act.MenuDown, Act.MenuLeft, Act.MenuRight, Act.MenuOk }),
+            ("Gestos y cámara", new[] { Act.Taunt, Act.Chat, Act.Emotes, Act.Overview, Act.CameraBack, Act.Wheel }),
+            ("Menús", new[] { Act.MenuUp, Act.MenuDown, Act.MenuLeft, Act.MenuRight, Act.MenuOk, Act.Back, Act.Pause }),
         };
 
         private static (KeyCode a, KeyCode b) Default(Act a) => a switch
@@ -89,13 +94,15 @@ namespace Ratms.UI
             Act.MenuLeft => (KeyCode.LeftArrow, KeyCode.A),
             Act.MenuRight => (KeyCode.RightArrow, KeyCode.D),
             Act.MenuOk => (KeyCode.Return, KeyCode.Space),
+            Act.Pause => (KeyCode.Escape, KeyCode.None),
+            Act.Back => (KeyCode.Escape, KeyCode.None),
             Act.Slot10 => (KeyCode.Alpha0, KeyCode.Keypad0),
             _ when a >= Act.Slot1 && a <= Act.Slot9 => (KeyCode.Alpha1 + (a - Act.Slot1), KeyCode.Keypad1 + (a - Act.Slot1)),
             _ => (KeyCode.None, KeyCode.None),
         };
 
         /// <summary>Las del menú y las ranuras pueden repetir tecla con las de juego (no se usan a la vez).</summary>
-        private static bool IsMenu(Act a) => a >= Act.MenuUp && a <= Act.MenuOk;
+        private static bool IsMenu(Act a) => (a >= Act.MenuUp && a <= Act.MenuOk) || a == Act.Pause || a == Act.Back;
 
         private static readonly Dictionary<(Act, int), KeyCode> cache = new();
 
@@ -147,6 +154,9 @@ namespace Ratms.UI
                 for (int s = 0; s < 2; s++) PlayerPrefs.DeleteKey($"key_{a}_{s}");
             for (int i = 0; i < Slots; i++) PlayerPrefs.DeleteKey($"fav_{i}");
             cache.Clear();
+            padCache.Clear();
+            foreach (Act a in System.Enum.GetValues(typeof(Act)))
+                for (int s = 0; s < 2; s++) PlayerPrefs.DeleteKey($"pad_{a}_{s}");
             Version++;
             favCache = null;
             keyNames.Clear();
@@ -165,7 +175,7 @@ namespace Ratms.UI
         /// <summary>Llamar cada frame mientras el menú esté abierto.</summary>
         public static void BlockGameplayThisFrame() => blockedUntilFrame = Time.frameCount + 1;
 
-        private static bool Gated(Act a) => (Blocked && !IsMenu(a) && a != Act.Arsenal && !(a >= Act.Slot1 && a <= Act.Slot10))
+        private static bool Gated(Act a) => (Blocked && !IsMenu(a) && a != Act.Arsenal && a != Act.Wheel && !(a >= Act.Slot1 && a <= Act.Slot10))
                                             || (AllBlocked && !IsMenu(a));
 
         /// <summary>
@@ -181,26 +191,137 @@ namespace Ratms.UI
         {
             if (Gated(a)) return false;
             var k0 = Key(a, 0); var k1 = Key(a, 1);
-            return (k0 != KeyCode.None && Input.GetKey(k0)) || (k1 != KeyCode.None && Input.GetKey(k1));
+            return (k0 != KeyCode.None && Input.GetKey(k0)) || (k1 != KeyCode.None && Input.GetKey(k1))
+                   || Pad.Held(PadKey(a, 0)) || Pad.Held(PadKey(a, 1));
         }
 
         public static bool Down(Act a)
         {
             if (Gated(a)) return false;
             var k0 = Key(a, 0); var k1 = Key(a, 1);
-            return (k0 != KeyCode.None && Input.GetKeyDown(k0)) || (k1 != KeyCode.None && Input.GetKeyDown(k1));
+            if ((k0 != KeyCode.None && Input.GetKeyDown(k0)) || (k1 != KeyCode.None && Input.GetKeyDown(k1))) return true;
+            // 0.96: en los menús, mantener el mando repite (como al dejar pulsada una flecha)
+            bool repeat = a >= Act.MenuUp && a <= Act.MenuRight;
+            return repeat ? Pad.DownRepeat(PadKey(a, 0)) || Pad.DownRepeat(PadKey(a, 1))
+                          : Pad.Down(PadKey(a, 0)) || Pad.Down(PadKey(a, 1));
         }
 
         public static bool Up(Act a)
         {
             var k0 = Key(a, 0); var k1 = Key(a, 1);
-            return (k0 != KeyCode.None && Input.GetKeyUp(k0)) || (k1 != KeyCode.None && Input.GetKeyUp(k1));
+            return (k0 != KeyCode.None && Input.GetKeyUp(k0)) || (k1 != KeyCode.None && Input.GetKeyUp(k1))
+                   || Pad.Up(PadKey(a, 0)) || Pad.Up(PadKey(a, 1));
         }
 
         /// <summary>-1, 0 o 1 (como Input.GetAxisRaw("Horizontal")).</summary>
         public static float Horizontal => (Held(Act.Right) ? 1f : 0f) - (Held(Act.Left) ? 1f : 0f);
-        /// <summary>Apuntar: +1 arriba, -1 abajo.</summary>
-        public static float Aim => (Held(Act.AimUp) ? 1f : 0f) - (Held(Act.AimDown) ? 1f : 0f);
+        /// <summary>Apuntar: +1 arriba, -1 abajo. 0.96: con el stick, más o menos rápido según lo empujes.</summary>
+        public static float Aim
+        {
+            get
+            {
+                float k = (Held(Act.AimUp) ? 1f : 0f) - (Held(Act.AimDown) ? 1f : 0f);
+                if (Gated(Act.AimUp) || Mathf.Abs(k) < 0.5f) return k;
+                float y = Pad.LeftStick.y;
+                bool stickAims = PadKey(Act.AimUp, 0) == Pad.Btn.LUp || PadKey(Act.AimUp, 1) == Pad.Btn.LUp;
+                bool keyboard = KeyHeld(Act.AimUp) || KeyHeld(Act.AimDown) || Pad.Held(Pad.Btn.DUp) || Pad.Held(Pad.Btn.DDown);
+                if (!stickAims || keyboard || Mathf.Abs(y) < 0.2f) return k;
+                return Mathf.Sign(y) * Mathf.Lerp(0.25f, 1f, Mathf.InverseLerp(0.2f, 0.95f, Mathf.Abs(y)));
+            }
+        }
+
+        private static bool KeyHeld(Act a)
+        {
+            var k0 = Key(a, 0); var k1 = Key(a, 1);
+            return (k0 != KeyCode.None && Input.GetKey(k0)) || (k1 != KeyCode.None && Input.GetKey(k1));
+        }
+
+        /// <summary>0.96: cambia las teclas de un texto de ayuda por los botones del mando.</summary>
+        private static string ExplainPad(string s)
+        {
+            string stick = Loc.T("Stick");
+            s = s.Replace("← →", stick);
+            s = s.Replace("↑", PadShort(Act.Jump));
+            s = s.Replace("W/S", Loc.T("Stick ↑↓"));
+            string fire = PadShort(Act.Fire);
+            s = s.Replace("ESPACIO", fire).Replace("SPACE", fire);
+            s = s.Replace("TAB o 1-0", PadShort(Act.Arsenal) + " / " + PadShort(Act.Wheel)).Replace("TAB or 1-0", PadShort(Act.Arsenal) + " / " + PadShort(Act.Wheel));
+            s = s.Replace("TAB", PadShort(Act.Arsenal));
+            return s;
+        }
+
+        // ------------------------------------------------------------------
+        //  0.96 — Botones del mando (dos por acción, reasignables: pad_Accion_0/1)
+        // ------------------------------------------------------------------
+        private static (Pad.Btn a, Pad.Btn b) PadDefault(Act a) => a switch
+        {
+            Act.Left => (Pad.Btn.LLeft, Pad.Btn.DLeft),
+            Act.Right => (Pad.Btn.LRight, Pad.Btn.DRight),
+            Act.Jump => (Pad.Btn.South, Pad.Btn.None),
+            Act.AimUp => (Pad.Btn.LUp, Pad.Btn.DUp),
+            Act.AimDown => (Pad.Btn.LDown, Pad.Btn.DDown),
+            Act.Fire => (Pad.Btn.East, Pad.Btn.None),
+            Act.Arsenal => (Pad.Btn.West, Pad.Btn.None),
+            Act.NextWeapon => (Pad.Btn.R1, Pad.Btn.None),
+            Act.Taunt => (Pad.Btn.North, Pad.Btn.None),
+            Act.Overview => (Pad.Btn.L2, Pad.Btn.None),
+            Act.CameraBack => (Pad.Btn.R2, Pad.Btn.R3),
+            Act.MenuUp => (Pad.Btn.LUp, Pad.Btn.DUp),
+            Act.MenuDown => (Pad.Btn.LDown, Pad.Btn.DDown),
+            Act.MenuLeft => (Pad.Btn.LLeft, Pad.Btn.DLeft),
+            Act.MenuRight => (Pad.Btn.LRight, Pad.Btn.DRight),
+            Act.MenuOk => (Pad.Btn.South, Pad.Btn.None),
+            Act.Pause => (Pad.Btn.Start, Pad.Btn.None),
+            Act.Back => (Pad.Btn.East, Pad.Btn.None),
+            Act.Wheel => (Pad.Btn.L1, Pad.Btn.None),
+            _ => (Pad.Btn.None, Pad.Btn.None),
+        };
+
+        private static readonly Dictionary<(Act, int), Pad.Btn> padCache = new();
+
+        public static Pad.Btn PadKey(Act a, int slot)
+        {
+            if (padCache.TryGetValue((a, slot), out var b)) return b;
+            var d = PadDefault(a);
+            b = (Pad.Btn)PlayerPrefs.GetInt($"pad_{a}_{slot}", (int)(slot == 0 ? d.a : d.b));
+            padCache[(a, slot)] = b;
+            return b;
+        }
+
+        /// <summary>Cambia un botón del mando (si otra acción del mismo tipo lo usaba, se lo quita).</summary>
+        public static Act? SetPadKey(Act a, int slot, Pad.Btn b)
+        {
+            Act? stolen = null;
+            if (b != Pad.Btn.None)
+                foreach (Act o in System.Enum.GetValues(typeof(Act)))
+                    for (int s = 0; s < 2; s++)
+                    {
+                        if (o == a && s == slot) continue;
+                        if (IsMenu(o) != IsMenu(a)) continue;
+                        if (PadKey(o, s) != b) continue;
+                        padCache[(o, s)] = Pad.Btn.None;
+                        PlayerPrefs.SetInt($"pad_{o}_{s}", (int)Pad.Btn.None);
+                        stolen = o;
+                    }
+            padCache[(a, slot)] = b;
+            PlayerPrefs.SetInt($"pad_{a}_{slot}", (int)b);
+            PlayerPrefs.Save();
+            Version++;
+            return stolen;
+        }
+
+        /// <summary>Nombre corto del botón principal del mando para una acción.</summary>
+        public static string PadShort(Act a)
+        {
+            var b = PadKey(a, 0);
+            if (b == Pad.Btn.None) b = PadKey(a, 1);
+            return Pad.Name(b);
+        }
+
+        /// <summary>Atrás: ESC o el botón de atrás del mando (para cerrar ventanas).</summary>
+        public static bool BackDown() => Input.GetKeyDown(KeyCode.Escape) || Pad.Down(PadKey(Act.Back, 0)) || Pad.Down(PadKey(Act.Back, 1));
+        /// <summary>Pausa: ESC o START/OPTIONS.</summary>
+        public static bool PauseDown() => Input.GetKeyDown(KeyCode.Escape) || Pad.Down(PadKey(Act.Pause, 0)) || Pad.Down(PadKey(Act.Pause, 1));
 
         // ------------------------------------------------------------------
         //  Armas favoritas (ranuras 1-0)
@@ -298,6 +419,7 @@ namespace Ratms.UI
         public static string Explain(string s)
         {
             if (string.IsNullOrEmpty(s)) return s;
+            if (Pad.Active) return ExplainPad(s);   // 0.96
             string aim = Short(Act.AimUp) + "/" + Short(Act.AimDown);
             if (aim != "W/S") s = s.Replace("W/S", aim);
             string fire = Short(Act.Fire);

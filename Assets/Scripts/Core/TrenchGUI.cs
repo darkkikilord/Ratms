@@ -64,7 +64,7 @@ namespace Ratms.UI
             // donde los paneles anchos (victoria, opciones) se salían por los lados.
             Scale = Mathf.Max(0.5f, Mathf.Min(Screen.height / 1080f, Screen.width / 1440f));
             // 0.30 accesibilidad: "Tamaño de los textos" (80 %-130 %)
-            Scale *= Accessibility.UiScale;
+            Scale *= Mathf.Max(Accessibility.UiScale, Accessibility.TvMode ? 1.3f : 0f);   // 0.96: modo tele
             Ensure();
             saved = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(Scale, Scale, 1f));
@@ -97,6 +97,8 @@ namespace Ratms.UI
         /// <summary>Oscurece todo lo de detrás (para menús encima de la partida).</summary>
         public static void Dim(float alpha = 0.55f)
         {
+            // 0.96: lo de detrás deja de poder elegirse con el mando (la ventana de encima manda)
+            if (Event.current.type == EventType.Repaint) { NavTick(); navNow.Clear(); }
             var c = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, alpha);
             GUI.DrawTexture(new Rect(0f, 0f, VW, VH), fillTex);
@@ -141,11 +143,12 @@ namespace Ratms.UI
         {
             text = Loc.T(text);
             var e = Event.current;
-            bool hover = GUI.enabled && r.Contains(e.mousePosition);
+            string key = text + "@" + (int)r.x + "," + (int)r.y;
+            bool focused = NavFocused(key, r, false);
+            bool hover = GUI.enabled && (r.Contains(e.mousePosition) && !Pad.Active || focused);
             bool down = hover && GUIUtility.hotControl != 0 && e.button == 0 && Input.GetMouseButton(0);
             // Al pasar el ratón el tablón "se levanta" y crece un poco; al pulsar se hunde.
             var rr = hover && !down ? new Rect(r.x - 2f, r.y - 3f, r.width + 4f, r.height + 2f) : down ? new Rect(r.x + 1f, r.y + 2f, r.width - 2f, r.height - 2f) : r;
-            string key = text + "@" + (int)r.x + "," + (int)r.y;
             if (e.type == EventType.Repaint && hover)
             {
                 // 0.51: "tic" al llegar a un botón nuevo
@@ -195,6 +198,15 @@ namespace Ratms.UI
             var tr = new Rect(rr.x + pad, rr.y, rr.width - pad - 14f, rr.height);
             Shadowed(tr, text, style, 2f, hover && !selected ? Color.white : style.normal.textColor);
             bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none);
+            if (!clicked && focused && GUI.enabled && NavConfirm()) clicked = true;   // 0.96: ✕ / A con el foco del mando
+            if (focused && e.type == EventType.Repaint)
+            {
+                // Marco dorado que late alrededor del botón con el foco
+                var c = GUI.color;
+                GUI.color = new Color(1f, 0.85f, 0.35f, 0.55f + 0.3f * Mathf.Sin(Time.unscaledTime * 6f));
+                DrawFrame(new Rect(rr.x - 4f, rr.y - 4f, rr.width + 8f, rr.height + 8f), 3f);
+                GUI.color = c;
+            }
             if (clicked)
             {
                 Sfx.Play(Sfx.Id.Whack, 0.25f, 0.15f);
@@ -260,8 +272,149 @@ namespace Ratms.UI
                 GUI.DrawTexture(new Rect(bar.x + bar.width * Mathf.Clamp01(value) - 11f, bar.y - 5f, 22f, 28f), knobTex);
             }
             float nv = GUI.HorizontalSlider(new Rect(bar.x, bar.y - 6f, bar.width, bar.height + 12f), value, 0f, 1f, GUIStyle.none, GUIStyle.none);
+            // 0.96: con el foco del mando, izquierda/derecha mueven la barra
+            if (NavFocused("slider:" + label + "@" + (int)r.x + "," + (int)r.y, bar, true))
+            {
+                if (Event.current.type == EventType.Repaint)
+                {
+                    var c = GUI.color;
+                    GUI.color = new Color(1f, 0.85f, 0.35f, 0.55f + 0.3f * Mathf.Sin(Time.unscaledTime * 6f));
+                    DrawFrame(new Rect(bar.x - 8f, bar.y - 9f, bar.width + 16f, bar.height + 18f), 3f);
+                    GUI.color = c;
+                }
+                int step = NavSlide();
+                if (step != 0) { nv = Mathf.Clamp01(Mathf.Round((nv + step * 0.05f) * 20f) / 20f); GUI.changed = true; }
+            }
             Shadowed(new Rect(bar.xMax + 14f, r.y, 80f, r.height), $"{Mathf.RoundToInt(nv * 100f)}%", LabelStyle, 2f);
             return nv;
+        }
+
+        // ------------------------------------------------------------------
+        //  0.96 — MENÚS CON MANDO: foco que se mueve con la cruceta o el stick.
+        //  Cada botón que se dibuja se apunta (en coordenadas de pantalla); al
+        //  empezar el fotograma siguiente, el foco salta al más cercano en la
+        //  dirección pulsada. ✕ / A pulsa el botón con el foco. Solo con el mando
+        //  (con teclado y ratón todo sigue como siempre).
+        // ------------------------------------------------------------------
+        private static readonly System.Collections.Generic.List<(string key, Rect rect, bool slider)> navNow = new(), navPrev = new();
+        private static int navFrame = -1, navConfirmFrame = -1, navBackFrame = -1, navSlideFrame = -1;
+        private static string focusKey;
+        private static int navSlideValue;
+
+        /// <summary>Para las pruebas: la clave del botón con el foco.</summary>
+        public static string FocusKey => focusKey;
+        /// <summary>Para las pruebas: cuántos botones se pueden elegir ahora.</summary>
+        public static int NavCount => Time.frameCount - navFrame <= 2 ? navPrev.Count : 0;
+
+        private static void NavTick()
+        {
+            if (navFrame == Time.frameCount) return;
+            navFrame = Time.frameCount;
+            navPrev.Clear(); navPrev.AddRange(navNow); navNow.Clear();
+            navSlideValue = 0;
+            if (!Pad.Active || navPrev.Count == 0 || NavHeld) return;
+
+            int cur = navPrev.FindIndex(n => n.key == focusKey);
+            if (cur < 0) { focusKey = navPrev[0].key; return; }
+
+            Vector2 dir = Vector2.zero;
+            if (Controls.Down(Controls.Act.MenuUp)) dir = Vector2.down;        // pantalla: Y hacia abajo
+            else if (Controls.Down(Controls.Act.MenuDown)) dir = Vector2.up;
+            else if (Controls.Down(Controls.Act.MenuLeft)) dir = Vector2.left;
+            else if (Controls.Down(Controls.Act.MenuRight)) dir = Vector2.right;
+            if (dir == Vector2.zero) return;
+            if (navPrev[cur].slider && dir.y == 0f) { navSlideValue = dir.x > 0f ? 1 : -1; return; }
+
+            Vector2 from = navPrev[cur].rect.center;
+            float best = float.MaxValue; int pick = -1;
+            for (int i = 0; i < navPrev.Count; i++)
+            {
+                if (i == cur) continue;
+                var rc = navPrev[i].rect;
+                // punto del otro botón más cercano a mí (para filas de botones de distinto ancho)
+                Vector2 to = new Vector2(Mathf.Clamp(from.x, rc.xMin, rc.xMax), Mathf.Clamp(from.y, rc.yMin, rc.yMax));
+                if (dir.x == 0f) to.x = Mathf.Clamp(from.x, rc.xMin, rc.xMax); else to.y = Mathf.Clamp(from.y, rc.yMin, rc.yMax);
+                Vector2 d = rc.center - from;
+                float along = Vector2.Dot(d, dir);
+                if (along <= 4f) continue;
+                Vector2 dd = to - from;
+                float a = Vector2.Dot(dd, dir), perp = Mathf.Abs(dir.x == 0f ? dd.x : dd.y);
+                float score = Mathf.Max(0f, a) + perp * 2.5f + along * 0.15f;
+                if (score < best) { best = score; pick = i; }
+            }
+            if (pick >= 0) { focusKey = navPrev[pick].key; Sfx.Play(Sfx.Id.Hover, 0.45f, 0.05f); }
+        }
+
+        /// <summary>¿Tiene el foco del mando este control? (y lo apunta para el fotograma siguiente)</summary>
+        private static bool NavFocused(string key, Rect r, bool slider)
+        {
+            if (!Pad.Active) return false;
+            NavTick();
+            if (Event.current.type == EventType.Repaint && GUI.enabled)
+                navNow.Add((key, GUIUtility.GUIToScreenRect(r), slider));
+            return key == focusKey;
+        }
+
+        /// <summary>✕ / A pulsado este fotograma (vale una sola vez por fotograma).</summary>
+        /// <summary>0.96: mientras se espera a que pulses un botón del mando para asignarlo, el foco no se mueve ni pulsa.</summary>
+        public static void HoldNav() => navHoldFrame = Time.frameCount + 1;
+        private static int navHoldFrame = -1;
+        private static bool NavHeld => Time.frameCount <= navHoldFrame;
+
+        /// <summary>
+        ///  0.96: un control propio (no un <see cref="Button"/>) que también se puede elegir con el
+        ///  foco del mando. Devuelve true si se ha pulsado con ✕ / A; <paramref name="focused"/> dice si tiene el foco.
+        /// </summary>
+        public static bool NavItem(Rect r, string key, out bool focused)
+        {
+            focused = NavFocused(key, r, false);
+            return focused && NavConfirm();
+        }
+
+        private static bool NavConfirm()
+        {
+            if (NavHeld) return false;
+            if (navConfirmFrame == Time.frameCount || !Controls.Down(Controls.Act.MenuOk) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space)) return false;
+            navConfirmFrame = Time.frameCount;
+            return true;
+        }
+
+        private static int NavSlide()
+        {
+            if (navSlideFrame == Time.frameCount) return 0;
+            if (navSlideValue == 0) return 0;
+            navSlideFrame = Time.frameCount;
+            return navSlideValue;
+        }
+
+        /// <summary>
+        ///  0.96: "atrás" con el mando (○ / B), para cerrar ventanas: true una sola vez
+        ///  por pulsación aunque lo pregunten varias ventanas o varios eventos de GUI.
+        /// </summary>
+        public static bool PadBack()
+        {
+            if (navBackFrame == Time.frameCount) return false;
+            if (!(Pad.Down(Controls.PadKey(Controls.Act.Back, 0)) || Pad.Down(Controls.PadKey(Controls.Act.Back, 1)))) return false;
+            navBackFrame = Time.frameCount;
+            return true;
+        }
+
+        private static int navPauseFrame = -1;
+        /// <summary>0.96: OPTIONS / START (pausa) pulsado, una sola vez por pulsación.</summary>
+        public static bool PadPause()
+        {
+            if (navPauseFrame == Time.frameCount) return false;
+            if (!(Pad.Down(Controls.PadKey(Controls.Act.Pause, 0)) || Pad.Down(Controls.PadKey(Controls.Act.Pause, 1)))) return false;
+            navPauseFrame = Time.frameCount;
+            return true;
+        }
+
+        private static void DrawFrame(Rect r, float t)
+        {
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, t), fillTex);
+            GUI.DrawTexture(new Rect(r.x, r.yMax - t, r.width, t), fillTex);
+            GUI.DrawTexture(new Rect(r.x, r.y, t, r.height), fillTex);
+            GUI.DrawTexture(new Rect(r.xMax - t, r.y, t, r.height), fillTex);
         }
 
         /// <summary>Texto con sombra (se lee sobre cualquier fondo).</summary>
@@ -489,7 +642,7 @@ namespace Ratms.UI
         public static event Action OnVolumesChanged;
 
         /// <summary>Altura que ocupa <see cref="OptionsBlock"/> (para dimensionar la ventana).</summary>
-        public const float OptionsBlockHeight = 15 * 52f + 16f;   // 0.82: + "Enviar estadísticas anónimas"   // 0.39: + "Frases de memes y política"   // idioma, 4 volúmenes, 5 sí/no, controles, pantalla y resolución (+ separaciones)
+        public const float OptionsBlockHeight = 16 * 52f + 16f;   // 0.97: + "Narrador"   // 0.82: + "Enviar estadísticas anónimas"   // 0.39: + "Frases de memes y política"   // idioma, 4 volúmenes, 5 sí/no, controles, pantalla y resolución (+ separaciones)
 
         /// <summary>Dibuja el bloque de opciones en <paramref name="area"/>. Devuelve la altura usada.</summary>
         public static float OptionsBlock(Rect area)
@@ -514,6 +667,7 @@ namespace Ratms.UI
             const float tw = 380f;   // etiquetas largas ("Risas y frases de las ratas")
             GoreOn = Toggle(new Rect(area.x, y, area.width, h), "Sangre y vísceras", GoreOn, tw); y += gap;
             LaughsOn = Toggle(new Rect(area.x, y, area.width, h), "Risas y frases de las ratas", LaughsOn, tw); y += gap;
+            Ratms.Networking.Showtime.NarratorOn = Toggle(new Rect(area.x, y, area.width, h), "Narrador", Ratms.Networking.Showtime.NarratorOn, tw); y += gap;   // 0.97
             {
                 // 0.39: memes y sátira política (Trump, Venezuela, España...) — se pueden apagar
                 bool memes = PlayerPrefs.GetInt("opt_memes", 1) == 1;

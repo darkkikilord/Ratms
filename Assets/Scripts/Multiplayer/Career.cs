@@ -33,6 +33,7 @@ namespace Ratms.Networking
             public int shapesPlayed;                   // bits: formas de mapa jugadas
             public int modesWon;                       // bits: modos ganados
             public int bestTurnKills;
+            public int pirateTokens;                   // 0.98: ACCESO A LA TIENDA PIRATA
             public List<string> unlocked = new();
         }
 
@@ -77,6 +78,7 @@ namespace Ratms.Networking
             new() { id = "butcher", name = "Carnicero", desc = "100 bajas enemigas.", progress = d => d.kills, goal = 100, hat = RatLook.HatType.Vikingo },
             new() { id = "veteran", name = "Veterano", desc = "Juega 25 partidas.", progress = d => d.matches, goal = 25, hat = RatLook.HatType.Chistera },
             new() { id = "winner", name = "Primera victoria", desc = "Gana una partida.", progress = d => d.wins, goal = 1 },
+            new() { id = "pirate", name = "Acceso a la tienda pirata", desc = "Encuentra la ficha pirata en una caja (sale 1 vez entre 100.000).", progress = d => d.pirateTokens, goal = 1 },
             new() { id = "champion", name = "Campeón", desc = "Gana 10 partidas.", progress = d => d.wins, goal = 10, hat = RatLook.HatType.Corona },
             new() { id = "flawless", name = "Sin un rasguño", desc = "Gana sin perder ninguna rata.", progress = d => d.flawless, goal = 1 },
             new() { id = "drown", name = "Al agua, patos", desc = "Ahoga a 10 ratas enemigas.", progress = d => d.killsByType[(int)DamageType.Water] + d.killsByType[(int)DamageType.Drown], goal = 10 },
@@ -195,6 +197,9 @@ namespace Ratms.Networking
             Save();
             CheckAchievements();
         }
+
+        /// <summary>0.98: una rata de este PC ha encontrado la ficha pirata.</summary>
+        public static void OnPirateToken() { Load(); data.pirateTokens++; Save(); CheckAchievements(); }
 
         public static void OnTaunt() { if (MatchRules.Mode == MatchMode.Practice) return; Load(); data.taunts++; Save(); CheckAchievements(); }
         public static void OnGifSaved() { Load(); data.gifs++; Save(); CheckAchievements(); }

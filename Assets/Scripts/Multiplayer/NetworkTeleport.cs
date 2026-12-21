@@ -48,7 +48,7 @@ namespace Ratms.Networking
             if (TestTarget.HasValue) return TestTarget.Value;
             var cam = Camera.main;
             if (cam == null) return transform.position;
-            Vector3 m = Input.mousePosition;
+            Vector3 m = Ratms.UI.ScreenPointer.Screen;
             m.z = -cam.transform.position.z;
             return cam.ScreenToWorldPoint(m);
         }

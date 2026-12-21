@@ -296,6 +296,10 @@ namespace Ratms.Networking
             if (t.eliminated) return;
             t.eliminated = true;
             AnnounceClientRpc(Ratms.UI.Loc.Pack("¡{0} ELIMINADOS!", TeamDisplayName(t.index, translate: false)), new Color(1f, 0.35f, 0.25f));
+            // 0.97: CASTIGO: el que se queda sin ratas elige un modificador para los demás
+            int stillAlive = 0;
+            foreach (var o in teams) if (o != t && TeamAlive(o)) stillAlive++;
+            PunishOnEliminatedServer(t, stillAlive < 2);
         }
 
         // =========================================================
@@ -307,6 +311,7 @@ namespace Ratms.Networking
             ItemsUpdate();
             DeathBlastUpdate();   // 0.41: ratas muertas que revientan con TNT
             FunUpdate();          // 0.50
+            if (IsServer) PunishUpdateServer();   // 0.97: si nadie elige el castigo a tiempo, sale al azar
             if (!IsServer || !gameStarted || GameEnded.Value) return;
             AwayUpdateServer();
             if (GameEnded.Value) return;
@@ -322,7 +327,7 @@ namespace Ratms.Networking
             {
                 transitionTimer -= Time.deltaTime;
                 // 0.41: si queda alguna rata muerta por reventar, se espera al bombazo.
-                if (transitionTimer <= 0f && !DeathBlastsPending)
+                if (transitionTimer <= 0f && !DeathBlastsPending && !PunishPending)   // 0.97: y que se haya elegido el castigo
                 {
                     InTransition.Value = false;
                     BeginNextTurnServer();
@@ -351,6 +356,7 @@ namespace Ratms.Networking
             if (wasRealTurn) SpectacleOnTurnEnd();   // 0.27: rayos de la tormenta
             if (wasRealTurn) FunOnTurnEnd(CurrentRatId.Value);   // 0.50: pegamento, lapa, climas...
             if (wasRealTurn) ChaosTurnEndServer();   // 0.84
+            if (wasRealTurn) MapEventsTurnEndServer();   // 0.98: topos, cocodrilos, la noria...
             if (SuddenDeath.Value && wasRealTurn)
                 WaterRise.Value += MatchRules.SuddenDeathRisePerTurn;
 
@@ -416,7 +422,21 @@ namespace Ratms.Networking
                     return;
                 }
             }
+
+            // 0.96: nadie puede jugar ahora mismo (p. ej. todos los equipos con ratas vivas están
+            // desconectados): antes la partida se quedaba sin turno PARA SIEMPRE. Se reintenta en 1 s.
+            InTransition.Value = true;
+            transitionTimer = 1f;
+            noTurnRetries++;
         }
+
+        private int noTurnRetries;
+
+        /// <summary>Para las pruebas: cómo está el turno ahora (para diagnosticar esperas que no acaban).</summary>
+        public string TestTurnState =>
+            $"transición={InTransition.Value} (quedan {transitionTimer:0.0}s) · TNT pendientes={DeathBlastsPending} · rata={CurrentRatId.Value} · " +
+            $"dueño={CurrentTurnClientId.Value} · tiempo={TurnTimeRemaining.Value:0.0} · fin={GameEnded.Value} · empezada={gameStarted} · " +
+            $"equipos={teams.Count} (vivos {teams.FindAll(TeamAlive).Count}) · reintentos sin turno={noTurnRetries}";
 
         /// <summary>
         ///  ¿Se acabó? Solo cuenta si la partida tiene (o tuvo) varios equipos;
@@ -459,6 +479,7 @@ namespace Ratms.Networking
         private float RollWind()
         {
             if (Chaos.On(ChaosMod.Hurricane)) return Random.value < 0.5f ? -1f : 1f;   // 0.84: modo Caos
+            if (SandstormWind(out float sandWind)) return sandWind;   // 0.98: tormenta de arena
             bool storm = WeatherFx.Current == Weather.Tormenta;   // 0.30: en la tormenta el viento SIEMPRE sopla fuerte
             if (!windEnabled || (!storm && Random.value < calmChance)) return 0f;
             float magnitude = Mathf.Max(0.1f, Random.value * Random.value * 1.4f);

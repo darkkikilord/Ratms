@@ -155,8 +155,8 @@ namespace Ratms.Networking
                 {
                     Vector2? target = TestStrikeTarget;
                     TestStrikeTarget = null;
-                    if (target == null && (weaponsMenu == null || !weaponsMenu.IsVisible) && !WeaponsMenuUI.MouseOverUI && Input.GetMouseButtonDown(0) && Camera.main != null)
-                        target = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                    if (target == null && (weaponsMenu == null || !weaponsMenu.IsVisible) && !WeaponsMenuUI.MouseOverUI && Ratms.UI.ScreenPointer.ClickDown && Camera.main != null)
+                        target = Camera.main.ScreenToWorldPoint(Ratms.UI.ScreenPointer.Screen);
                     if (target == null) return false;
                     StrikeServerRpc(target.Value.x, movement == null || movement.FacingRight, id == WeaponsMenuUI.WeaponId.Napalm);
                     endTurnIn = 18f / planeSpeed + 5f;
@@ -461,7 +461,7 @@ namespace Ratms.Networking
                 if (reticle.gameObject.activeSelf != aiming) reticle.gameObject.SetActive(aiming);
                 if (aiming)
                 {
-                    Vector2 m = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                    Vector2 m = Camera.main.ScreenToWorldPoint(Ratms.UI.ScreenPointer.Screen);
                     float pulse = 1.2f + 0.15f * Mathf.Sin(Time.time * 7f);
                     reticle.position = new Vector3(m.x, m.y, 0f);
                     reticle.localScale = new Vector3(pulse * 1.6f, pulse, 1f);

@@ -172,6 +172,8 @@ public class CameraFollow : MonoBehaviour
     /// <summary>Temblor de <paramref name="seconds"/> s con amplitud en unidades de mundo.</summary>
     public void Shake(float amplitude, float seconds)
     {
+        // 0.96: el mando vibra con los temblores (tiene su propia opción, aparte del temblor de pantalla)
+        Ratms.UI.Pad.Rumble(Mathf.Clamp01(amplitude * 1.6f), Mathf.Clamp(seconds, 0.08f, 0.6f));
         if (PlayerPrefs.GetInt("opt_shake", 1) == 0) return;   // desactivado en Opciones
         shakeAmp = Mathf.Max(shakeAmp, amplitude);
         shakeUntil = Mathf.Max(shakeUntil, Time.time + seconds);
@@ -185,6 +187,7 @@ public class CameraFollow : MonoBehaviour
     /// <summary>0.51: golpe de cámara (un zoom que entra de golpe y vuelve). 0..1 aprox.</summary>
     public void Punch(float amount)
     {
+        Ratms.UI.Pad.Rumble(Mathf.Clamp01(amount * 0.7f), 0.12f);   // 0.96
         if (PlayerPrefs.GetInt("opt_shake", 1) == 0) return;
         punch = Mathf.Clamp(Mathf.Max(punch, amount), 0f, 1.2f);
     }
@@ -411,10 +414,19 @@ public class CameraFollow : MonoBehaviour
         }
         if (Input.GetMouseButtonUp(1)) { rightDown = false; dragging = false; }
 
+        // 0.96: stick derecho del mando = mover la cámara (salvo con la mira de un arma de clic)
+        Vector2 rs = Ratms.UI.Pad.RightStick;
+        if (!Ratms.UI.ScreenPointer.PadCursor && !Ratms.UI.PauseMenu.IsOpen && rs.sqrMagnitude > 0.01f)
+        {
+            if (!FreeMode) EnterFree();
+            freePos += (Vector3)(rs * edgeScrollSpeed * 1.3f * (cam.orthographicSize / 6f) * Time.unscaledDeltaTime);
+            Overview = false;
+        }
+
         // Borde de la pantalla, solo apuntando con un arma de clic (aéreo, teletransporte...)
         if (AimingWithMouse() && Application.isFocused && !dragging)
         {
-            Vector3 m = Input.mousePosition;
+            Vector3 m = Ratms.UI.ScreenPointer.Screen;   // 0.96: el ratón o la mira del mando
             float ex = Screen.width * edgeFraction, ey = Screen.height * edgeFraction;
             Vector2 dir = Vector2.zero;
             if (m.x >= 0 && m.x < ex) dir.x = -1f; else if (m.x > Screen.width - ex && m.x <= Screen.width) dir.x = 1f;

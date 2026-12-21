@@ -178,7 +178,7 @@ namespace Ratms.UI
                 Close();
             }
             if (TrenchGUI.Button(new Rect(r.xMax - 300f, by, 260f, 52f), "Cancelar") ||
-                (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape)) { e.Use(); Close(); }
+                (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) || TrenchGUI.PadBack()) { e.Use(); Close(); }
             TrenchGUI.End();
         }
 

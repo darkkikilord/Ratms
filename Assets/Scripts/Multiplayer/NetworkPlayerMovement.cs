@@ -1071,13 +1071,13 @@ namespace Ratms.Networking
             // Juega en el próximo turno de tu equipo; este turno se pierde.
             if (equipped == WeaponsMenuUI.WeaponId.SelectRat)
             {
-                bool click = Input.GetMouseButtonDown(0) && TestInputX == null && !WeaponsMenuUI.MouseOverUI;
+                bool click = Ratms.UI.ScreenPointer.ClickDown && TestInputX == null && !WeaponsMenuUI.MouseOverUI;
                 if (fireDown || click)
                 {
                     ulong target = 0;
                     if (click && Camera.main != null)
                     {
-                        Vector2 m = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+                        Vector2 m = Camera.main.ScreenToWorldPoint(Ratms.UI.ScreenPointer.Screen);
                         float best = 1.2f;
                         foreach (var r in FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None))
                         {
@@ -1098,7 +1098,7 @@ namespace Ratms.Networking
             // TELETRANSPORTE: clic izquierdo o ESPACIO.
             if (equipped == WeaponsMenuUI.WeaponId.Teleport && teleport != null)
             {
-                bool click = Input.GetMouseButtonDown(0) && TestInputX == null && !WeaponsMenuUI.MouseOverUI;
+                bool click = Ratms.UI.ScreenPointer.ClickDown && TestInputX == null && !WeaponsMenuUI.MouseOverUI;
                 if ((fireDown || click) && teleport.TryTeleport())
                 {
                     firedThisTurn = true;

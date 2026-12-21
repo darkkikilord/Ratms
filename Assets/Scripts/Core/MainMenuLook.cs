@@ -556,7 +556,7 @@ namespace Ratms.UI
     ///  Tablón que reacciona al ratón: crece un poco, se endereza con un
     ///  balanceo de muelle y cruje. Todo con tiempo sin escalar (vale en pausa).
     /// </summary>
-    public class PlankHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public class PlankHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
     {
         public float baseTilt;
         private bool over;
@@ -572,6 +572,9 @@ namespace Ratms.UI
         }
 
         public void OnPointerExit(PointerEventData e) => over = false;
+        // 0.96: elegido con el mando = como con el ratón encima
+        public void OnSelect(BaseEventData e) { if (Pad.Active) OnPointerEnter(null); }
+        public void OnDeselect(BaseEventData e) => over = false;
 
         private void Update()
         {
@@ -593,7 +596,7 @@ namespace Ratms.UI
     ///  poco, se hunde al pulsar y "clac" al soltar. Si el botón ya tiene
     ///  <see cref="PlankHover"/> (los del menú principal) solo pone los sonidos.
     /// </summary>
-    public class ButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
+    public class ButtonFeel : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler, ISelectHandler, IDeselectHandler, ISubmitHandler
     {
         private bool over, down;
         private float scale = 1f;
@@ -608,6 +611,10 @@ namespace Ratms.UI
             if (sel == null || sel.interactable) Sfx.Play(Sfx.Id.Hover, 0.5f, 0.05f);
         }
         public void OnPointerExit(PointerEventData e) { over = false; down = false; }
+        // 0.96: con el mando, elegir y pulsar suenan y se ven igual que con el ratón
+        public void OnSelect(BaseEventData e) { if (Pad.Active) OnPointerEnter(null); }
+        public void OnDeselect(BaseEventData e) { over = false; down = false; }
+        public void OnSubmit(BaseEventData e) => OnPointerClick(null);
         public void OnPointerDown(PointerEventData e) => down = true;
         public void OnPointerUp(PointerEventData e) => down = false;
         public void OnPointerClick(PointerEventData e)

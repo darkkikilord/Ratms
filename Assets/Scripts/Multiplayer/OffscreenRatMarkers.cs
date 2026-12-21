@@ -50,7 +50,7 @@ namespace Ratms.Networking
             var tm = NetworkTurnManager.Instance;
             if (tm == null || tm.GameEnded.Value || Ratms.UI.PauseMenu.IsOpen) return;
 
-            float scale = Mathf.Max(0.6f, Screen.height / 1080f);
+            float scale = Mathf.Max(0.6f, Screen.height / 1080f) * Ratms.UI.Accessibility.HudScale;   // 0.96: modo tele
             Ensure(scale);
             float margin = 34f * scale;
             var center = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);

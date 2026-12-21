@@ -375,8 +375,8 @@ namespace Ratms.Networking
             p = default;
             Vector2? t = TestClickTarget;
             TestClickTarget = null;
-            if (t == null && (menu == null || !menu.IsVisible) && !WeaponsMenuUI.MouseOverUI && Input.GetMouseButtonDown(0) && Camera.main != null)
-                t = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+            if (t == null && (menu == null || !menu.IsVisible) && !WeaponsMenuUI.MouseOverUI && Ratms.UI.ScreenPointer.ClickDown && Camera.main != null)
+                t = Camera.main.ScreenToWorldPoint(Ratms.UI.ScreenPointer.Screen);
             if (t == null) return false;
             p = t.Value;
             return true;

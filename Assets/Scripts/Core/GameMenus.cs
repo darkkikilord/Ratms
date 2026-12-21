@@ -24,7 +24,7 @@ namespace Ratms.UI
             TrenchGUI.Title(new Rect(r.x, r.y + 18f, r.width, 50f), "OPCIONES");
             TrenchGUI.OptionsBlock(new Rect(r.x + 40f, r.y + 90f, r.width - 80f, TrenchGUI.OptionsBlockHeight));
             if (TrenchGUI.Button(new Rect(r.x + r.width * 0.3f, r.yMax - 70f, r.width * 0.4f, 52f), "Volver", big: true) ||
-                (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape && !ControlsOverlay.IsOpen))
+                (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape && !ControlsOverlay.IsOpen) || (!ControlsOverlay.IsOpen && TrenchGUI.PadBack()))
             {
                 PlayerPrefs.Save();
                 OnClose?.Invoke();
@@ -59,6 +59,8 @@ namespace Ratms.UI
             TrenchGUI.Dim(0.5f);
             bool esc = Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape && !ControlsOverlay.IsOpen;
             if (esc) Event.current.Use();
+            // 0.96: con el mando, ○ / B vuelve atrás y OPTIONS / START cierra la pausa
+            if (!ControlsOverlay.IsOpen && (TrenchGUI.PadBack() || TrenchGUI.PadPause())) esc = true;
 
             switch (page)
             {

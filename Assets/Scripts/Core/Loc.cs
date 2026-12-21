@@ -126,7 +126,7 @@ namespace Ratms.UI
 
         static Loc()
         {
-            foreach (var (es, eng) in System.Linq.Enumerable.Concat(System.Linq.Enumerable.Concat(EnglishPairs(), English050()), English084()))   // 0.50: la macro trae su propio fichero
+            foreach (var (es, eng) in System.Linq.Enumerable.Concat(System.Linq.Enumerable.Concat(System.Linq.Enumerable.Concat(EnglishPairs(), English050()), English084()), English096()))   // 0.50: la macro trae su propio fichero
             {
                 en[es] = eng;
                 enUpper[es.ToUpperInvariant()] = eng;

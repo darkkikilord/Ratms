@@ -60,7 +60,7 @@ namespace Ratms.Networking
         private void Update()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: TurnHUD.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            if (!Input.GetKeyDown(KeyCode.Escape) || Ratms.UI.PauseMenu.IsOpen) return;
+            if (!(Input.GetKeyDown(KeyCode.Escape) || Ratms.UI.TrenchGUI.PadPause()) || Ratms.UI.PauseMenu.IsOpen) return;   // 0.96: o OPTIONS / START
             if (ChatSystem.Busy) return;   // 0.37: ESC cierra el chat o los emotes, no abre la pausa
             if (pause == null)
             {
@@ -95,7 +95,7 @@ namespace Ratms.Networking
             var tm = NetworkTurnManager.Instance;
             if (tm == null || tm.GameEnded.Value) return;
 
-            float scale = Mathf.Max(0.6f, Screen.height / referenceHeight);
+            float scale = Mathf.Max(0.6f, Screen.height / referenceHeight) * Ratms.UI.Accessibility.HudScale;   // 0.96: modo tele
             EnsureStyles(scale);
 
             // TUERTA: en tu turno ves por un solo ojo (bordes negros y rojizos).
@@ -211,6 +211,9 @@ namespace Ratms.Networking
             // --- Aviso grande (eliminado, muerte súbita...) ---------------
             DrawAnnouncement(virtualWidth, Screen.height / scale);
 
+            // --- 0.96: partida local con mando: "¡Pasa el mando a ...!" ---
+            DrawPassPad(tm, virtualWidth, Screen.height / scale);
+
             // --- Debajo del panel: tu arma (solo en tu turno) ----------
             if (myTurn)
             {
@@ -218,11 +221,15 @@ namespace Ratms.Networking
                 string weapon = menu != null ? WeaponsMenuUI.ShortName(menu.SelectedWeapon) : "?";
                 int ammo = menu != null && menu.SelectedWeapon != WeaponsMenuUI.WeaponId.None ? menu.AmmoLeft(menu.SelectedWeapon) : -1;
                 bool armless = menu != null && !menu.HandsOk && menu.SelectedWeapon == WeaponsMenuUI.WeaponId.None;
-                var wkey = (menu != null ? (int)menu.SelectedWeapon : -9, ammo, armless, Ratms.UI.Loc.English, Ratms.UI.Controls.Version);
+                var wkey = (menu != null ? (int)menu.SelectedWeapon : -9, ammo, armless, Ratms.UI.Loc.English, Ratms.UI.Controls.Version * 2 + (Ratms.UI.Pad.Active ? 1 : 0));
                 if (weaponText == null || !wkey.Equals(weaponKey))
                 {
                     weaponKey = wkey;
                     string ammoText = ammo >= 0 ? $" x{ammo}" : "";
+                    if (Ratms.UI.Pad.Active)   // 0.96: con el mando, sus botones
+                        weaponText = armless ? Ratms.UI.Loc.F("Arma: ¡MORDISCO! ({0})   · sin brazos", Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.Fire))
+                                             : Ratms.UI.Loc.F("Arma: {0}{1}   ({2}: rueda  ·  {3}: arsenal)", weapon, ammoText, Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.Wheel), Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.Arsenal));
+                    else
                     weaponText = armless ? Ratms.UI.Loc.T("Arma: ¡MORDISCO! (ESPACIO)   · sin brazos") : Ratms.UI.Controls.Explain(Ratms.UI.Loc.F("Arma: {0}{1}   (1-0 o TAB)", weapon, ammoText));
                 }
                 GUI.Label(new Rect(panel.x, panel.y + panelSize.y + 2f, panel.width, 24f),
@@ -271,6 +278,55 @@ namespace Ratms.Networking
 
         /// <summary>¿Partida local? (los equipos tienen nombre propio en vez del del jugador).</summary>
         private static bool IsHotseat(NetworkTurnManager tm) => MatchRules.Mode == MatchMode.Local;
+
+        // 0.96 — PASA EL MANDO: en partida local con mando, al cambiar de equipo sale un
+        // cartel grande con el nombre y el color del equipo al que le toca.
+        private int passTeam = -1;
+        private float passAt = -10f;
+        private string passText;
+        /// <summary>Para las pruebas: ¿se está viendo el cartel de pasar el mando?</summary>
+        public static bool PassPadShowing { get; private set; }
+
+        private void DrawPassPad(NetworkTurnManager tm, float vw, float vh)
+        {
+            PassPadShowing = false;
+            if (!IsHotseat(tm) || !Ratms.UI.Pad.Connected || tm.CurrentRatId.Value == ulong.MaxValue) return;
+            int team = tm.CurrentTeam.Value;
+            if (team != passTeam)
+            {
+                bool first = passTeam < 0;
+                passTeam = team;
+                if (first) return;   // el primer turno no hace falta pasarlo
+                passAt = Time.unscaledTime;
+                passText = Ratms.UI.Loc.F("¡PASA EL MANDO A {0}!", tm.TeamDisplayName(team).ToUpperInvariant());
+                Sfx.Play(Sfx.Id.Whack, 0.35f, 0.2f);
+            }
+            float t = Time.unscaledTime - passAt;
+            if (t > 2.6f || passText == null) return;
+            PassPadShowing = true;
+            if (Event.current.type != EventType.Repaint) return;
+            float a = Mathf.Clamp01(t / 0.15f) * Mathf.Clamp01((2.6f - t) / 0.35f);
+            float pop = 1f + 0.12f * Mathf.Max(0f, 1f - t / 0.25f);
+            float w = 900f * pop, h = 120f * pop;
+            var r = new Rect((vw - w) * 0.5f, vh * 0.3f - h * 0.5f, w, h);
+            var c = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.7f * a);
+            GUI.DrawTexture(r, panelTex);
+            Color tc = TeamTextColor(team); tc.a = a;
+            GUI.color = tc;
+            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(r.x, r.yMax - 6f, r.width, 6f), Texture2D.whiteTexture);
+            GUI.color = c;
+            int fs = timeStyle.fontSize;
+            var col = timeStyle.normal.textColor;
+            timeStyle.fontSize = Mathf.RoundToInt(44f * pop);
+            timeStyle.normal.textColor = new Color(0f, 0f, 0f, a * 0.8f);
+            GUI.Label(new Rect(r.x + 3f, r.y + 3f, r.width, r.height), passText, timeStyle);
+            timeStyle.normal.textColor = tc;
+            GUI.Label(r, passText, timeStyle);
+            timeStyle.fontSize = fs;
+            timeStyle.normal.textColor = col;
+        }
 
         private struct TeamInfo { public int hp, max, alive, total; }
         private readonly System.Collections.Generic.SortedDictionary<int, TeamInfo> teamInfo = new();

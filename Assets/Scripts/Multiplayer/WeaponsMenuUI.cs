@@ -314,7 +314,7 @@ namespace Ratms.Networking
                 visible = !visible;
                 if (visible) { cursor = SelectedWeapon; cursorByKeys = false; }
             }
-            if (visible && Input.GetKeyDown(KeyCode.Escape)) visible = false;
+            if (visible && (Input.GetKeyDown(KeyCode.Escape) || Ratms.UI.TrenchGUI.PadBack())) visible = false;   // 0.96: o ○ / B
             if (visible) Ratms.UI.Controls.BlockGameplayThisFrame();   // las flechas mueven el cursor, no la rata
 
             // 0.30: RANURAS FAVORITAS (1-9 y 0, reasignables). Con el arsenal
@@ -338,11 +338,12 @@ namespace Ratms.Networking
                 }
             }
 
-            // Arma siguiente / anterior (sin tecla por defecto; se pone en Opciones → Controles)
-            if (Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.NextWeapon)) Cycle(+1);
-            if (Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.PrevWeapon)) Cycle(-1);
+            // Arma siguiente / anterior (R1 en el mando). 0.96: con el arsenal abierto, saltan de grupo
+            if (Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.NextWeapon)) { if (visible) JumpGroup(+1); else Cycle(+1); }
+            if (Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.PrevWeapon)) { if (visible) JumpGroup(-1); else Cycle(-1); }
 
             if (visible) MenuKeys();
+            WheelUpdate();
         }
 
         // ---------- 0.30: cursor del arsenal con teclado ----------
@@ -430,6 +431,123 @@ namespace Ratms.Networking
                 if (cursor == WeaponId.None || Usable(cursor)) Choose(cursor);
                 else Nope(cursor);
             }
+            // 0.96 mando: L1 (la rueda) salta al grupo anterior; △ / Y mete o saca el arma de favoritas
+            if (Ratms.UI.Pad.Down(Ratms.UI.Controls.PadKey(Ratms.UI.Controls.Act.Wheel, 0))) JumpGroup(-1);
+            if (Ratms.UI.Pad.Down(Ratms.UI.Controls.PadKey(Ratms.UI.Controls.Act.NextWeapon, 0))) JumpGroup(+1);   // R1 (con el arsenal abierto, "arma siguiente" está bloqueada)
+            if (Ratms.UI.Pad.Down(Ratms.UI.Controls.PadKey(Ratms.UI.Controls.Act.Taunt, 0))) ToggleFavorite(hoverId ?? cursor);
+        }
+
+        /// <summary>0.96: el cursor del arsenal salta al primer arma del grupo siguiente / anterior.</summary>
+        private void JumpGroup(int dir)
+        {
+            var groups = new System.Collections.Generic.List<WeaponId[]>();
+            int cur = 0;
+            foreach (var (_, ids) in ShownGroups())
+            {
+                if (System.Array.IndexOf(ids, cursor) >= 0) cur = groups.Count;
+                groups.Add(ids);
+            }
+            if (groups.Count == 0) return;
+            int g = (cur + dir + groups.Count) % groups.Count;
+            cursor = groups[g][0];
+            cursorByKeys = true;
+            Sfx.Play(Sfx.Id.Whack, 0.12f, 0.3f);
+        }
+
+        /// <summary>0.96: mete el arma en la primera ranura favorita libre (o la saca si ya estaba).</summary>
+        private void ToggleFavorite(WeaponId id)
+        {
+            int at = Ratms.UI.Controls.SlotOf((int)id);
+            if (at >= 0) { Ratms.UI.Controls.SetFav(at, -2); Sfx.Play(Sfx.Id.Nope, 0.3f, 0.2f); return; }
+            int free = -1;
+            for (int i = 0; i < Ratms.UI.Controls.Slots; i++) if (Ratms.UI.Controls.Fav(i) < -1) { free = i; break; }
+            if (free < 0) free = Ratms.UI.Controls.Slots - 2;   // llenas: se cambia la penúltima (la última es "manos libres")
+            Ratms.UI.Controls.SetFav(free, (int)id);
+            Sfx.Play(Sfx.Id.Whack, 0.3f, 0.1f);
+            favFlash = Time.unscaledTime;
+        }
+
+        // ------------------------------------------------------------------
+        //  0.96 — RUEDA DE FAVORITAS (mantener L1 / LB): un anillo con las 10
+        //  ranuras; el stick izquierdo señala y al soltar se saca esa arma.
+        // ------------------------------------------------------------------
+        private bool wheelOpen;
+        private int wheelPick = -1;
+        private float wheelOpenedAt;
+
+        /// <summary>Para las pruebas: ¿está la rueda abierta y qué ranura señala?</summary>
+        public bool WheelOpen => wheelOpen;
+        public int WheelPick => wheelPick;
+
+        private void WheelUpdate()
+        {
+            bool held = !visible && !Ratms.UI.PauseMenu.IsOpen && Ratms.UI.Controls.Held(Ratms.UI.Controls.Act.Wheel)
+                        && (ownerRat == null || !ownerRat.FiredThisTurn);
+            if (held)
+            {
+                if (!wheelOpen) { wheelOpen = true; wheelPick = -1; wheelOpenedAt = Time.unscaledTime; Sfx.Play(Sfx.Id.Whack, 0.15f, 0.4f); }
+                Ratms.UI.Controls.BlockGameplayThisFrame();   // el stick señala, no anda
+                Vector2 v = Ratms.UI.Pad.LeftStick;
+                if (v.magnitude > 0.55f)
+                {
+                    // 0 arriba y en el sentido de las agujas del reloj
+                    float ang = Mathf.Atan2(v.x, v.y) * Mathf.Rad2Deg;
+                    if (ang < 0f) ang += 360f;
+                    int n = Ratms.UI.Controls.Slots;
+                    int pick = Mathf.RoundToInt(ang / (360f / n)) % n;
+                    if (pick != wheelPick) { wheelPick = pick; Sfx.Play(Sfx.Id.Hover, 0.4f, 0.05f); }
+                }
+                return;
+            }
+            if (!wheelOpen) return;
+            wheelOpen = false;
+            if (wheelPick < 0) return;
+            int fav = Ratms.UI.Controls.Fav(wheelPick);
+            if (fav < -1) return;
+            var id = (WeaponId)fav;
+            if (id == WeaponId.None || Usable(id)) Choose(id); else Nope(id);
+        }
+
+        private void DrawWheel()
+        {
+            Ratms.UI.TrenchGUI.Begin();
+            EnsureStyles(1f);
+            float vw = Ratms.UI.TrenchGUI.VW, vh = Ratms.UI.TrenchGUI.VH;
+            Vector2 c = new Vector2(vw * 0.5f, vh * 0.5f);
+            float open = Mathf.Clamp01((Time.unscaledTime - wheelOpenedAt) / 0.12f);
+            float R = 190f * (0.7f + 0.3f * open);
+            const float t = 70f;
+            var col = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.45f * open);
+            GUI.DrawTexture(new Rect(c.x - R - 60f, c.y - R - 60f, (R + 60f) * 2f, (R + 60f) * 2f), Texture2D.whiteTexture);
+            GUI.color = col;
+            int n = Ratms.UI.Controls.Slots;
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * (360f / n) * Mathf.Deg2Rad;
+                var p = c + new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * R;
+                var r = new Rect(p.x - t * 0.5f, p.y - t * 0.5f, t, t);
+                int fav = Ratms.UI.Controls.Fav(i);
+                if (fav < -1)
+                {
+                    if (Event.current.type == EventType.Repaint)
+                    {
+                        GUI.color = new Color(0f, 0f, 0f, 0.35f);
+                        GUI.DrawTexture(r, Texture2D.whiteTexture);
+                        GUI.color = col;
+                    }
+                    continue;
+                }
+                DrawTile(r, (WeaponId)fav, i == wheelPick);
+            }
+            // Nombre del arma señalada en el centro
+            string name = wheelPick >= 0 && Ratms.UI.Controls.Fav(wheelPick) >= -1
+                ? ((WeaponId)Ratms.UI.Controls.Fav(wheelPick) == WeaponId.None ? Ratms.UI.Loc.T("Manos libres") : ShortName((WeaponId)Ratms.UI.Controls.Fav(wheelPick)))
+                : Ratms.UI.Loc.T("Señala con el stick y suelta");
+            hintStyle.alignment = TextAnchor.MiddleCenter;
+            hintStyle.normal.textColor = Color.white;
+            GUI.Label(new Rect(c.x - 160f, c.y - 20f, 320f, 40f), name, hintStyle);
+            Ratms.UI.TrenchGUI.End();
         }
 
         /// <summary>Munición que le queda al equipo de esta rata (-1 = infinita).</summary>
@@ -648,6 +766,7 @@ namespace Ratms.Networking
             get
             {
                 if (Time.frameCount - quickBarFrame > 3) return false;
+                if (Ratms.UI.ScreenPointer.PadCursor) return false;   // 0.96: con la mira del mando no hay ratón encima de nada
                 var m = Input.mousePosition;
                 return quickBarScreen.Contains(new Vector2(m.x, Screen.height - m.y));
             }
@@ -750,6 +869,7 @@ namespace Ratms.Networking
 
         private void DrawArsenal()
         {
+            if (wheelOpen) { DrawWheel(); return; }   // 0.96
             if (!visible) { DrawQuickBar(); return; }
 
             Ratms.UI.TrenchGUI.Begin();
@@ -811,13 +931,18 @@ namespace Ratms.Networking
             Ratms.UI.TrenchGUI.Label(new Rect(info.x + 10f, info.y + 4f, info.width - 20f, 30f),
                 title + (shown == WeaponId.None ? "" : ammo < 0 ? "   ∞" : $"   x{ammo}") + $"   [{KeyLabel(EntryOf(shown))}]");
             string how = Ratms.UI.Controls.Explain(Ratms.UI.Loc.T(HowTo(shown)));
-            if (!HandsOk && NeedsHands(shown)) how = Ratms.UI.Loc.T("Sin brazos no puedes usarla: con ESPACIO muerdes.");
+            if (!HandsOk && NeedsHands(shown)) how = Ratms.UI.Controls.Explain(Ratms.UI.Loc.T("Sin brazos no puedes usarla: con ESPACIO muerdes."));
             else if (ammo == 0) how = Ratms.UI.Loc.T("Sin munición. Las cajas que caen del cielo traen más.");
             GUI.Label(new Rect(info.x + 10f, info.y + 36f, info.width - 20f, info.height - 40f), how, Ratms.UI.TrenchGUI.SmallStyle);
 
             bool flash = Time.unscaledTime - favFlash < 0.8f;
             string hint = flash ? Ratms.UI.Loc.T("¡Guardada en la ranura!")
-                                : Ratms.UI.Controls.Explain(Ratms.UI.Loc.T("Clic, flechas + ENTER o 1-0 para elegir  ·  ratón encima + número = guardarla en esa ranura  ·  TAB cierra"));
+                                : Ratms.UI.Pad.Active   // 0.96: con el mando, sus botones
+                                    ? Ratms.UI.Loc.F("Stick o cruceta: moverte  ·  {0}: elegir  ·  {1}/{2}: grupos  ·  {3}: favorita sí/no  ·  {4}: cerrar",
+                                        Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.MenuOk), Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.Wheel),
+                                        Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.NextWeapon), Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.Taunt),
+                                        Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.Back))
+                                    : Ratms.UI.Controls.Explain(Ratms.UI.Loc.T("Clic, flechas + ENTER o 1-0 para elegir  ·  ratón encima + número = guardarla en esa ranura  ·  TAB cierra"));
             hintStyle.normal.textColor = flash ? new Color(1f, 0.9f, 0.4f) : new Color(0.8f, 0.76f, 0.66f);
             hintStyle.wordWrap = true;
             GUI.Label(new Rect(x + 10f, y + H - 50f, W - 20f, 44f), hint, hintStyle);

@@ -43,16 +43,16 @@ namespace Ratms.Networking
             var rope = rat.GetComponent<NetworkNinjaRope>();
             bool roped = rope != null && rope.IsAttached;
             bool bomb = rat.FiredThisTurn && NetworkGadget.ActiveRatBombOf(rat.NetworkObjectId) != null;
-            var key = (roped, rat.FiredThisTurn, bomb, menu != null ? (int)menu.SelectedWeapon : -1, Ratms.UI.Loc.English, Ratms.UI.Controls.Version);
+            var key = (roped, rat.FiredThisTurn, bomb, menu != null ? (int)menu.SelectedWeapon : -1, Ratms.UI.Loc.English, Ratms.UI.Controls.Version * 2 + (Ratms.UI.Pad.Active ? 1 : 0));
             if (hintText == null || !key.Equals(hintKey))
             {
                 hintKey = key;
-                hintText = Ratms.UI.Controls.Explain(HintFor(rat, menu));   // 0.30: con las teclas que tenga puestas
+                hintText = Ratms.UI.Pad.Active ? PadHintFor(rat, menu) : Ratms.UI.Controls.Explain(HintFor(rat, menu));   // 0.30: con las teclas que tenga puestas · 0.96: o los botones del mando
             }
             string text = hintText;
             if (string.IsNullOrEmpty(text)) return;
 
-            float scale = Mathf.Max(0.6f, Screen.height / 1080f);
+            float scale = Mathf.Max(0.6f, Screen.height / 1080f) * Ratms.UI.Accessibility.HudScale;   // 0.96: modo tele
             Ensure(scale);
             float turns = PlayerPrefs.GetInt("hint_turns", 0);
             float alpha = Mathf.Lerp(0.62f, 0.32f, Mathf.Clamp01(turns / 40f));
@@ -65,6 +65,38 @@ namespace Ratms.Networking
 
         private string hintText;
         private (bool, bool, bool, int, bool, int) hintKey;
+
+        /// <summary>0.96: las mismas ayudas, pero con los botones del mando.</summary>
+        private static string PadHintFor(NetworkPlayerMovement rat, WeaponsMenuUI menu)
+        {
+            string B(Ratms.UI.Controls.Act a) => Ratms.UI.Controls.PadShort(a);
+            var A = Ratms.UI.Controls.Act.Fire;
+            string fire = B(A), jump = B(Ratms.UI.Controls.Act.Jump), arsenal = B(Ratms.UI.Controls.Act.Arsenal);
+            var rope = rat.GetComponent<NetworkNinjaRope>();
+            if (rope != null && rope.IsAttached)
+                return Ratms.UI.Loc.F("Stick: balancearte, subir y bajar  ·  {0}: soltarte", jump);
+            if (rat.FiredThisTurn)
+                return NetworkGadget.ActiveRatBombOf(rat.NetworkObjectId) != null
+                    ? Ratms.UI.Loc.F("{0}: ¡revienta la rata-bomba!", fire)
+                    : Ratms.UI.Loc.T("Ya has usado tu arma: ¡corre a cubrirte!");
+            var w = menu != null ? menu.SelectedWeapon : WeaponsMenuUI.WeaponId.None;
+            if (w == WeaponsMenuUI.WeaponId.None)
+                return Ratms.UI.Loc.F("{0}: arsenal  ·  {1} (mantener): rueda  ·  Stick: andar  ·  {2}: saltar (dos veces: voltereta)  ·  Stick der.: cámara",
+                                      arsenal, B(Ratms.UI.Controls.Act.Wheel), jump);
+            if (WeaponsMenuUI.ClickTargeted(w))
+                return Ratms.UI.Loc.F("Stick der.: mover la mira  ·  {0}: elegir el sitio  ·  {1}: vista general", fire, B(Ratms.UI.Controls.Act.Overview));
+            if (w == WeaponsMenuUI.WeaponId.Jetpack)
+                return Ratms.UI.Loc.F("{0}: mantén para volar  ·  Stick: dirigir  ·  {1}: cambiar de arma", fire, arsenal);
+            string kb = HintFor(rat, menu);   // la frase de disparar, cambiando ESPACIO por el botón
+            int cut = kb.IndexOf("ESPACIO", System.StringComparison.Ordinal);
+            if (cut < 0) cut = kb.IndexOf("SPACE", System.StringComparison.Ordinal);
+            string firePart = cut >= 0 ? kb.Substring(cut) : kb;
+            int end = firePart.IndexOf("  ·  ", System.StringComparison.Ordinal);
+            if (end > 0) firePart = firePart.Substring(0, end);
+            firePart = firePart.Replace("ESPACIO", fire).Replace("SPACE", fire);
+            bool noAim = w == WeaponsMenuUI.WeaponId.Dynamite || w == WeaponsMenuUI.WeaponId.Mine || w == WeaponsMenuUI.WeaponId.RatBomb;
+            return (noAim ? "" : Ratms.UI.Loc.T("Stick ↑↓: apuntar") + "  ·  ") + firePart + "  ·  " + Ratms.UI.Loc.F("{0}: cambiar de arma", arsenal);
+        }
 
         private static string HintFor(NetworkPlayerMovement rat, WeaponsMenuUI menu)
         {

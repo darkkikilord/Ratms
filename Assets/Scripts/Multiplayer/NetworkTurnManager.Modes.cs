@@ -90,6 +90,7 @@ namespace Ratms.Networking
                     AnnounceClientRpc("¡ESCASEZ!\nLas armas caen del cielo: ¡a por las cajas!", new Color(1f, 0.85f, 0.3f));
                     break;
             }
+            PunishStartServer();   // 0.97: el castigo que eligió el que perdió la partida anterior
         }
 
         private void PlantMinesServer(TerrainGenerator gen, DestructibleTerrain terrain)

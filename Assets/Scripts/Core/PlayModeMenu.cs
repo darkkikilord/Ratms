@@ -20,7 +20,7 @@ namespace Ratms.UI
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: PlayModeMenu.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             TrenchGUI.Begin();
-            var r = new Rect((TrenchGUI.VW - 860f) * 0.5f, (TrenchGUI.VH - 924f) * 0.5f, 860f, 924f);   // 0.32: +fila "Mapa"
+            var r = new Rect((TrenchGUI.VW - 860f) * 0.5f, (TrenchGUI.VH - 978f) * 0.5f, 860f, 978f);   // 0.32: +fila "Mapa" · 0.98: +eventos y legendarias
             TrenchGUI.Panel(r);
             float x = r.x + 40f, w = r.width - 80f, y = r.y + 18f;
             TrenchGUI.Title(new Rect(r.x, y, r.width, 50f), "¿A QUÉ JUGAMOS?");
@@ -29,7 +29,7 @@ namespace Ratms.UI
             if (TrenchGUI.Button(new Rect(x, y, w, 58f), "Práctica  ·  tú solo contra ratas diana", big: true)) OnPractice?.Invoke();
             y += 80f;
 
-            TrenchGUI.Label(new Rect(x, y, w, 34f), "PARTIDA LOCAL  (mismo PC, os pasáis el teclado)");
+            TrenchGUI.Label(new Rect(x, y, w, 34f), "PARTIDA LOCAL  (mismo PC, os pasáis el teclado o el mando)");
             y += 44f;
             // 0.31: de 2 a 10 equipos (◀ ▶; nueve botones no cabían en una fila).
             {
@@ -107,11 +107,18 @@ namespace Ratms.UI
             {
                 // 0.41: "TNT al morir" en la misma fila que las mutilaciones (no cabe otra fila)
                 // 0.50: y "Derrumbes" (lo que queda colgando se cae), en tercios
-                float third = (r.width - 20f) / 3f;
+                // 0.97: y "Castigos", en cuartos
+                float third = (r.width - 30f) / 4f;
                 // 0.84: casillas (tablón dorado y marcado = activado); los "Sí/No" no cabían y se veían como palitos
                 MatchRules.Mutilations = TrenchGUI.Check(new Rect(r.x, y, third, rowH), "Mutilaciones", MatchRules.Mutilations);
                 MatchRules.DeathBlast = TrenchGUI.Check(new Rect(r.x + third + 10f, y, third, rowH), "TNT al morir", MatchRules.DeathBlast);
                 MatchRules.CollapseSetting = TrenchGUI.Check(new Rect(r.x + (third + 10f) * 2f, y, third, rowH), "Derrumbes", MatchRules.CollapseSetting);
+                MatchRules.Punish = TrenchGUI.Check(new Rect(r.x + (third + 10f) * 3f, y, third, rowH), "Castigos", MatchRules.Punish);
+                y += gap;
+                // 0.98: eventos de cada mapa y cajas legendarias
+                float half = (r.width - 10f) / 2f;
+                MatchRules.MapEvents = TrenchGUI.Check(new Rect(r.x, y, half, rowH), "Eventos del mapa", MatchRules.MapEvents);
+                MatchRules.LegendaryCrates = TrenchGUI.Check(new Rect(r.x + half + 10f, y, half, rowH), "Cajas legendarias", MatchRules.LegendaryCrates);
                 y += gap;
             }
             {

@@ -199,7 +199,7 @@ namespace Ratms.UI
             }
 
             if (TrenchGUI.Button(new Rect(r.x + r.width * 0.3f, r.yMax - 76f, r.width * 0.4f, 54f), "Listo", big: true) ||
-                (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape))
+                (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape) || TrenchGUI.PadBack())
             {
                 PlayerPrefs.Save();
                 OnClose?.Invoke();

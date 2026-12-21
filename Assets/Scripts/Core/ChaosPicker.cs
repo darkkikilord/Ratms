@@ -32,7 +32,7 @@ namespace Ratms.UI
             PlayerPrefs.Save();
         }
 
-        private void Update() { if (Input.GetKeyDown(KeyCode.Escape)) Close(); }
+        private void Update() { if (Input.GetKeyDown(KeyCode.Escape) || TrenchGUI.PadBack()) Close(); }
 
         private void OnGUI()
         {

@@ -252,6 +252,8 @@ namespace Ratms.Networking
         public static bool IsLegendary(byte content) => content >= LegendaryContentBase && content < TrapContent;
         /// <summary>Para las pruebas: la próxima caja que caiga será legendaria / la próxima que se abra traerá la ficha pirata.</summary>
         public static bool TestForceLegendary, TestForcePirate;
+        /// <summary>Para las pruebas: suelta una caja de armas (normal o legendaria) en un punto.</summary>
+        public void TestDropCrateAt(Vector2 at, bool legendary) => SpawnItemServer(ItemKind.WeaponCrate, legendary ? (byte)(LegendaryContentBase + 3) : (byte)0, at);
         private static readonly WeaponsMenuUI.WeaponId[] ScarceLoot =
         {
             // Las de siempre salen más (dos entradas): que haya con qué pelear.
@@ -478,7 +480,7 @@ namespace Ratms.Networking
                     got.Add(WeaponsMenuUI.ShortNameEs(w));
                 }
                 AnnounceServer(Ratms.UI.Loc.Pack("¡{0} abre una CAJA LEGENDARIA!", rat != null ? rat.RatName.Value.ToString() : "?"), new Color(1f, 0.82f, 0.25f));
-                return (it.id, "★ " + string.Join(" · ", got) + " ★", new Color(1f, 0.82f, 0.25f));
+                return (it.id, "¡LEGENDARIA! " + string.Join(" · ", got), new Color(1f, 0.82f, 0.25f));   // (la fuente de los rótulos no tiene estrella)
             }
             if (it.kind == ItemKind.HealthCrate)
             {

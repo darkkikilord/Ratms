@@ -29,7 +29,7 @@ namespace Ratms.Networking
         private void MapEventsTurnEndServer()
         {
             if (sandstormTurns > 0) sandstormTurns--;
-            if (!MatchRules.EffectiveMapEvents && !TestForceMapEvent) return;
+            // Un evento ya avisado pasa siempre (aunque luego se apague la regla)
             if (mapEventArmed)
             {
                 mapEventArmed = false;
@@ -44,6 +44,7 @@ namespace Ratms.Networking
                 mapEventCooldown = Mathf.Max(3, alive * 2 + Random.Range(0, 3));
                 return;
             }
+            if (!MatchRules.EffectiveMapEvents && !TestForceMapEvent) return;
             if (--mapEventCooldown > 0 && !TestForceMapEvent) return;
             if (!TestForceMapEvent && Random.value > 0.35f) return;
             TestForceMapEvent = false;

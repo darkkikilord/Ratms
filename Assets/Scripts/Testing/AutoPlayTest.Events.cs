@@ -77,39 +77,29 @@ namespace Ratms.Testing
             }
             Check($"Eventos → {ok} de {BiomeManager.BiomeCount} ambientes", ok == BiomeManager.BiomeCount, "Eventos: no salen todos los de los ambientes");
 
-            // ---- Caja legendaria ----
+            // ---- Caja legendaria: cae justo encima de la rata del turno y la coge ----
             HealAll();
             var rat = tm.CurrentRat;
-            NetworkTurnManager.TestForceLegendary = true;
-            tm.DropRandomCrateServer(0f, quiet: true);
-            yield return WaitFor(() => FindFirstObjectByType<LegendaryGlow>() != null, 5f, "la caja legendaria");
-            if (finished) yield break;
-            Vector2? crate = null;
-            yield return WaitFor(() => (crate = tm.TestItemPosition(NetworkTurnManager.ItemKind.WeaponCrate)) != null && DestructibleTerrain.IsSolidAtWorld(crate.Value + Vector2.down * 0.05f), 20f, "que aterrice la caja");
-            if (finished) yield break;
-            CameraFollow.Instance?.FocusOnImpact(crate.Value, 2f);
-            yield return new WaitForSeconds(0.6f);
-            yield return Capture("E20_caja_legendaria");
+            var rb = rat.GetComponent<Rigidbody2D>();
+            yield return PlaceOnFlatSpot(rat, 0.3f, 0.7f, "caja legendaria", widenIfBumpy: true);
             int team = rat.TeamIndex.Value;
             int Loot() => NetworkTurnManager.LegendaryLoot.Sum(w => Mathf.Max(0, tm.AmmoOf(team, w)));
             int loot0 = Loot();
-            var rb = rat.GetComponent<Rigidbody2D>();
-            rb.position = crate.Value + Vector2.up * 0.5f; rb.linearVelocity = Vector2.zero;
-            yield return WaitFor(() => tm.ItemCount(NetworkTurnManager.ItemKind.WeaponCrate) == 0, 8f, "coger la caja legendaria");
+            tm.TestDropCrateAt(rat.Health.BodyCenter + Vector2.up * 3.5f, legendary: true);
+            yield return WaitFor(() => FindFirstObjectByType<LegendaryGlow>() != null, 5f, "la caja legendaria");
+            if (finished) yield break;
+            yield return new WaitForSeconds(0.6f);
+            yield return Capture("E20_caja_legendaria");
+            yield return WaitFor(() => tm.ItemCount(NetworkTurnManager.ItemKind.WeaponCrate) == 0, 12f, "coger la caja legendaria");
             if (finished) yield break;
             yield return new WaitForSeconds(0.3f);
             Check($"Caja legendaria → trae 3 armas bestias (+{Loot() - loot0})", Loot() - loot0 >= 3, "Caja legendaria: no trae sus tres armas");
 
-            // ---- Ficha pirata ----
+            // ---- Ficha pirata: otra caja encima de la rata, con la ficha forzada ----
             NetworkTurnManager.TestForcePirate = true;
-            tm.DropRandomCrateServer(0f, quiet: true);
-            yield return WaitFor(() => (crate = tm.TestItemPosition(NetworkTurnManager.ItemKind.WeaponCrate) ?? tm.TestItemPosition(NetworkTurnManager.ItemKind.HealthCrate)) != null, 5f, "otra caja");
-            if (finished) yield break;
-            yield return WaitFor(() => DestructibleTerrain.IsSolidAtWorld(crate.Value + Vector2.down * 0.05f) || (crate = tm.TestItemPosition(NetworkTurnManager.ItemKind.WeaponCrate) ?? tm.TestItemPosition(NetworkTurnManager.ItemKind.HealthCrate)) == null, 20f, "que aterrice");
             int shown0 = PirateTokenFx.Shown;
-            crate = tm.TestItemPosition(NetworkTurnManager.ItemKind.WeaponCrate) ?? tm.TestItemPosition(NetworkTurnManager.ItemKind.HealthCrate);
-            if (crate != null) { rb.position = crate.Value + Vector2.up * 0.5f; rb.linearVelocity = Vector2.zero; }
-            yield return WaitFor(() => PirateTokenFx.Shown > shown0, 8f, "la ficha pirata");
+            tm.TestDropCrateAt(rat.Health.BodyCenter + Vector2.up * 3.5f, legendary: false);
+            yield return WaitFor(() => PirateTokenFx.Shown > shown0, 12f, "la ficha pirata");
             if (finished) yield break;
             Check("Ficha pirata → sale la animación al abrir la caja", PirateTokenFx.Playing, "Ficha pirata: no sale la animación");
             yield return new WaitForSecondsRealtime(0.7f);

@@ -115,13 +115,6 @@ namespace Ratms.Networking
             return false;
         }
 
-        /// <summary>El logro que desbloquea un sombrero (o null).</summary>
-        public static Achievement HatAchievement(RatLook.HatType hat)
-        {
-            foreach (var a in All) if (a.hat == hat) return a;
-            return null;
-        }
-
         /// <summary>Comprueba logros nuevos y avisa.</summary>
         private static void CheckAchievements()
         {

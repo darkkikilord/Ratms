@@ -30,7 +30,11 @@ Tutorial guiado: descartado. Crossplay: aparcado. Sin IA.
 - [ ] Botón para reportar fallos
 
 ## Al terminar las tres versiones — limpieza (lo pidió Lucy el 20 dic 2026)
-- [ ] 1ª pasada: analizar TODO el código, arreglar errores, borrar lo viejo que no sirva (legacy: Player/, Weapons ( armas )/, turns (turnos)/, componentes Health/Playermovement del prefab, warnings), optimizar y mejorar lo que hay
-- [ ] 2ª pasada: volver a analizarlo entero por si algo ha fallado en la primera, y repetir todas las pruebas
+- [x] 1ª pasada: analizar TODO el código, arreglar errores, borrar lo viejo que no sirva (legacy: Player/, Weapons ( armas )/, turns (turnos)/, componentes Health/Playermovement del prefab, warnings), optimizar y mejorar lo que hay
+- [x] 2ª pasada: volver a analizarlo entero por si algo ha fallado en la primera, y repetir todas las pruebas
 
 ## Notas para retomar
+- 20 dic 2026: 0.84 (Caos, jetpack, tornado de fondo, cuestas), 0.90 (11 escenarios con World/Scenery, almacén y feria, clima por ambiente) y 0.95 (versión en la sala, corrección del mapa por huella probada host+cliente, reportar fallo) hechos y probados. Migración de host NO: analizada, la partida vive en el PC del host.
+- 1ª pasada de limpieza: ~2.000 líneas muertas fuera (fondos viejos, TerrainDecorator, estilo clásico, scripts de un jugador y sus componentes en prefabs, rat.player, probador del terreno), 0 avisos de C#.
+- 21 dic 2026, 2ª pasada: arsenal con un solo OnGUI (probado: TAB y barra rápida bien), textos del HUD, marcas, pistas y etiquetas guardados; favoritas y teclas en caché; lista de ratas compartida en agua, fuego y HUD; texturas del fondo liberadas todas al cambiar de ambiente; 8 métodos muertos fuera. Basura 40→16 KB/fotograma con 40 ratas. Prueba de formas con límite de 420 s (18 mapas).
+- Cráteres: casi todos los "atascos" de la prueba son caídas a cuevas; queda algún caso real (cueva bajo roca).

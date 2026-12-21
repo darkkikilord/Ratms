@@ -115,12 +115,6 @@ namespace Ratms.UI
             return;
         }
 
-        private void ShowOldOptionsPanel()
-        {
-            if (mainPanel) mainPanel.SetActive(false);
-            if (optionsPanel) optionsPanel.SetActive(true);
-        }
-
         public void OnBackFromOptions()
         {
             ShowMain();

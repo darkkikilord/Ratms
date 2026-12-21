@@ -570,6 +570,8 @@ namespace Ratms.Networking
         ///  FindObjectsByType, que fabrica un array nuevo en cada llamada.
         /// </summary>
         public static readonly System.Collections.Generic.List<NetworkPlayerMovement> All = new();
+        /// <summary>0.95: su vida (guardada la primera vez que se pide).</summary>
+        public NetworkHealth Health => health != null ? health : (health = GetComponent<NetworkHealth>());
 
         public override void OnNetworkSpawn()
         {
@@ -660,6 +662,12 @@ namespace Ratms.Networking
                     : (Camera.main != null ? Camera.main.GetComponent<CameraFollow>() : null);
                 if (cam != null) cam.SetTarget(transform);
             }
+        }
+
+        public override void OnDestroy()
+        {
+            All.Remove(this);   // 0.95: por si se destruye sin despawn (cierre de escena)
+            base.OnDestroy();
         }
 
         public override void OnNetworkDespawn()

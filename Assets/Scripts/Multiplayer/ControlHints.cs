@@ -39,7 +39,17 @@ namespace Ratms.Networking
             var menu = rat.GetComponentInChildren<WeaponsMenuUI>();
             if (menu != null && menu.IsOpen) return;   // el arsenal ya explica lo suyo
 
-            string text = Ratms.UI.Controls.Explain(HintFor(rat, menu));   // 0.30: con las teclas que tenga puestas
+            // 0.95: la frase solo se rehace cuando cambia algo de lo que dice (antes, en cada dibujo)
+            var rope = rat.GetComponent<NetworkNinjaRope>();
+            bool roped = rope != null && rope.IsAttached;
+            bool bomb = rat.FiredThisTurn && NetworkGadget.ActiveRatBombOf(rat.NetworkObjectId) != null;
+            var key = (roped, rat.FiredThisTurn, bomb, menu != null ? (int)menu.SelectedWeapon : -1, Ratms.UI.Loc.English, Ratms.UI.Controls.Version);
+            if (hintText == null || !key.Equals(hintKey))
+            {
+                hintKey = key;
+                hintText = Ratms.UI.Controls.Explain(HintFor(rat, menu));   // 0.30: con las teclas que tenga puestas
+            }
+            string text = hintText;
             if (string.IsNullOrEmpty(text)) return;
 
             float scale = Mathf.Max(0.6f, Screen.height / 1080f);
@@ -52,6 +62,9 @@ namespace Ratms.Networking
             style.normal.textColor = new Color(1f, 0.96f, 0.86f, alpha);
             GUI.Label(r, text, style);
         }
+
+        private string hintText;
+        private (bool, bool, bool, int, bool, int) hintKey;
 
         private static string HintFor(NetworkPlayerMovement rat, WeaponsMenuUI menu)
         {

@@ -131,8 +131,12 @@ namespace Ratms.UI
             return stolen;
         }
 
+        /// <summary>0.95: sube cada vez que cambia una tecla (los textos guardados con teclas se rehacen).</summary>
+        public static int Version { get; private set; }
+
         private static void Store(Act a, int slot, KeyCode k)
         {
+            Version++;
             cache[(a, slot)] = k;
             PlayerPrefs.SetInt($"key_{a}_{slot}", (int)k);
         }
@@ -143,6 +147,7 @@ namespace Ratms.UI
                 for (int s = 0; s < 2; s++) PlayerPrefs.DeleteKey($"key_{a}_{s}");
             for (int i = 0; i < Slots; i++) PlayerPrefs.DeleteKey($"fav_{i}");
             cache.Clear();
+            Version++;
             favCache = null;
             keyNames.Clear();
             PlayerPrefs.Save();

@@ -194,23 +194,5 @@ namespace Ratms.Networking
         //  REGENERACIÓN EN CALIENTE (útil para probar, opcional)
         // ============================================================
 
-        /// <summary>
-        ///  Solo server: vuelve a elegir una semilla y hace que todo el mundo
-        ///  regenere el mapa. Útil para hotkey "nueva partida" o pruebas.
-        /// </summary>
-        public void ServerRegenerateNewMap()
-        {
-            if (!IsServer) return;
-            int newSeed;
-            do
-            {
-                newSeed = Random.Range(int.MinValue, int.MaxValue);
-            } while (newSeed == mapSeed.Value); // que no repita justo el mismo
-
-            generatedForCurrentSeed = false;
-            mapSeed.Value = newSeed;
-            ClearHistory();   // 0.80
-            GenerateLocal(newSeed);
-        }
     }
 }

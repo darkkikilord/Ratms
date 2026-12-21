@@ -218,7 +218,7 @@ namespace Ratms.Networking
                 string weapon = menu != null ? WeaponsMenuUI.ShortName(menu.SelectedWeapon) : "?";
                 int ammo = menu != null && menu.SelectedWeapon != WeaponsMenuUI.WeaponId.None ? menu.AmmoLeft(menu.SelectedWeapon) : -1;
                 bool armless = menu != null && !menu.HandsOk && menu.SelectedWeapon == WeaponsMenuUI.WeaponId.None;
-                var wkey = (menu != null ? (int)menu.SelectedWeapon : -9, ammo, armless, Ratms.UI.Loc.English);
+                var wkey = (menu != null ? (int)menu.SelectedWeapon : -9, ammo, armless, Ratms.UI.Loc.English, Ratms.UI.Controls.Version);
                 if (weaponText == null || !wkey.Equals(weaponKey))
                 {
                     weaponKey = wkey;
@@ -274,6 +274,8 @@ namespace Ratms.Networking
 
         private struct TeamInfo { public int hp, max, alive, total; }
         private readonly System.Collections.Generic.SortedDictionary<int, TeamInfo> teamInfo = new();
+        // 0.95: copia en lista ordenada (recorrer el SortedDictionary en cada dibujo creaba basura)
+        private readonly System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<int, TeamInfo>> teamRows = new();
         private float teamInfoAt = -1f;
 
         private void RefreshTeamInfo()
@@ -281,9 +283,9 @@ namespace Ratms.Networking
             if (Time.unscaledTime - teamInfoAt < 0.25f) return;
             teamInfoAt = Time.unscaledTime;
             teamInfo.Clear();
-            foreach (var m in FindObjectsByType<NetworkPlayerMovement>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            foreach (var m in NetworkPlayerMovement.All)   // 0.95: la lista de ratas, sin buscar en la escena
             {
-                if (!m.IsSpawned || m.IsTestDummy || m.TeamIndex.Value < 0) continue;
+                if (m == null || !m.IsSpawned || m.IsTestDummy || m.TeamIndex.Value < 0) continue;
                 var h = m.GetComponent<NetworkHealth>();
                 if (h == null) continue;
                 teamInfo.TryGetValue(m.TeamIndex.Value, out var ti);
@@ -292,6 +294,9 @@ namespace Ratms.Networking
                 if (!h.IsDead.Value) { ti.hp += Mathf.Max(0, h.CurrentHealth.Value); ti.alive++; }
                 teamInfo[m.TeamIndex.Value] = ti;
             }
+            teamRows.Clear();
+            foreach (var kv in teamInfo) teamRows.Add(kv);
+            teamNames.Clear();   // los nombres se rehacen como mucho 4 veces por segundo
         }
 
         /// <summary>Una barra por equipo: nombre, vida total que queda y ratas vivas.</summary>
@@ -317,7 +322,7 @@ namespace Ratms.Networking
             var prevCol = windStyle.normal.textColor;
             int prevSize = windStyle.fontSize;
             windStyle.fontSize = twoCols ? 13 : 15;
-            foreach (var kv in teamInfo)
+            foreach (var kv in teamRows)
             {
                 if (twoCols && drawn == rows) { x = left + colW + 20f; y = top; }
                 drawn++;
@@ -326,7 +331,7 @@ namespace Ratms.Networking
                 bool turn = tm.CurrentTeam.Value == kv.Key;
                 windStyle.alignment = TextAnchor.MiddleRight;
                 windStyle.normal.textColor = dead ? new Color(0.6f, 0.6f, 0.6f, 0.7f) : TeamTextColor(kv.Key);
-                GUI.Label(new Rect(x, y, nameW - 8f, rowH), (turn ? "> " : "") + tm.TeamDisplayName(kv.Key), windStyle);
+                GUI.Label(new Rect(x, y, nameW - 8f, rowH), TeamNameText(tm, kv.Key, turn), windStyle);
 
                 var bar = new Rect(x + nameW, y + 4f, barW, rowH - 8f);
                 GUI.DrawTexture(bar, barBackTex);
@@ -386,11 +391,21 @@ namespace Ratms.Networking
         // montaba todos sus textos cada vez (basura constante en partida).
         private string whoText, weaponText, clockText;
         private (bool, ulong, bool, int, bool) whoKey;
-        private (int, int, bool, bool) weaponKey;
+        private (int, int, bool, bool, int) weaponKey;
         private (int, int, bool) clockKey;
         private readonly System.Collections.Generic.Dictionary<int, (int hp, int alive, string text)> teamTexts = new();
         private static readonly string[] nums = new string[256];
         private static string Num(int n) => n >= 0 && n < nums.Length ? nums[n] ??= n.ToString() : n.ToString();
+
+        private readonly System.Collections.Generic.Dictionary<int, (bool turn, string text)> teamNames = new();
+        /// <summary>0.95: "> Nombre" del equipo guardado (se vacía al refrescar los equipos).</summary>
+        private string TeamNameText(NetworkTurnManager tm, int team, bool turn)
+        {
+            if (teamNames.TryGetValue(team, out var c) && c.turn == turn) return c.text;
+            string s = (turn ? "> " : "") + tm.TeamDisplayName(team);
+            teamNames[team] = (turn, s);
+            return s;
+        }
 
         private string TeamBarText(int team, int hp, int alive)
         {

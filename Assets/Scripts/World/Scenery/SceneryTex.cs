@@ -28,7 +28,7 @@ namespace Ratms.World.Scenery
             get
             {
                 if (white != null) return white;
-                var t = new Texture2D(1, 1) { filterMode = FilterMode.Point, hideFlags = HideFlags.DontSave };
+                var t = new Texture2D(1, 1) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave };   // compartida: no la destruye ningún fondo
                 t.SetPixel(0, 0, Color.white); t.Apply();
                 return white = UnityEngine.Sprite.Create(t, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0f), 1f);
             }
@@ -43,7 +43,9 @@ namespace Ratms.World.Scenery
                 if (soft != null) return soft;
                 var p = new Pix(8, 8);
                 for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) { float d = ((x - 3.5f) * (x - 3.5f) + (y - 3.5f) * (y - 3.5f)) / 16f; if (d < 1f) p.P[y * 8 + x] = new Color32(255, 255, 255, (byte)((1f - d) * 255)); }
-                return soft = Sprite(p, 32f, new Vector2(0.5f, 0.5f));
+                soft = Sprite(p, 32f, new Vector2(0.5f, 0.5f));
+                soft.texture.hideFlags = HideFlags.HideAndDontSave;   // compartida: la usan todos los fondos
+                return soft;
             }
         }
 
@@ -54,7 +56,9 @@ namespace Ratms.World.Scenery
             {
                 if (square != null) return square;
                 var p = new Pix(2, 2); for (int i = 0; i < 4; i++) p.P[i] = new Color32(255, 255, 255, 255);
-                return square = Sprite(p, 32f, new Vector2(0.5f, 0.5f));
+                square = Sprite(p, 32f, new Vector2(0.5f, 0.5f));
+                square.texture.hideFlags = HideFlags.HideAndDontSave;
+                return square;
             }
         }
     }

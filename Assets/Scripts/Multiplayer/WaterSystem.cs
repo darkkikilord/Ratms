@@ -147,8 +147,12 @@ namespace Ratms.Networking
             {
                 ratsRefreshAt = Time.time + 0.4f;
                 rats.Clear();
-                foreach (var h in FindObjectsByType<NetworkHealth>(FindObjectsSortMode.None))
+                foreach (var m in NetworkPlayerMovement.All)   // 0.95: la lista de ratas (solo ellas llevan vida)
+                {
+                    if (m == null || !m.isActiveAndEnabled) continue;
+                    var h = m.Health;
                     if (h != null && h.IsSpawned && !h.IsDead.Value) rats.Add(h);
+                }
             }
 
             bool server = IsServerSide;

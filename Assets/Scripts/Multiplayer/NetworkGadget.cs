@@ -266,7 +266,7 @@ namespace Ratms.Networking
             if (ownerIgnored && age > 0.4f && !IsWalker(Type)) IgnoreOwner(false);
 
             // Al agua: se pierde ("glub")
-            var water = FindFirstObjectByType<WaterDeathZone>();
+            var water = Ratms.World.WaterDeathZone.Current;   // 0.95: sin buscar en cada paso de física
             if (water != null && rb.position.y < water.SurfaceY - 0.2f)
             {
                 SplashClientRpc(rb.position);

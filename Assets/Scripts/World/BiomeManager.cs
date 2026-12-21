@@ -73,12 +73,6 @@ namespace Ratms.World
         }
 
         /// <summary>
-        ///  Devuelve la lista de biomas conocidos. Útil para el menú
-        ///  (mostrar opciones al host).
-        /// </summary>
-        public BiomeDefinition[] GetAllBiomes() => biomes;
-
-        /// <summary>
         ///  Cambia el bioma activo en runtime (llamado por BiomeSyncer cuando el
         ///  servidor publica su elección). Los generadores dependientes
         ///  (TerrainGenerator, WaterDeathZone, BackgroundManager) deben regenerarse

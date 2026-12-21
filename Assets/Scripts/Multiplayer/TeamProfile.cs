@@ -39,13 +39,6 @@ namespace Ratms.Networking
             PlayerPrefs.DeleteKey($"team_look{i}");
         }
 
-        public static bool HasAnything()
-        {
-            if (!string.IsNullOrEmpty(TeamName)) return true;
-            for (int i = 0; i < Slots; i++) if (!string.IsNullOrEmpty(RatName(i)) || Look(i) != 0) return true;
-            return false;
-        }
-
         private static string Clean(string s, int max)
         {
             s = (s ?? "").Trim();

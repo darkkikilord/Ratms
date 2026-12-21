@@ -387,16 +387,6 @@ namespace Ratms.World
         }
 
         /// <summary>
-        ///  Reconstruye desde cero el terreno de prueba. Útil para el tester
-        ///  ("tecla R") para volver al estado inicial sin reiniciar la escena.
-        /// </summary>
-        public void RegenerateTestTerrain()
-        {
-            BuildTestTerrain();
-            Rebuild();
-        }
-
-        /// <summary>
         ///  Crea la textura interna si no existe o cambió de tamaño.
         /// </summary>
         private void EnsureTexture()

@@ -103,6 +103,9 @@ namespace Ratms.Networking
         /// </summary>
         // Cacheamos el nombre para no rebuild el texto cada frame
         private string cachedName;
+        private Unity.Collections.FixedString32Bytes cachedRaw;
+        private NetworkPlayerMovement nameMove;
+        private float nameCheckAt;
         private NetworkPlayerMovement FogMove => fogMoveCache != null ? fogMoveCache : (fogMoveCache = GetComponent<NetworkPlayerMovement>());
         private NetworkPlayerMovement fogMoveCache;
 
@@ -126,6 +129,14 @@ namespace Ratms.Networking
 
             // Si el nombre del jugador cambia (por ejemplo llegó por red DESPUÉS
             // de crear el label), refrescamos el texto. Muy poco coste.
+            // 0.95: solo se mira dos veces por segundo y sin crear texto (antes, el nombre
+            // se convertía a texto en cada fotograma por cada rata)
+            if (Time.unscaledTime < nameCheckAt) return;
+            nameCheckAt = Time.unscaledTime + 0.5f;
+            if (nameMove == null) nameMove = GetComponent<NetworkPlayerMovement>();
+            var raw = nameMove != null ? nameMove.RatName.Value : default;
+            if (cachedName != null && raw.Equals(cachedRaw)) return;
+            cachedRaw = raw;
             string currentName = DisplayName();
             if (currentName != cachedName)
             {

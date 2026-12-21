@@ -103,16 +103,6 @@ namespace Ratms.Networking
             fx.flames.Add(new Flame { pos = pos, vel = vel, life = life, maxLife = life, phase = Random.value * 10f });
         }
 
-        /// <summary>¿Hay fuego a menos de <paramref name="radius"/> de este punto? (IA, pruebas)</summary>
-        public static int CountNear(Vector2 at, float radius)
-        {
-            if (instance == null) return 0;
-            int n = 0;
-            float r2 = radius * radius;
-            foreach (var f in instance.flames) if ((f.pos - at).sqrMagnitude <= r2) n++;
-            return n;
-        }
-
         /// <summary>
         ///  0.41 — El AGUA apaga las llamas a menos de <paramref name="radius"/>
         ///  (con una nubecilla de vapor). Lo llaman las gotas de
@@ -151,8 +141,12 @@ namespace Ratms.Networking
             {
                 ratsRefreshAt = Time.time + 0.5f;
                 rats.Clear();
-                foreach (var h in FindObjectsByType<NetworkHealth>(FindObjectsSortMode.None))
+                foreach (var m in NetworkPlayerMovement.All)   // 0.95: la lista de ratas (solo ellas llevan vida)
+                {
+                    if (m == null || !m.isActiveAndEnabled) continue;
+                    var h = m.Health;
                     if (h != null && h.IsSpawned && !h.IsDead.Value) rats.Add(h);
+                }
             }
 
             float wind = NetworkTurnManager.WindAcceleration;

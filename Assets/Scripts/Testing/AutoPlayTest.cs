@@ -96,6 +96,7 @@ namespace Ratms.Testing
                 forcedBiome = b;
             MatchRules.OverrideBiome = forcedBiome ?? BiomeType.Meadow;   // 0.50: sin -Biome, pradera (capturas comparables)
             if (GetArg("-autoTestRole") == "fun") maxSeconds = Mathf.Max(maxSeconds, 420f);   // 0.50: 20 armas + 6 climas + terreno: no cabe en 240 s
+            if (GetArg("-autoTestRole") == "shapes") maxSeconds = Mathf.Max(maxSeconds, 420f);   // 0.95: 18 mapas a ~16 s cada uno
             MatchRules.OverrideCollapse = GetArg("-autoTestRole") == "fun" || GetArg("-autoTestRole") == "pixels";  // 0.50: los derrumbes, solo en su prueba
             // 0.70: la forma de mapa guardada en este PC (p. ej. "al azar") hacía que la prueba
             // general a veces empezara al borde de un precipicio. La forma clásica, salvo en su prueba.
@@ -2218,7 +2219,7 @@ namespace Ratms.Testing
             Log($"---- Movimiento ---- (tamaño collider rata: {(col != null ? col.bounds.size.ToString("0.00") : "?")}, " +
                 $"interpolación={rb.interpolation}, colisión={rb.collisionDetectionMode})");
             yield return DescribePhysicsLater(rat, 0f);
-            yield return PlaceOnFlatSpot(rat, 0.4f, 0.6f, "movimiento");
+            yield return PlaceOnFlatSpot(rat, 0.4f, 0.6f, "movimiento", widenIfBumpy: true);
 
             // 1) Quieta: ¿se desliza sola (p. ej. en una cuesta)?
             yield return Settle(rb);
@@ -2577,7 +2578,7 @@ namespace Ratms.Testing
         ///  en un sitio seguro y parecido, sin depender del spawn aleatorio
         ///  (que a veces cae junto al borde y la rata acaba en el agua).
         /// </summary>
-        private IEnumerator PlaceOnFlatSpot(NetworkPlayerMovement rat, float fromFrac, float toFrac, string label)
+        private IEnumerator PlaceOnFlatSpot(NetworkPlayerMovement rat, float fromFrac, float toFrac, string label, bool widenIfBumpy = false)
         {
             var gen = FindFirstObjectByType<TerrainGenerator>();
             var terrain = gen != null ? gen.GetComponent<DestructibleTerrain>() : null;
@@ -2602,6 +2603,13 @@ namespace Ratms.Testing
                     score += Mathf.Abs(s.Value - c.Value);
                 }
                 if (valid && score < bestScore) { bestScore = score; bestX = x; }
+            }
+            // 0.95: con las piezas sólidas del escenario (casetas, barriles...) un tramo estrecho
+            // puede no tener ningún sitio llano: si se pide, se busca en casi todo el mapa
+            if (widenIfBumpy && (float.IsNaN(bestX) || bestScore > 1.5f) && (fromFrac > 0.1f || toFrac < 0.9f))
+            {
+                yield return PlaceOnFlatSpot(rat, 0.1f, 0.9f, label);
+                yield break;
             }
             if (float.IsNaN(bestX)) yield break;
 
@@ -2678,7 +2686,7 @@ namespace Ratms.Testing
         {
             yield return WaitFor(() => NetworkTurnManager.Instance != null &&
                                        NetworkTurnManager.Instance.IsTurnOf(nm.LocalClientId),
-                                 10f, "volver a tener el turno");
+                                 25f, "volver a tener el turno");   // 0.95: tras una caída gorda el cambio de turno (golpe, repetición, transición) pasa de 10 s
         }
 
         // =========================================================

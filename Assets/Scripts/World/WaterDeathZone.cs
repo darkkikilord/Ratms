@@ -500,12 +500,14 @@ namespace Ratms.World
             // Buscamos todas las ratas en escena. Como suele haber 2-4 en
             // multijugador 1v1/2v2, FindObjectsByType es perfectamente barato
             // a 10Hz (no es FindObjectsOfType cada frame).
-            var rats = Object.FindObjectsByType<NetworkPlayerMovement>(
-                FindObjectsInactive.Exclude, FindObjectsSortMode.None);
-
-            foreach (var rat in rats)
+            // 0.95: la lista de ratas compartida (antes se buscaban en toda la escena).
+            // Hacia atrás: si una muerte la sacara de la lista, el recorrido no se rompe.
+            var rats = NetworkPlayerMovement.All;
+            for (int i = rats.Count - 1; i >= 0; i--)
             {
-                if (rat == null) continue;
+                if (i >= rats.Count) continue;
+                var rat = rats[i];
+                if (rat == null || !rat.gameObject.activeInHierarchy) continue;
                 var hp = rat.GetComponent<NetworkHealth>();
                 if (hp == null) continue;
                 if (hp.IsDead.Value) continue;

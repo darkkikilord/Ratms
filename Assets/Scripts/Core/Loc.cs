@@ -166,13 +166,6 @@ namespace Ratms.UI
             }
         }
 
-        /// <summary>Cambia el texto ORIGINAL (español) desde código y lo traduce.</summary>
-        public void SetSpanish(string es)
-        {
-            original = es;
-            Apply();
-        }
-
         private void Awake()
         {
             text = GetComponent<TMPro.TMP_Text>();

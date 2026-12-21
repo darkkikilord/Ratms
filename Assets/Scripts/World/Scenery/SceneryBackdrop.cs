@@ -30,6 +30,9 @@ namespace Ratms.World.Scenery
         private float anchorX, horizonY, refHalf = 5.6f, mapW = 64f;
         private SceneryTheme theme;
         private SceneryAir air;
+        /// <summary>Texturas de ESTE fondo (cielo, capas y todos los fotogramas de sus piezas): se liberan al quitarlo.</summary>
+        private readonly List<Texture2D> owned = new List<Texture2D>();
+        private Sprite Own(Sprite s) { if (s != null && s.texture != null) owned.Add(s.texture); return s; }
 
         /// <summary>Orden de dibujo: cielo −30, capas desde −28, rayos −15, velo −14 (el terreno va en 0).</summary>
         public const int SkyOrder = -30, FirstLayerOrder = -28, ShaftOrder = -15, GradeOrder = -14;
@@ -54,7 +57,7 @@ namespace Ratms.World.Scenery
 
             // ---- Cielo (o pared del fondo), pegado a la cámara ----
             sky = NewRenderer("Cielo", SkyOrder);
-            sky.sprite = SceneryTex.Sprite(t.Sky(), 1f, new Vector2(0.5f, 0.5f));
+            sky.sprite = Own(SceneryTex.Sprite(t.Sky(), 1f, new Vector2(0.5f, 0.5f)));
 
             // ---- Capas ----
             var rng = new System.Random((int)t.Type * 7919 + 13);
@@ -112,7 +115,7 @@ namespace Ratms.World.Scenery
             var v = new LayerView { art = a, tileW = a.tex.W / a.ppu };
             v.root = new GameObject("Capa_" + a.name).transform;
             v.root.SetParent(transform, false);
-            var sprite = SceneryTex.Sprite(a.tex, a.ppu, Vector2.zero);
+            var sprite = Own(SceneryTex.Sprite(a.tex, a.ppu, Vector2.zero));
             // Copias del dibujo una al lado de otra: cubren lo que se puede ver de esta capa
             float reach = (mapW * 0.5f + 40f) * (1f - a.depth) + 80f;
             int k0 = Mathf.FloorToInt(-reach / v.tileW) - 1, k1 = Mathf.CeilToInt(reach / v.tileW) + 1;
@@ -130,7 +133,7 @@ namespace Ratms.World.Scenery
             foreach (var pa in a.props)
             {
                 var frames = new Sprite[pa.frames.Length];
-                for (int f = 0; f < frames.Length; f++) frames[f] = SceneryTex.Sprite(pa.frames[f], a.ppu, new Vector2(pa.px, pa.py));
+                for (int f = 0; f < frames.Length; f++) frames[f] = Own(SceneryTex.Sprite(pa.frames[f], a.ppu, new Vector2(pa.px, pa.py)));
                 for (int k = k0; k <= k1; k++)
                 {
                     var sr = NewRenderer("pieza", order + (pa.front ? 1 : -1), v.root);
@@ -248,10 +251,10 @@ namespace Ratms.World.Scenery
 
         private void OnDestroy()
         {
-            // Las texturas son de este fondo: fuera, para no acumular memoria al cambiar de ambiente
-            foreach (var sr in GetComponentsInChildren<SpriteRenderer>(true))
-                if (sr.sprite != null && sr.sprite != SceneryTex.White && sr.sprite != beam && sr.sprite.texture != null && sr.sprite.texture.hideFlags == HideFlags.DontSave)
-                    Destroy(sr.sprite.texture);
+            // Las texturas son de este fondo (también los fotogramas que no se veían en ese momento):
+            // fuera, para no acumular memoria al cambiar de ambiente. Las compartidas no están en la lista.
+            foreach (var tex in owned) if (tex != null) Destroy(tex);
+            owned.Clear();
         }
     }
 }

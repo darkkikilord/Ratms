@@ -177,6 +177,7 @@ namespace Ratms.Networking
                 if (m.LookCode.Value != 0 && RatLook.Unpack(m.LookCode.Value).hat == RatLook.HatType.Minero)
                     lights.Add(new Light { p = b + new Vector2(m.FacingRight ? 2.2f : -2.2f, 0.3f), r = 4.8f, k = 1.2f });
             }
+            Ratms.World.CraterGlow.EachHot((p, r, k) => lights.Add(new Light { p = p, r = r, k = k }));   // 0.99.5
             FireSystem.CopyFlamePositions(flames);
             for (int i = 0; i < flames.Count; i += flames.Count > 60 ? 2 : 1) lights.Add(new Light { p = flames[i], r = 1.9f, k = 0.8f });
             if (Time.time >= nextScan)

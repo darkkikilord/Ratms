@@ -163,7 +163,8 @@ namespace Ratms.Networking
 
         // ---------------- Aterrizajes ----------------
         private readonly Dictionary<NetworkPlayerMovement, (Vector2 pos, float vy)> track = new();
-        private float scanAt;
+        private readonly Dictionary<NetworkPlayerMovement, float> stride = new();   // 0.99.5: lo que lleva corrido desde la última nubecilla
+        private float scanAt, trackAt;
         private readonly List<NetworkPlayerMovement> rats = new();
 
         private void UpdateLandings()
@@ -174,13 +175,31 @@ namespace Ratms.Networking
                 rats.Clear();
                 rats.AddRange(FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None));
             }
-            float dt = Mathf.Max(0.0001f, Time.deltaTime);
+            // 0.99.5: se mide cada 0,05 s, no en cada fotograma: la física va a 50 pasos por segundo y, a
+            // muchos FPS, en casi todos los fotogramas la rata "no se mueve" y en el resto va disparada.
+            float dt = Time.time - trackAt;
+            if (dt < 0.05f) return;
+            trackAt = Time.time;
             foreach (var m in rats)
             {
                 if (m == null) continue;
                 Vector2 p = m.transform.position;
                 if (!track.TryGetValue(m, out var prev)) { track[m] = (p, 0f); continue; }
                 float vy = (p.y - prev.pos.y) / dt;
+                // 0.99.5: polvo al correr (cada medio cuerpo) y al caer de un salto
+                float dx = p.x - prev.pos.x;
+                if (Mathf.Abs(dx) > 1.2f * dt && Mathf.Abs(dx) < 1f && Mathf.Abs(vy) < 4f)
+                {
+                    stride.TryGetValue(m, out float run);
+                    run += Mathf.Abs(dx);
+                    if (run > 0.5f)
+                    {
+                        run = 0f;
+                        if (Feet(m, out var at) && Ratms.World.DestructibleTerrain.IsSolidAtWorld(at + Vector2.down * 0.1f) && !Ratms.World.WaterPools.IsWater(at + Vector2.up * 0.1f)) Fx.RunDust(at, Mathf.Sign(dx));
+                    }
+                    stride[m] = run;
+                }
+                if (prev.vy < -3.5f && prev.vy >= -8f && vy > -1f && (p - prev.pos).sqrMagnitude < 4f && Feet(m, out var soft)) Fx.LandDust(soft, 0f);
                 // Venía cayendo rápido y se ha parado en seco → aterrizaje
                 if (prev.vy < -8f && vy > -1f && (p - prev.pos).sqrMagnitude < 4f)
                 {
@@ -190,12 +209,22 @@ namespace Ratms.Networking
                         float k = Mathf.Clamp01((-prev.vy - 8f) / 10f);
                         Vector2 feet = h != null ? new Vector2(h.BodyCenter.x, h.FeetY) : p;
                         Fx.Dust(feet, Vector2.up, 4 + Mathf.RoundToInt(6 * k));
+                        Fx.LandDust(feet, 0.3f + 0.7f * k);
                         Sfx.PlayPitched(Sfx.Id.Whack, 0.2f + 0.25f * k, 0.55f);
                         if (k > 0.4f) CameraFollow.Instance?.Shake(0.05f + 0.1f * k, 0.2f);
                     }
                 }
-                track[m] = (p, Mathf.Lerp(prev.vy, vy, 0.6f));
+                track[m] = (p, vy);
             }
+        }
+
+        private static bool Feet(NetworkPlayerMovement m, out Vector2 at)
+        {
+            at = default;
+            var h = m.GetComponent<NetworkHealth>();
+            if (h == null || h.IsDead.Value) return false;
+            at = new Vector2(h.BodyCenter.x, h.FeetY);
+            return true;
         }
 
         // ==============================================================

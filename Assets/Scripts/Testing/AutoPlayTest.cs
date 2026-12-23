@@ -202,6 +202,7 @@ namespace Ratms.Testing
             if (role == "crowd") { yield return RunCrowd(); yield break; }
             if (role == "perf") { yield return RunPerf(); yield break; }   // 0.83
             if (role == "lights" || role == "lightsperf") { yield return RunLights(role == "lightsperf"); yield break; }   // 0.99.2
+            if (role.StartsWith("particles")) { yield return RunParticles(role == "particles2"); yield break; }   // 0.99.5
             if (role == "menuart") { yield return RunMenuArt(); yield break; }
             if (role == "pools") { yield return RunPools(); yield break; }   // 0.99.3
             if (role == "shapes") { yield return RunShapes(); yield break; }

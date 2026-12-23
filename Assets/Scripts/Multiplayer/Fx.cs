@@ -25,7 +25,7 @@ namespace Ratms.Networking
     ///       Fx.Sparks(punto, n, color); Fx.MuzzleFlash(boca, dir);
     ///       Fx.Drip(punto); Fx.Gravestone(punto).
     /// </summary>
-    public class Fx : MonoBehaviour
+    public partial class Fx : MonoBehaviour
     {
         private struct P
         {
@@ -47,6 +47,10 @@ namespace Ratms.Networking
             public float trailEvery, trailT;
             public byte trailKind;      // 1 = sangre, 2 = humo
             public float wind;          // cuánto le afecta el viento
+            public float flicker;       // 0.99.5: parpadea (ascuas)
+            public float flip;          // 0.99.5: da vueltas en el aire como una hoja (vueltas/s)
+            public float sway;          // 0.99.5: cae meciéndose (u/s)
+            public float light;         // 0.99.5: alumbra (radio)
         }
 
         private const int MaxParticles = 2200;
@@ -386,15 +390,15 @@ namespace Ratms.Networking
                 p.c1 = new Color(0.14f, 0.12f, 0.11f, 0f); p.midT = 0.3f;
                 p.spin = Random.Range(-200f, 200f); p.rot = Random.Range(0f, 360f);
             }
-            // Humo: aparece, sube en columna y se lo lleva el viento
-            for (int i = 0; i < 12; i++)
+            // Humo: aparece, sube en columna, se queda flotando y se lo lleva el viento (0.99.5: dura más)
+            for (int i = 0; i < 11; i++)
             {
                 Vector2 d = Random.insideUnitCircle;
                 float g = Random.Range(0.13f, 0.3f);
-                ref var p = ref fx.New(at + d * r * 0.5f, d * 0.5f + Vector2.up * Random.Range(0.5f, 1.3f) * k, Random.Range(1.8f, 3.2f), Cloud(i + 3));
+                ref var p = ref fx.New(at + d * r * 0.5f, d * 0.5f + Vector2.up * Random.Range(0.5f, 1.6f) * k, Random.Range(2.2f, 4.6f), Cloud(i + 3));
                 p.gravity = -0.35f; p.drag = 1.1f; p.wind = 0.25f;
                 p.s0 = r * 0.45f; p.s1 = r * Random.Range(1.1f, 1.7f);
-                p.c0 = new Color(g, g, g, 0f); p.cm = new Color(g, g * 0.95f, g * 0.9f, 0.62f); p.c1 = new Color(g * 1.6f, g * 1.6f, g * 1.6f, 0f);
+                p.c0 = new Color(g * 2.2f, g * 1.2f, g * 0.7f, 0.1f); p.cm = new Color(g, g * 0.95f, g * 0.9f, 0.62f); p.c1 = new Color(g * 1.6f, g * 1.6f, g * 1.6f, 0f);
                 p.midT = 0.15f;
                 p.spin = Random.Range(-40f, 40f); p.rot = Random.Range(0f, 360f);
             }
@@ -425,7 +429,7 @@ namespace Ratms.Networking
                 ref var p = ref fx.New(at, d * Random.Range(5f, 9f) * k, Random.Range(1f, 1.6f), square); Shine(ref p);
                 p.gravity = 9f; p.drag = 0.3f; p.s0 = 3f / 32f; p.s1 = 1.5f / 32f;
                 p.c0 = new Color(1f, 0.85f, 0.4f, 1f); p.c1 = new Color(0.7f, 0.15f, 0.05f, 0.6f);
-                p.collides = true;
+                p.collides = true; p.light = 1.5f;
                 p.trailEvery = 0.04f; p.trailKind = 2;
             }
             // Ascuas que flotan y se lleva el viento
@@ -438,6 +442,7 @@ namespace Ratms.Networking
             }
             // Chispas
             Sparks(at, 16, new Color(1f, 0.92f, 0.5f, 1f), 5f, 11f);
+            Explosion0995(at, r, k, dirt);
         }
 
         /// <summary>
@@ -791,7 +796,7 @@ namespace Ratms.Networking
             var sr = pool.Count > 0 ? pool.Pop() : NewRenderer();
             sr.sprite = sprite != null ? sprite : soft;
             sr.sortingOrder = order;
-            sr.sharedMaterial = Ratms.World.GameLights.Lit;   // 0.99.2: humo, tierra y sangre reciben luz; el fuego usa Shine()
+            sr.sharedMaterial = IsCloud(sr.sprite) ? Ratms.World.GameLights.Smoke : Ratms.World.GameLights.Lit;   // 0.99.2: humo, tierra y sangre reciben luz; el fuego usa Shine()
             sr.color = Color.white;
             sr.transform.localScale = Vector3.zero;   // invisible hasta su primer LateUpdate
             sr.gameObject.SetActive(true);
@@ -801,7 +806,8 @@ namespace Ratms.Networking
         }
 
         /// <summary>0.99.2: esta partícula brilla sola (fuego, chispas, destellos).</summary>
-        private static void Shine(ref P p) => p.sr.sharedMaterial = Ratms.World.GameLights.Glow;
+        private static void Shine(ref P p) => p.sr.sharedMaterial = IsCloud(p.sr.sprite) ? Ratms.World.GameLights.Flame : Ratms.World.GameLights.Glow;
+        private static bool IsCloud(Sprite s) => clouds != null && s != null && s.texture == clouds[0].texture;
 
         private void Kill(int i)
         {
@@ -857,6 +863,7 @@ namespace Ratms.Networking
                 p.vel *= 1f / (1f + p.drag * dt);
                 Vector2 prev = p.pos;
                 p.pos += p.vel * dt;
+                if (p.sway != 0f) p.pos.x += Mathf.Sin(p.age * 5f + p.life * 40f) * p.sway * dt;
                 p.rot += p.spin * dt;
 
                 // 0.99.3: la sangre que cae en un charco lo tiñe
@@ -937,7 +944,9 @@ namespace Ratms.Networking
             if (p.fadeLate) { c = p.c0; c.a *= Mathf.Clamp01((1f - t) / 0.25f); }
             else if (p.midT > 0f) c = t < p.midT ? Color.Lerp(p.c0, p.cm, t / p.midT) : Color.Lerp(p.cm, p.c1, (t - p.midT) / (1f - p.midT));
             else c = Color.Lerp(p.c0, p.c1, t);
+            if (p.flicker > 0f) { float f = 1f - p.flicker * Mathf.PerlinNoise(Time.time * 14f, p.life * 97f); c.r *= f; c.g *= f; c.b *= f; }
             p.sr.color = c;
+            if (p.light > 0f) Ratms.World.GameLights.Add(p.pos, p.light, Ratms.World.GameLights.Fire, 0.8f * (1f - t));
 
             var tr = p.sr.transform;
             tr.position = new Vector3(p.pos.x, p.pos.y, 0f);
@@ -951,7 +960,8 @@ namespace Ratms.Networking
             else
             {
                 tr.rotation = Quaternion.Euler(0f, 0f, p.rot);
-                tr.localScale = new Vector3(s, s, 1f);
+                float turn = p.flip > 0f && !p.resting ? Mathf.Cos(p.age * p.flip * Mathf.PI * 2f) : 1f;
+                tr.localScale = new Vector3(s * (Mathf.Abs(turn) < 0.2f ? 0.2f : turn), s, 1f);
             }
         }
 
@@ -1002,35 +1012,7 @@ namespace Ratms.Networking
             rt.Apply();
             ring = Sprite.Create(rt, new Rect(0, 0, R, R), new Vector2(0.5f, 0.5f), R);
 
-            // Nubes "abullonadas" (humo, fuego): unión de varios círculos suaves
-            var rng = new System.Random(77);
-            clouds = new Sprite[4];
-            for (int v = 0; v < clouds.Length; v++)
-            {
-                var ct = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-                var blobs = new List<Vector3>();
-                blobs.Add(new Vector3(16f, 15f, 8.5f));
-                for (int b = 0; b < 5; b++)
-                {
-                    float ang = (float)(rng.NextDouble() * Mathf.PI * 2.0);
-                    float dist = 4f + (float)rng.NextDouble() * 3.5f;
-                    blobs.Add(new Vector3(16f + Mathf.Cos(ang) * dist, 15f + Mathf.Sin(ang) * dist, 4.5f + (float)rng.NextDouble() * 3f));
-                }
-                for (int y = 0; y < N; y++)
-                    for (int x = 0; x < N; x++)
-                    {
-                        float a = 0f;
-                        foreach (var bl in blobs)
-                        {
-                            float d = Mathf.Sqrt((x + 0.5f - bl.x) * (x + 0.5f - bl.x) + (y + 0.5f - bl.y) * (y + 0.5f - bl.y)) / bl.z;
-                            a = Mathf.Max(a, Mathf.Clamp01((1f - d) * 2.2f));
-                        }
-                        float light = 0.82f + 0.18f * (y / (float)N);   // más claro arriba
-                        ct.SetPixel(x, y, new Color(light, light, light, a * a * (3f - 2f * a)));
-                    }
-                ct.Apply();
-                clouds[v] = Sprite.Create(ct, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), N);
-            }
+            BuildClouds();
 
             // Piedras (en gris: se tiñen con el color del suelo)
             rocks = new[]

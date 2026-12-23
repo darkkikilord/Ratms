@@ -109,7 +109,7 @@ namespace Ratms.Networking
 
             float virtualWidth = Screen.width / scale;
             var panel = new Rect((virtualWidth - panelSize.x) * 0.5f, topMargin, panelSize.x, panelSize.y);
-            GUI.DrawTexture(panel, panelTex);
+            Box(panel);
 
             // --- Fila 1: de quién es el turno -------------------------
             string who;
@@ -152,7 +152,7 @@ namespace Ratms.Networking
             }
 
             whoStyle.normal.textColor = tm.CurrentTeam.Value >= 0 ? teamCol : normalColor;
-            GUI.Label(new Rect(panel.x, panel.y + 6f, panel.width, 26f), who, whoStyle);
+            Text(new Rect(panel.x, panel.y + 6f, panel.width, 26f), who, whoStyle);
 
             // --- Fila 2: cuenta atrás grande ---------------------------
             bool active = !tm.InTransition.Value && tm.CurrentTurnClientId.Value != ulong.MaxValue;
@@ -172,7 +172,7 @@ namespace Ratms.Networking
                 timeStyle.normal.textColor = warning ? warningColor : (myTurn ? myTurnColor : normalColor);
                 if (!warning && IsHotseat(tm)) timeStyle.normal.textColor = teamCol;
                 timeStyle.fontSize = Mathf.RoundToInt(46f * pulse);
-                GUI.Label(new Rect(panel.x, panel.y + 30f, panel.width, 56f), Num(seconds), timeStyle);
+                Text(new Rect(panel.x, panel.y + 30f, panel.width, 56f), Num(seconds), timeStyle);
 
                 // Barra de tiempo
                 float total = Mathf.Max(1f, tm.TurnDuration);
@@ -182,11 +182,13 @@ namespace Ratms.Networking
                 var prevColor = GUI.color;
                 GUI.color = warning ? warningColor : (myTurn ? myTurnColor : normalColor);
                 GUI.DrawTexture(fill, barFillTex);
+                GUI.color = new Color(1f, 1f, 1f, 0.35f);
+                GUI.DrawTexture(new Rect(fill.x, fill.y, fill.width, 2f), barFillTex);   // brillo
                 GUI.color = prevColor;
             }
 
             // --- Fila 3: viento ----------------------------------------
-            GUI.Label(new Rect(panel.x, panel.y + 102f, panel.width, 28f), WindText(tm.Wind.Value), windStyle);
+            Text(new Rect(panel.x, panel.y + 102f, panel.width, 28f), WindText(tm.Wind.Value), windStyle);
 
             // --- Aviso de salida (ESC) ----------------------------------
             {
@@ -197,7 +199,7 @@ namespace Ratms.Networking
                 var prevCol = windStyle.normal.textColor;
                 windStyle.alignment = TextAnchor.MiddleRight;
                 windStyle.normal.textColor = confirming ? new Color(1f, 0.6f, 0.4f) : new Color(1f, 1f, 1f, 0.45f);
-                GUI.Label(r, hint, windStyle);
+                Text(r, hint, windStyle);
                 windStyle.alignment = prevAlign;
                 windStyle.normal.textColor = prevCol;
             }
@@ -232,8 +234,7 @@ namespace Ratms.Networking
                     else
                     weaponText = armless ? Ratms.UI.Loc.T("Arma: ¡MORDISCO! (ESPACIO)   · sin brazos") : Ratms.UI.Controls.Explain(Ratms.UI.Loc.F("Arma: {0}{1}   (1-0 o TAB)", weapon, ammoText));
                 }
-                GUI.Label(new Rect(panel.x, panel.y + panelSize.y + 2f, panel.width, 24f),
-                          weaponText, windStyle);
+                Text(new Rect(panel.x - 200f, panel.y + panelSize.y + 4f, panel.width + 400f, 24f), weaponText, windStyle);
                 // 0.84: depósito del jetpack
                 if (menu != null && menu.SelectedWeapon == WeaponsMenuUI.WeaponId.Jetpack && tm.CurrentRat != null)
                 {
@@ -244,7 +245,7 @@ namespace Ratms.Networking
                     GUI.color = fuel < 0.3f ? warningColor : new Color(1f, 0.72f, 0.25f);
                     GUI.DrawTexture(new Rect(tank.x, tank.y, tank.width * fuel, tank.height), barFillTex);
                     GUI.color = pcol;
-                    GUI.Label(new Rect(tank.x - 160f, tank.y - 6f, 150f, 26f), Ratms.UI.Loc.T("Combustible"), windStyle);
+                    Text(new Rect(tank.x - 160f, tank.y - 6f, 150f, 26f), Ratms.UI.Loc.T("Combustible"), windStyle);
                 }
                 // Lesiones de la rata del turno
                 string injuries = turnHealth != null ? turnHealth.InjuryText : "";
@@ -252,7 +253,7 @@ namespace Ratms.Networking
                 {
                     var prevCol = windStyle.normal.textColor;
                     windStyle.normal.textColor = new Color(1f, 0.45f, 0.35f);
-                    GUI.Label(new Rect(panel.x, panel.y + panelSize.y + 24f, panel.width, 24f), Ratms.UI.Loc.F("Heridas: {0}", injuries), windStyle);
+                    Text(new Rect(panel.x, panel.y + panelSize.y + 24f, panel.width, 24f), Ratms.UI.Loc.F("Heridas: {0}", injuries), windStyle);
                     windStyle.normal.textColor = prevCol;
                 }
             }
@@ -310,8 +311,8 @@ namespace Ratms.Networking
             float w = 900f * pop, h = 120f * pop;
             var r = new Rect((vw - w) * 0.5f, vh * 0.3f - h * 0.5f, w, h);
             var c = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.7f * a);
-            GUI.DrawTexture(r, panelTex);
+            GUI.color = new Color(1f, 1f, 1f, a);
+            Box(r);
             Color tc = TeamTextColor(team); tc.a = a;
             GUI.color = tc;
             GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6f), Texture2D.whiteTexture);
@@ -370,7 +371,7 @@ namespace Ratms.Networking
             // Abajo queda la línea de ayudas de controles (ControlHints): dejamos su hueco.
             float top = vh - 40f - rows * (rowH + 4f);
             float left = (vw - totalW) * 0.5f;
-            GUI.DrawTexture(new Rect(left - 10f, top - 8f, totalW + 20f, rows * (rowH + 4f) + 12f), panelTex);
+            Box(new Rect(left - 10f, top - 8f, totalW + 20f, rows * (rowH + 4f) + 12f));
             float x = left, y = top;
             int drawn = 0;
 
@@ -387,7 +388,7 @@ namespace Ratms.Networking
                 bool turn = tm.CurrentTeam.Value == kv.Key;
                 windStyle.alignment = TextAnchor.MiddleRight;
                 windStyle.normal.textColor = dead ? new Color(0.6f, 0.6f, 0.6f, 0.7f) : TeamTextColor(kv.Key);
-                GUI.Label(new Rect(x, y, nameW - 8f, rowH), TeamNameText(tm, kv.Key, turn), windStyle);
+                Text(new Rect(x, y, nameW - 8f, rowH), TeamNameText(tm, kv.Key, turn), windStyle);
 
                 var bar = new Rect(x + nameW, y + 4f, barW, rowH - 8f);
                 GUI.DrawTexture(bar, barBackTex);
@@ -395,11 +396,13 @@ namespace Ratms.Networking
                 var pc = GUI.color;
                 GUI.color = c;
                 GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * frac, bar.height), barFillTex);
+                GUI.color = new Color(1f, 1f, 1f, 0.3f);
+                GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * frac, 3f), barFillTex);
                 GUI.color = pc;
 
                 windStyle.alignment = TextAnchor.MiddleLeft;
                 windStyle.normal.textColor = dead ? new Color(0.6f, 0.6f, 0.6f, 0.7f) : Color.white;
-                GUI.Label(new Rect(x + nameW + barW + 8f, y, 90f, rowH), dead ? "KO" : TeamBarText(kv.Key, kv.Value.hp, kv.Value.alive), windStyle);
+                Text(new Rect(x + nameW + barW + 8f, y, 90f, rowH), dead ? "KO" : TeamBarText(kv.Key, kv.Value.hp, kv.Value.alive), windStyle);
                 y += rowH + 4f;
             }
             windStyle.alignment = prevAlign;
@@ -438,7 +441,7 @@ namespace Ratms.Networking
                 }
                 else windStyle.normal.textColor = new Color(1f, 1f, 1f, 0.75f);
             }
-            GUI.Label(new Rect(12f, 8f, 520f, 24f), text, windStyle);
+            Text(new Rect(12f, 8f, 520f, 24f), text, windStyle);
             windStyle.alignment = prevAlign;
             windStyle.normal.textColor = prevCol;
         }
@@ -535,7 +538,7 @@ namespace Ratms.Networking
         {
             if (string.IsNullOrEmpty(announceText) || Time.unscaledTime > announceUntil) return;
             if (announceStyle == null)
-                announceStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 44, fontStyle = FontStyle.Bold };
+                announceStyle = new GUIStyle(GUI.skin.label) { font = timeStyle.font, alignment = TextAnchor.MiddleCenter, fontSize = 44, fontStyle = timeStyle.fontStyle };
             float left = announceUntil - Time.unscaledTime;
             float a = Mathf.Clamp01(left / 0.5f);
             var r = new Rect(0f, vh * 0.3f, vw, 120f);
@@ -574,29 +577,53 @@ namespace Ratms.Networking
             if (whoStyle != null && Mathf.Approximately(stylesForScale, scale)) return;
             stylesForScale = scale;
 
-            panelTex   = MakeTex(new Color(0f, 0f, 0f, 0.55f));
-            barBackTex = MakeTex(new Color(1f, 1f, 1f, 0.15f));
+            OnDestroy();   // las de la escala anterior
+            panelTex   = MakePanel();
+            boxStyle   = new GUIStyle { border = new RectOffset(12, 12, 12, 12) };
+            boxStyle.normal.background = panelTex;
+            barBackTex = MakeTex(new Color(0f, 0f, 0f, 0.55f));
             barFillTex = MakeTex(Color.white);
 
-            whoStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 20,
-                fontStyle = FontStyle.Bold,
-            };
-            timeStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 46,
-                fontStyle = FontStyle.Bold,
-            };
-            windStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 18,
-                fontStyle = FontStyle.Bold,
-            };
+            // 0.99.2: la misma letra de los menús (antes, la de por defecto de Unity)
+            var font = Ratms.UI.TrenchGUI.Stencil;
+            GUIStyle Make(int size) => new GUIStyle(GUI.skin.label) { font = font, alignment = TextAnchor.MiddleCenter, fontSize = size, fontStyle = font != null ? FontStyle.Normal : FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
+            whoStyle = Make(21);
+            timeStyle = Make(46);
+            windStyle = Make(17);
+            announceStyle = null;
             windStyle.normal.textColor = windColor;
+        }
+
+        private GUIStyle boxStyle;
+        /// <summary>Chapa oscura con filo de latón, de esquinas redondas (no se deforman al estirar).</summary>
+        private void Box(Rect r) { if (Event.current.type == EventType.Repaint) boxStyle.Draw(r, false, false, false, false); }
+
+        /// <summary>Texto con sombra: se lee sobre cualquier fondo.</summary>
+        private static void Text(Rect r, string text, GUIStyle style)
+        {
+            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
+            var c = style.normal.textColor;
+            style.normal.textColor = new Color(0.04f, 0.03f, 0.02f, c.a * 0.85f);
+            GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), text, style);
+            style.normal.textColor = c;
+            GUI.Label(r, text, style);
+        }
+
+        private static Texture2D MakePanel()
+        {
+            const int N = 40; const float R = 9f;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float qx = Mathf.Abs(x + 0.5f - N * 0.5f) - N * 0.5f + R, qy = Mathf.Abs(y + 0.5f - N * 0.5f) - N * 0.5f + R;
+                    float d = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - R;
+                    Color c = d > -2f ? new Color(0.05f, 0.04f, 0.03f, 0.9f) : d > -3.5f ? new Color(0.72f, 0.54f, 0.24f, 0.85f) : new Color(0.09f, 0.08f, 0.06f, 0.74f);
+                    c.a *= Mathf.Clamp01(0.5f - d);
+                    t.SetPixel(x, y, c);
+                }
+            t.Apply();
+            return t;
         }
 
         private static Texture2D MakeTex(Color c)

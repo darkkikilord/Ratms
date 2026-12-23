@@ -674,7 +674,7 @@ namespace Ratms.Networking
             var px = new Color32[w * h];
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
-                    px[(h - 1 - y) * w + x] = Col(x < rows[y].Length ? rows[y][x] : '.');
+                    px[(h - 1 - y) * w + x] = Shade(rows, x, y);
             tex.SetPixels32(px);
             tex.Apply();
             // pivotPx: x desde la izquierda, y desde ABAJO
@@ -682,6 +682,49 @@ namespace Ratms.Networking
             cache[key] = s;
             return s;
         }
+
+        // ------------------------------------------------------------------
+        //  0.99.2 — LUZ AUTOMÁTICA. Los dibujos traen 2 tonos por material; esto
+        //  les da volumen: el borde de arriba coge luz cálida, el de abajo cae en
+        //  sombra violeta, y el contorno de fuera se tiñe del color que tiene al
+        //  lado (más claro arriba) en vez de ser negro liso.
+        // ------------------------------------------------------------------
+        private static char At(string[] rows, int x, int y) => y >= 0 && y < rows.Length && x >= 0 && x < rows[y].Length ? rows[y][x] : '.';
+        /// <summary>¿Contorno de FUERA? (toca el aire; las rayas negras de dentro son detalles y no se tocan)</summary>
+        private static bool Rim(string[] rows, int x, int y)
+            => At(rows, x, y) == 'o' && (At(rows, x + 1, y) == '.' || At(rows, x - 1, y) == '.' || At(rows, x, y + 1) == '.' || At(rows, x, y - 1) == '.');
+        private static bool Edge(string[] rows, int x, int y) => At(rows, x, y) == '.' || Rim(rows, x, y);
+        /// <summary>Lo que brilla solo (llamas, mechas, luces) no lleva sombra.</summary>
+        private static bool Glows(char c) => c == 'O' || c == 'Q' || c == 'F' || c == 'Z' || c == 'q' || c == 'f' || c == 'I' || c == 'i';
+
+        private static Color32 Shade(string[] rows, int x, int y)
+        {
+            char ch = At(rows, x, y);
+            Color32 c = Col(ch);
+            if (c.a == 0 || Glows(ch)) return c;
+            if (ch == 'o')
+            {
+                if (!Rim(rows, x, y)) return c;
+                for (int k = 0; k < 4; k++)
+                {
+                    char n = At(rows, x + (k == 2 ? 1 : k == 3 ? -1 : 0), y + (k == 0 ? 1 : k == 1 ? -1 : 0));
+                    if (n == '.' || n == 'o') continue;
+                    var nc = Col(n);
+                    float m = k == 0 ? 0.32f : 0.18f;   // k = 0: el color está debajo → este borde mira a la luz
+                    return new Color32(Mix(c.r, nc.r * 0.62f + 14f, m), Mix(c.g, nc.g * 0.62f + 6f, m), Mix(c.b, nc.b * 0.62f + 18f, m), c.a);
+                }
+                return c;
+            }
+            float t = 0f;
+            if (Edge(rows, x, y - 1)) t += 1f;
+            if (Edge(rows, x - 1, y)) t += 0.35f;
+            if (Edge(rows, x, y + 1)) t -= 1f;
+            if (Edge(rows, x + 1, y)) t -= 0.35f;
+            if (t > 0f) return new Color32(Mix(c.r, 255f, 0.24f * t), Mix(c.g, 240f, 0.24f * t), Mix(c.b, 190f, 0.24f * t), c.a);
+            if (t < 0f) return new Color32(Mix(c.r, 40f, -0.27f * t), Mix(c.g, 16f, -0.27f * t), Mix(c.b, 56f, -0.24f * t), c.a);
+            return c;
+        }
+        private static byte Mix(float a, float b, float t) => (byte)Mathf.Clamp(a + (b - a) * t, 0f, 255f);
 
         private static Color32 Col(char c) => c switch
         {

@@ -7,6 +7,10 @@ namespace Ratms.UI
     {
         private static IEnumerable<(string es, string en)> English096() => new (string, string)[]
         {
+            // 0.99.2: ficha del arsenal
+            ("Infinita", "Unlimited"), ("Sin munición", "Out of ammo"), ("Quedan {0}", "{0} left"), ("Ranura {0}", "Slot {0}"),
+            ("Luces", "Lights"), ("Todas", "All"), ("Apagadas", "Off"),
+            ("Se apunta con clic", "Aim with a click"), ("Necesita brazos", "Needs arms"),
             // Mando
             ("Pausa", "Pause"), ("Menú: atrás", "Menu: back"), ("Rueda (mantener)", "Wheel (hold)"),
             ("Cruz", "Cross"), ("Círculo", "Circle"), ("Cuadrado", "Square"), ("Triángulo", "Triangle"), ("VISTA", "VIEW"),

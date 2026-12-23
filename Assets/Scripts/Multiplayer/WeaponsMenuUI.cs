@@ -20,7 +20,7 @@ namespace Ratms.Networking
     ///  La selección se sincroniza en red con una NetworkVariable escribible
     ///  por el Owner, así TODOS los clientes ven qué arma lleva cada rata.
     /// </summary>
-    public class WeaponsMenuUI : NetworkBehaviour
+    public partial class WeaponsMenuUI : NetworkBehaviour
     {
         public enum WeaponId
         {
@@ -234,7 +234,11 @@ namespace Ratms.Networking
         public bool IsVisible => visible;
 
         /// <summary>Abre/cierra el arsenal (prueba automática).</summary>
-        public void SetVisible(bool v) => visible = v;
+        public void SetVisible(bool v)
+        {
+            if (v && !visible) { cursor = SelectedWeapon; cursorByKeys = false; }   // la ficha empieza en el arma que llevas
+            visible = v;
+        }
         /// <summary>¿Está abierto el panel de armas?</summary>
         public bool IsOpen => visible;
 
@@ -390,14 +394,14 @@ namespace Ratms.Networking
             Sfx.Play(Sfx.Id.Whack, 0.2f, 0.2f);
         }
 
-        /// <summary>Filas del arsenal tal y como se dibujan (8 por fila; cada grupo empieza fila).</summary>
+        /// <summary>Filas del arsenal tal y como se dibujan (cada grupo empieza fila).</summary>
         private static System.Collections.Generic.List<WeaponId[]> Rows()
         {
             var rows = new System.Collections.Generic.List<WeaponId[]>();
             foreach (var (_, ids) in ShownGroups())
-                for (int i = 0; i < ids.Length; i += 8)
+                for (int i = 0; i < ids.Length; i += Cols)
                 {
-                    int n = Mathf.Min(8, ids.Length - i);
+                    int n = Mathf.Min(Cols, ids.Length - i);
                     var r = new WeaponId[n];
                     System.Array.Copy(ids, i, r, 0, n);
                     rows.Add(r);
@@ -518,9 +522,10 @@ namespace Ratms.Networking
             float R = 190f * (0.7f + 0.3f * open);
             const float t = 70f;
             var col = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.45f * open);
-            GUI.DrawTexture(new Rect(c.x - R - 60f, c.y - R - 60f, (R + 60f) * 2f, (R + 60f) * 2f), Texture2D.whiteTexture);
-            GUI.color = col;
+            EnsureTiles();
+            float back = R + 190f;   // disco oscuro que se difumina
+            Tinted(new Rect(c.x - back, c.y - back, back * 2f, back * 2f), glowTex, new Color(0.03f, 0.02f, 0.02f, 0.95f * open));
+            Tinted(new Rect(c.x - back, c.y - back, back * 2f, back * 2f), glowTex, new Color(0.03f, 0.02f, 0.02f, 0.6f * open));
             int n = Ratms.UI.Controls.Slots;
             for (int i = 0; i < n; i++)
             {
@@ -544,9 +549,13 @@ namespace Ratms.Networking
             string name = wheelPick >= 0 && Ratms.UI.Controls.Fav(wheelPick) >= -1
                 ? ((WeaponId)Ratms.UI.Controls.Fav(wheelPick) == WeaponId.None ? Ratms.UI.Loc.T("Manos libres") : ShortName((WeaponId)Ratms.UI.Controls.Fav(wheelPick)))
                 : Ratms.UI.Loc.T("Señala con el stick y suelta");
-            hintStyle.alignment = TextAnchor.MiddleCenter;
-            hintStyle.normal.textColor = Color.white;
-            GUI.Label(new Rect(c.x - 160f, c.y - 20f, 320f, 40f), name, hintStyle);
+            bigNameStyle.alignment = TextAnchor.MiddleCenter;
+            bigNameStyle.fontSize = 24;
+            float nameW = bigNameStyle.CalcSize(new GUIContent(name)).x;
+            if (nameW > 250f) bigNameStyle.fontSize = Mathf.Max(13, Mathf.FloorToInt(24f * 250f / nameW));
+            bigNameStyle.normal.textColor = Ratms.UI.TrenchGUI.Gold;
+            GUI.Label(new Rect(c.x - 160f, c.y - 20f, 320f, 40f), name, bigNameStyle);
+            bigNameStyle.alignment = TextAnchor.MiddleLeft;
             Ratms.UI.TrenchGUI.End();
         }
 
@@ -605,63 +614,8 @@ namespace Ratms.Networking
         private Texture2D panelTex, rowTex, rowSelTex, rowOffTex;
         private float stylesScale = -1f;
 
-        public static Sprite IconOf(WeaponId id) => id switch   // 0.50: también la ruleta de la caja misteriosa
-        {
-            WeaponId.Bazooka => WeaponArt.Bazooka(),
-            WeaponId.Grenade => WeaponArt.StickGrenade(),
-            WeaponId.Dynamite => WeaponArt.Dynamite(),
-            WeaponId.Shotgun => WeaponArt.Shotgun(),
-            WeaponId.Bat => WeaponArt.Bat(),
-            WeaponId.Teleport => WeaponArt.TeleportIcon(),
-            WeaponId.Rope => WeaponArt.RopeIcon(),
-            WeaponId.SelectRat => WeaponArt.SelectRatIcon(),   // 0.50: antes era una caja (no se entendía)
-            WeaponId.Flamethrower => WeaponArt.Flamethrower(),
-            WeaponId.MachineGun => WeaponArt.MachineGun(),
-            WeaponId.ClusterBomb => WeaponArt.ClusterBomb(),
-            WeaponId.AirStrike => WeaponArt.Plane(),
-            WeaponId.Napalm => WeaponArt.NapalmIcon(),
-            WeaponId.RatBomb => WeaponArt.RatBombIcon(),
-            WeaponId.Mine => WeaponArt.Mine(),
-            WeaponId.Pigeon => WeaponArt.Pigeon(0),
-            WeaponId.Mortar => WeaponArt.Mortar(),
-            WeaponId.GasCan => WeaponArt.GasCan(),
-            WeaponId.Cheese => WeaponArt.Cheese(),
-            WeaponId.Bayonet => WeaponArt.Bayonet(),
-            WeaponId.Shovel => WeaponArt.Shovel(),
-            WeaponId.Sandbags => WeaponArt.Sandbags(),
-            WeaponId.HolyCheese => WeaponArt.HolyCheese(),
-            WeaponId.Sniper => WeaponArt.Sniper(),
-            WeaponId.Bow => WeaponArt.Bow(),
-            WeaponId.Banana => WeaponArt.Banana(),
-            WeaponId.Molotov => WeaponArt.Molotov(),
-            WeaponId.Fireball => WeaponArt.Fireball(),
-            WeaponId.Homing => WeaponArt.Missile(),
-            WeaponId.Anvil => WeaponArt.Anvil(),
-            WeaponId.MineStrike => WeaponArt.MineStrikeIcon(),
-            WeaponId.Meteors => WeaponArt.Meteor(),
-            WeaponId.Earthquake => WeaponArt.Quake(),
-            WeaponId.RabidRat => RatIcon(NetworkGadget.WalkerLook(NetworkGadget.Kind.RabidRat)),
-            WeaponId.GrannyRat => RatIcon(NetworkGadget.WalkerLook(NetworkGadget.Kind.GrannyRat)),
-            WeaponId.StinkRat => RatIcon(NetworkGadget.WalkerLook(NetworkGadget.Kind.StinkRat)),
-            WeaponId.Mole => RatIcon(NetworkGadget.WalkerLook(NetworkGadget.Kind.Mole)),
-            WeaponId.Stampede => WeaponArt.StampedeIcon(),
-            WeaponId.Pistol => WeaponArt.Pistol(),
-            WeaponId.FirePunch => WeaponArt.Fist(),
-            WeaponId.Prod => WeaponArt.Prod(),
-            WeaponId.Kamikaze => WeaponArt.Kamikaze(),
-            WeaponId.Medkit => WeaponArt.HealthCrate(),
-            WeaponId.SuperJump => WeaponArt.Spring(),
-            WeaponId.Parachute => WeaponArt.ParachuteIcon(),
-            WeaponId.Scales => WeaponArt.Scales(),
-            WeaponId.Blowtorch => WeaponArt.Blowtorch(),
-            WeaponId.Drill => WeaponArt.Drill(),
-            WeaponId.Girder => WeaponArt.GirderIcon(),
-            WeaponId.WaterGun => WeaponArt.WaterGun(),
-            WeaponId.WaterBalloon => WeaponArt.WaterBalloon(),
-            _ => Arsenal050.Icon(id),
-        };
-
-        private static Sprite RatIcon(RatLook look) => RatAppearance.Preview(look.Pack(), RatAppearance.ColorForTeam(0));
+        /// <summary>Icono grande del arma (0.99.2: los de la forja, ver <see cref="WeaponIcons"/>).</summary>
+        public static Sprite IconOf(WeaponId id) => WeaponIcons.Get(id);
 
         // ---------- 0.20: cuadrícula por grupos + ficha de "cómo se usa" ----------
         // Orden y grupos del panel (como la caja de armas de Worms).
@@ -813,7 +767,7 @@ namespace Ratms.Networking
                         GUI.color = new Color(0f, 0f, 0f, 0.25f);
                         GUI.DrawTexture(r, Texture2D.whiteTexture);
                         GUI.color = c;
-                        GUI.Label(new Rect(r.x + 4f, r.y + 2f, 30f, 20f), Ratms.UI.Controls.Short(Ratms.UI.Controls.Act.Slot1 + i), keyStyle);
+                        GUI.Label(new Rect(r.x + 3f, r.y + 3f, 18f, 18f), Ratms.UI.Controls.Short(Ratms.UI.Controls.Act.Slot1 + i), keyStyle);
                     }
                     else DrawTile(r, id, hover);
                 }
@@ -862,7 +816,11 @@ namespace Ratms.Networking
                 for (int i = 0; i < menus.Count; i++)
                 {
                     var m = menus[i];
-                    if (m != null && m.isActiveAndEnabled && m.IsMyActiveRat()) { m.DrawArsenal(); return; }
+                    if (m != null && m.isActiveAndEnabled && m.IsMyActiveRat())
+                    {
+                        if (m.visible || m.wheelOpen) GUI.depth = -3;   // 0.99.2: por encima del HUD (por debajo del chat y la pausa)
+                        m.DrawArsenal(); return;
+                    }
                 }
             }
         }
@@ -870,147 +828,11 @@ namespace Ratms.Networking
         private void DrawArsenal()
         {
             if (wheelOpen) { DrawWheel(); return; }   // 0.96
+            if (visible && !wasVisible) openedAt = Time.unscaledTime;
+            wasVisible = visible;
             if (!visible) { DrawQuickBar(); return; }
 
-            Ratms.UI.TrenchGUI.Begin();
-            EnsureStyles(1f);
-            float vh = Ratms.UI.TrenchGUI.VH;
-
-            // 0.28: 8 columnas y los grupos largos en varias filas (hay 49 armas)
-            const float tile = 58f, gap = 6f, pad = 18f, cols = 10f, groupH = 22f, infoH = 96f;   // 0.50: casillas e iconos más grandes
-            float W = pad * 2f + cols * tile + (cols - 1f) * gap;
-            float H = 54f;
-            foreach (var g in ShownGroups()) H += groupH + Mathf.Ceil(g.ids.Length / cols) * (tile + gap);
-            H += infoH + 52f;
-            float x = panelOffset.x, y = Mathf.Max(10f, vh - H - panelOffset.y);
-            var panel = new Rect(x, y, W, H);
-            Ratms.UI.TrenchGUI.Panel(panel);
-            Ratms.UI.TrenchGUI.Title(new Rect(x, y + 6f, W, 40f), "ARSENAL");
-
-            WeaponId shown = cursor;   // la ficha: la que tenga el ratón encima, o la del cursor
-            if (Event.current.type == EventType.Repaint) hoverId = null;
-            float gy = y + 54f;
-            var e = Event.current;
-            foreach (var (group, ids) in ShownGroups())
-            {
-                Ratms.UI.TrenchGUI.Small(new Rect(x + pad, gy, W - pad * 2f, groupH), group);
-                gy += groupH;
-                for (int i = 0; i < ids.Length; i++)
-                {
-                    var id = ids[i];
-                    var r = new Rect(x + pad + (i % (int)cols) * (tile + gap), gy + (i / (int)cols) * (tile + gap), tile, tile);
-                    bool hover = r.Contains(e.mousePosition);
-                    if (hover) { shown = id; if (e.type == EventType.Repaint) { hoverId = id; cursor = id; cursorByKeys = false; } }
-                    DrawTile(r, id, hover || (cursorByKeys && id == cursor));
-                    if (GUI.Button(r, GUIContent.none, GUIStyle.none))
-                    {
-                        if (id == WeaponId.None || Usable(id)) Choose(id);   // 0.30: elegir cierra el arsenal
-                        else Nope(id);
-                    }
-                }
-                gy += Mathf.Ceil(ids.Length / cols) * (tile + gap);
-            }
-
-            if (e.type == EventType.Repaint && hoverId != lastHoverSound)
-            {
-                if (hoverId.HasValue) Sfx.Play(Sfx.Id.Hover, 0.5f, 0.05f);
-                lastHoverSound = hoverId;
-            }
-
-            // Ficha: nombre + cómo se usa
-            var info = new Rect(x + pad, gy + 2f, W - pad * 2f, infoH);
-            if (e.type == EventType.Repaint)
-            {
-                var c = GUI.color;
-                GUI.color = new Color(0f, 0f, 0f, 0.35f);
-                GUI.DrawTexture(info, Texture2D.whiteTexture);
-                GUI.color = c;
-            }
-            string title = shown == WeaponId.None ? Ratms.UI.Loc.T("Guardar arma") : ShortName(shown);
-            int ammo = shown == WeaponId.None ? -1 : AmmoLeft(shown);
-            Ratms.UI.TrenchGUI.Label(new Rect(info.x + 10f, info.y + 4f, info.width - 20f, 30f),
-                title + (shown == WeaponId.None ? "" : ammo < 0 ? "   ∞" : $"   x{ammo}") + $"   [{KeyLabel(EntryOf(shown))}]");
-            string how = Ratms.UI.Controls.Explain(Ratms.UI.Loc.T(HowTo(shown)));
-            if (!HandsOk && NeedsHands(shown)) how = Ratms.UI.Controls.Explain(Ratms.UI.Loc.T("Sin brazos no puedes usarla: con ESPACIO muerdes."));
-            else if (ammo == 0) how = Ratms.UI.Loc.T("Sin munición. Las cajas que caen del cielo traen más.");
-            GUI.Label(new Rect(info.x + 10f, info.y + 36f, info.width - 20f, info.height - 40f), how, Ratms.UI.TrenchGUI.SmallStyle);
-
-            bool flash = Time.unscaledTime - favFlash < 0.8f;
-            string hint = flash ? Ratms.UI.Loc.T("¡Guardada en la ranura!")
-                                : Ratms.UI.Pad.Active   // 0.96: con el mando, sus botones
-                                    ? Ratms.UI.Loc.F("Stick o cruceta: moverte  ·  {0}: elegir  ·  {1}/{2}: grupos  ·  {3}: favorita sí/no  ·  {4}: cerrar",
-                                        Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.MenuOk), Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.Wheel),
-                                        Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.NextWeapon), Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.Taunt),
-                                        Ratms.UI.Controls.PadShort(Ratms.UI.Controls.Act.Back))
-                                    : Ratms.UI.Controls.Explain(Ratms.UI.Loc.T("Clic, flechas + ENTER o 1-0 para elegir  ·  ratón encima + número = guardarla en esa ranura  ·  TAB cierra"));
-            hintStyle.normal.textColor = flash ? new Color(1f, 0.9f, 0.4f) : new Color(0.8f, 0.76f, 0.66f);
-            hintStyle.wordWrap = true;
-            GUI.Label(new Rect(x + 10f, y + H - 50f, W - 20f, 44f), hint, hintStyle);
-            Ratms.UI.TrenchGUI.End();
-        }
-
-        /// <summary>Casilla de un arma: icono, tecla en la esquina y munición.</summary>
-        private static readonly string[] ammoTexts = new string[100];
-        /// <summary>0.95: "x7" guardado (antes un texto nuevo por casilla y dibujo).</summary>
-        private static string AmmoText(int n) => n >= 0 && n < ammoTexts.Length ? ammoTexts[n] ??= "x" + n : "x" + n;
-
-        private void DrawTile(Rect r, WeaponId id, bool hover)
-        {
-            if (Event.current.type != EventType.Repaint) return;
-            int ammo = id == WeaponId.None ? -1 : AmmoLeft(id);
-            bool usable = Usable(id) || id == WeaponId.None;
-            bool sel = id == SelectedWeapon;
-            // 0.51: la casilla responde
-            if (SelectedWeapon != lastSelSeen) { lastSelSeen = SelectedWeapon; selChangedAt = Time.unscaledTime; }
-            float nt = Time.unscaledTime - nopeAt;
-            bool noping = id == nopeId && nt < 0.35f;
-            if (hover) r = new Rect(r.x - 3f, r.y - 3f, r.width + 6f, r.height + 6f);
-            if (sel)
-            {
-                float bt = Time.unscaledTime - selChangedAt;
-                float grow = bt < 0.3f ? Mathf.Sin(bt / 0.3f * Mathf.PI) * 6f : 0f;
-                r = new Rect(r.x - grow, r.y - grow, r.width + grow * 2f, r.height + grow * 2f);
-            }
-            if (noping) r.x += Mathf.Sin(nt * 70f) * 4f * (1f - nt / 0.35f);
-            var c = GUI.color;
-            // Marco: latón si está elegida, claro al pasar el ratón
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 5f);
-            GUI.color = noping ? new Color(1f, 0.25f, 0.2f, 1f) : sel ? new Color(1f, 0.8f * pulse + 0.2f, 0.3f, 1f) : hover ? new Color(1f, 1f, 1f, 0.75f) : new Color(0f, 0f, 0f, 0.5f);
-            GUI.DrawTexture(new Rect(r.x - 2f, r.y - 2f, r.width + 4f, r.height + 4f), Texture2D.whiteTexture);
-            GUI.color = sel ? new Color(0.42f, 0.30f, 0.12f, 1f) : usable ? new Color(0.22f, 0.18f, 0.12f, 1f) : new Color(0.13f, 0.11f, 0.09f, 1f);
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = c;
-
-            var icon = IconOf(id);
-            if (icon != null)
-            {
-                var tr = icon.textureRect;
-                var tex = icon.texture;
-                float maxW = r.width - 8f, maxH = r.height - 20f;   // 0.50: el dibujo usa casi toda la casilla
-                float k = Mathf.Min(maxW / tr.width, maxH / tr.height);
-                float iw = tr.width * k, ih = tr.height * k;
-                if (!usable) GUI.color = new Color(1f, 1f, 1f, 0.3f);
-                GUI.DrawTextureWithTexCoords(new Rect(r.center.x - iw * 0.5f, r.y + 4f + (maxH - ih) * 0.5f, iw, ih), tex,
-                    new Rect(tr.x / tex.width, tr.y / tex.height, tr.width / tex.width, tr.height / tex.height));
-                GUI.color = c;
-            }
-            else
-            {
-                // "Guardar arma": sin dibujo, solo el texto
-                int fs = rowStyle.fontSize;
-                rowStyle.alignment = TextAnchor.MiddleCenter;
-                rowStyle.fontSize = 13;
-                GUI.Label(new Rect(r.x, r.y + 4f, r.width, r.height - 20f), Ratms.UI.Loc.T("Manos libres"), rowStyle);
-                rowStyle.alignment = TextAnchor.MiddleLeft;
-                rowStyle.fontSize = fs;
-            }
-            // Tecla (arriba a la izquierda) y munición (abajo)
-            GUI.Label(new Rect(r.x + 4f, r.y + 2f, 30f, 20f), KeyLabel(EntryOf(id)), keyStyle);
-            if (id != WeaponId.None)
-            {
-                ammoStyle.normal.textColor = ammo == 0 ? new Color(0.95f, 0.35f, 0.3f) : new Color(1f, 0.88f, 0.55f);
-                GUI.Label(new Rect(r.x, r.yMax - 24f, r.width - 6f, 22f), ammo < 0 ? "∞" : AmmoText(ammo), ammoStyle);
-            }
+            DrawArsenalPanel();
         }
 
         private void EnsureStyles(float scale)
@@ -1030,10 +852,13 @@ namespace Ratms.Networking
             titleStyle.normal.textColor = new Color(0.95f, 0.78f, 0.4f);
             hintStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter };
             hintStyle.normal.textColor = new Color(0.8f, 0.76f, 0.66f);
-            ammoStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold };
-            keyStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperLeft, fontStyle = FontStyle.Bold };
-            keyStyle.normal.textColor = new Color(1f, 1f, 1f, 0.6f);
-            if (Ratms.UI.TrenchGUI.Stencil != null) ammoStyle.font = keyStyle.font = Ratms.UI.TrenchGUI.Stencil;
+            ammoStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow, padding = new RectOffset() };
+            keyStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow, padding = new RectOffset() };
+            keyStyle.normal.textColor = new Color(1f, 0.93f, 0.7f);
+            tagStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow, padding = new RectOffset() };
+            groupStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Overflow, padding = new RectOffset() };
+            bigNameStyle = new GUIStyle(GUI.skin.label) { fontSize = 30, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Overflow, padding = new RectOffset() };
+            if (Ratms.UI.TrenchGUI.Stencil != null) ammoStyle.font = keyStyle.font = tagStyle.font = groupStyle.font = bigNameStyle.font = Ratms.UI.TrenchGUI.Stencil;
             if (Ratms.UI.TrenchGUI.Typewriter != null) hintStyle.font = Ratms.UI.TrenchGUI.Typewriter;
         }
 

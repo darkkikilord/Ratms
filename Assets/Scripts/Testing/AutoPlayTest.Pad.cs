@@ -91,6 +91,26 @@ namespace Ratms.Testing
             var es = UnityEngine.EventSystems.EventSystem.current;
             Check("Menú principal → con el mando hay un botón elegido", es != null && es.currentSelectedGameObject != null, "Mando: el menú principal no elige ningún botón");
             yield return Capture("P00_menu_principal_mando");
+            // 0.99.4: la cruceta va de habitación en habitación. Estos botones los mueve Unity (no Pad):
+            // se manda el mismo evento que manda su módulo de entrada con un mando de verdad.
+            var route = new[]
+            {
+                (UnityEngine.EventSystems.MoveDirection.Down, "Personalizar"), (UnityEngine.EventSystems.MoveDirection.Right, "Opciones"),
+                (UnityEngine.EventSystems.MoveDirection.Right, "Salir"), (UnityEngine.EventSystems.MoveDirection.Up, "Multijugador"),
+                (UnityEngine.EventSystems.MoveDirection.Left, "Jugar"),
+            };
+            string start = es != null && es.currentSelectedGameObject != null ? es.currentSelectedGameObject.name : "(nada)", walked = start;
+            bool routeOk = start == "Jugar";
+            foreach (var (dir, room) in route)
+            {
+                if (es != null && es.currentSelectedGameObject != null)
+                    UnityEngine.EventSystems.ExecuteEvents.Execute(es.currentSelectedGameObject, new UnityEngine.EventSystems.AxisEventData(es) { moveDir = dir }, UnityEngine.EventSystems.ExecuteEvents.moveHandler);
+                yield return new WaitForSeconds(0.25f);
+                string at = es != null && es.currentSelectedGameObject != null ? es.currentSelectedGameObject.name : "(nada)";
+                walked += " → " + at;
+                routeOk &= at == room;
+            }
+            Check($"Madriguera con la cruceta: {walked}", routeOk, "Mando: la cruceta no recorre bien las habitaciones");
             mm.OnPlay();
             yield return new WaitForSeconds(0.6f);
             yield return PadTap(Pad.Btn.DUp);
@@ -147,14 +167,16 @@ namespace Ratms.Testing
             rat.TestSetAim(-60f);
             yield return null;
             float a0 = rat.AimDegrees;
+            float t0 = Time.time;
             yield return PadStick(new Vector2(0f, 0.5f), 0.2f);
-            float slow = rat.AimDegrees - a0;
+            float slow = (rat.AimDegrees - a0) / Mathf.Max(0.01f, Time.time - t0);
             rat.TestSetAim(-60f);
             yield return null;
             a0 = rat.AimDegrees;
+            t0 = Time.time;
             yield return PadStick(new Vector2(0f, 1f), 0.2f);
-            float fast = rat.AimDegrees - a0;
-            Check($"Apuntar → el stick sube la mira ({slow:0.0}° a medias, {fast:0.0}° a tope)", slow > 1f && fast > slow * 1.2f, "Mando: apuntar con el stick no va o no es más rápido a tope");
+            float fast = (rat.AimDegrees - a0) / Mathf.Max(0.01f, Time.time - t0);
+            Check($"Apuntar → el stick sube la mira ({slow:0}°/s a medias, {fast:0}°/s a tope)", slow > 5f && fast > slow * 1.2f, "Mando: apuntar con el stick no va o no es más rápido a tope");
 
             // Arsenal: □ abre, R1 salta de grupo, ✕ elige, ○ cierra
             yield return PadTap(Pad.Btn.West);
@@ -204,14 +226,16 @@ namespace Ratms.Testing
             yield return PadTap(Pad.Btn.East);
             yield return new WaitForSeconds(0.5f);
             Check("Mira → ○ / B lanza el ataque aéreo", rat.FiredThisTurn, "Mando: disparar con la mira no lanza el ataque aéreo");
-            yield return new WaitForSeconds(4f);
+            int shooter = rat.TeamIndex.Value;
+            bool banner = false;
+            for (float t = 0f; t < 4f; t += Time.deltaTime) { banner |= TurnHUD.PassPadShowing; yield return null; }
             Check($"Vibración → las explosiones hacen vibrar ({Pad.LastRumble:0.00})", Pad.LastRumble > 0.1f, "Mando: las explosiones no hacen vibrar el mando");
 
             // Pasar el mando: al cambiar de equipo sale el cartel
-            tm.TurnTimeRemaining.Value = 0.05f;
-            bool banner = false;
+            // (si el turno ya ha pasado al otro equipo, no se corta: el cartel sale en el suyo)
             for (float t = 0f; t < 20f && !banner; t += Time.unscaledDeltaTime)
             {
+                if (tm.CurrentTeam.Value == shooter && !tm.InTransition.Value && tm.TurnTimeRemaining.Value > 0.05f) tm.TurnTimeRemaining.Value = 0.05f;
                 banner = TurnHUD.PassPadShowing;
                 yield return null;
             }

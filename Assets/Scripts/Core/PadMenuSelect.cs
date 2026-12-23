@@ -31,7 +31,7 @@ namespace Ratms.UI
             // Hay un menú de los dibujados por código (TrenchGUI) encima: manda ese, no el de detrás
             if (TrenchGUI.NavCount > 0) { if (sel != null) es.SetSelectedGameObject(null); return; }
             if (sel != null && sel.activeInHierarchy && sel.GetComponent<Selectable>() is Selectable s && s.IsInteractable()) return;
-            var pick = TopMost();
+            var pick = MenuBurrow.First != null && MenuBurrow.First.isActiveAndEnabled ? MenuBurrow.First : TopMost();   // 0.99.4: en la madriguera, Jugar
             if (pick != null) es.SetSelectedGameObject(pick.gameObject);
         }
 

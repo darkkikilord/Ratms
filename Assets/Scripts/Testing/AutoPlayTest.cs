@@ -1086,6 +1086,37 @@ namespace Ratms.Testing
             yield return Capture("U00_menu_principal");
             var mm = FindFirstObjectByType<Ratms.UI.MainMenuController>();
             if (mm == null) { Finish("No encuentro MainMenuController"); yield break; }
+            // 0.99.4: la madriguera. Cada habitación se enciende y su botón hace lo suyo
+            var burrow = FindFirstObjectByType<Ratms.UI.MenuBurrow>();
+            Check("Menú → madriguera montada", burrow != null, "Menú: no se monta la madriguera");
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            string[] roomNames = { "Jugar", "Multijugador", "Personalizar", "Opciones", "Salir" };
+            for (int i = 0; i < roomNames.Length && burrow != null; i++)
+            {
+                var b = GameObject.Find(roomNames[i])?.GetComponent<UnityEngine.UI.Button>();
+                // Lo que hay de verdad bajo el ratón en el centro de la habitación
+                var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+                if (b != null) es.RaycastAll(new UnityEngine.EventSystems.PointerEventData(es) { position = RectTransformUtility.WorldToScreenPoint(null, ((RectTransform)b.transform).TransformPoint(((RectTransform)b.transform).rect.center)) }, hits);
+                Check($"Menú → «{roomNames[i]}» se puede pulsar", b != null && hits.Count > 0 && hits[0].gameObject.GetComponentInParent<UnityEngine.UI.Button>() == b, $"Menú: algo tapa la habitación {roomNames[i]}");
+                burrow.Point(i);
+                yield return new WaitForSeconds(0.9f);
+                if (i > 0) yield return Capture($"U00_{i}_{roomNames[i]}");
+            }
+            burrow?.Point(0);
+            GameObject.Find("Personalizar")?.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+            yield return new WaitForSeconds(0.5f);
+            var editor = FindFirstObjectByType<Ratms.UI.TeamEditor>();
+            Check("Menú → Personalización abre el editor", editor != null && editor.enabled, "Menú: Personalización no abre nada");
+            yield return Capture("U00c_personalizacion");
+            editor?.OnClose?.Invoke();
+            yield return new WaitForSeconds(0.3f);
+            Check("Menú → al cerrar se vuelve a la madriguera", GameObject.Find("Jugar") != null, "Menú: al cerrar Personalización no vuelve");
+            var lang = Ratms.UI.Loc.Current;
+            Ratms.UI.Loc.Current = Ratms.UI.Loc.Lang.En;
+            yield return new WaitForSeconds(0.5f);
+            yield return Capture("U00d_en_ingles");
+            Ratms.UI.Loc.Current = lang;
+            yield return new WaitForSeconds(0.2f);
             // Panel multijugador (sin conectar: solo el aspecto)
             mm.OnMultiplayer();
             yield return new WaitForSeconds(0.5f);

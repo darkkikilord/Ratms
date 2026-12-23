@@ -32,8 +32,7 @@ namespace Ratms.UI
         [SerializeField] private bool playGoesToMultiplayer = false;
 
         [Header("Fondo")]
-        [Tooltip("Imagen de fondo del menú. Si se deja vacío, se busca un objeto llamado 'Background'. " +
-                 "Se le añade UIImageCover para que llene la pantalla sin bandas a los lados.")]
+        [Tooltip("Imagen de fondo antigua de la escena: la madriguera (MenuBurrow) la apaga y pone la suya.")]
         [SerializeField] private Image backgroundImage;
 
         [Header("Config")]
@@ -66,31 +65,14 @@ namespace Ratms.UI
             if (btnOptions) btnOptions.onClick.AddListener(ShowOptions);
             if (btnQuit) btnQuit.onClick.AddListener(OnQuit);
 
-            SetupBackgroundCover();
+            if (backgroundImage == null) backgroundImage = GameObject.Find("Background")?.GetComponent<Image>();
 
-            // Ambiente de guerra: tinte, humo, obuses lejanos y desfile de ratas.
+            // La madriguera: fondo, habitaciones, idioma y paneles.
             var canvasGo = GameObject.Find("MainCanvas");
             var canvas = canvasGo != null ? canvasGo.GetComponent<Canvas>() : FindFirstObjectByType<Canvas>();
             MenuDressing.Install(canvas, backgroundImage != null ? backgroundImage.transform : null);
             // Textos de la escena (botones, paneles del multijugador) en el idioma elegido.
             if (canvas != null) LocText.Install(canvas.transform);
-        }
-
-        /// <summary>
-        ///  Hace que el fondo cubra toda la pantalla (sin bandas azules en
-        ///  pantallas más anchas que la imagen). Ver <see cref="UIImageCover"/>.
-        /// </summary>
-        private void SetupBackgroundCover()
-        {
-            if (backgroundImage == null)
-            {
-                var go = GameObject.Find("Background");
-                if (go != null) backgroundImage = go.GetComponent<Image>();
-            }
-            if (backgroundImage == null) return;
-
-            if (backgroundImage.GetComponent<UIImageCover>() == null)
-                backgroundImage.gameObject.AddComponent<UIImageCover>();
         }
 
         public void ShowMain()
@@ -113,6 +95,22 @@ namespace Ratms.UI
             }
             optionsOverlay.enabled = true;
             return;
+        }
+
+        /// <summary>0.99.4: la habitación PERSONALIZACIÓN del menú (equipo, ratas, ropa, dibujos e icono).</summary>
+        public void ShowCustomize()
+        {
+            if (mainPanel) mainPanel.SetActive(false);
+            if (optionsPanel) optionsPanel.SetActive(false);
+            OpenTeamEditor("PERSONALIZACIÓN", ShowMain);
+        }
+
+        private void OpenTeamEditor(string title, System.Action back)
+        {
+            if (teamEditor == null) teamEditor = gameObject.AddComponent<TeamEditor>();
+            teamEditor.Title = title;
+            teamEditor.OnClose = () => { teamEditor.enabled = false; back(); };
+            teamEditor.enabled = true;
         }
 
         public void OnBackFromOptions()
@@ -145,12 +143,7 @@ namespace Ratms.UI
                     playModeMenu.OnTeam = () =>
                     {
                         playModeMenu.enabled = false;
-                        if (teamEditor == null)
-                        {
-                            teamEditor = gameObject.AddComponent<TeamEditor>();
-                            teamEditor.OnClose = () => { teamEditor.enabled = false; playModeMenu.enabled = true; };
-                        }
-                        teamEditor.enabled = true;
+                        OpenTeamEditor("MI EQUIPO", () => playModeMenu.enabled = true);
                     };
                 }
                 playModeMenu.enabled = true;

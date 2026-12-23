@@ -354,6 +354,13 @@ namespace Ratms.Networking
         /// <summary>0.99: muestra con su estilo (objetos de personalización).</summary>
         public static Sprite Preview(ulong lookCode, Color32 team, RatStyle style) => GetFrames(lookCode, team, 0, 0, 0, style)[(int)Frame.Idle0];
 
+        /// <summary>0.99.4: quieta (respira, respira, parpadea), para el menú principal.</summary>
+        public static Sprite[] IdleFrames(ulong lookCode, Color32 team, RatStyle style)
+        {
+            var f = GetFrames(lookCode, team, 0, 0, 0, style);
+            return new[] { f[(int)Frame.Idle0], f[(int)Frame.Idle1], f[(int)Frame.Blink] };
+        }
+
         /// <summary>0.99: los 4 fotogramas de andar, con estilo.</summary>
         public static Sprite[] WalkFrames(ulong lookCode, Color32 team, RatStyle style)
         {

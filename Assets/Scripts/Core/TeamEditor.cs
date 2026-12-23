@@ -13,6 +13,8 @@ namespace Ratms.UI
     public class TeamEditor : MonoBehaviour
     {
         public Action OnClose;
+        /// <summary>0.99.4: desde el menú principal se llama «PERSONALIZACIÓN».</summary>
+        public string Title = "MI EQUIPO";
         private static readonly System.Random rng = new();
         private static readonly ulong[] previewCache = new ulong[TeamProfile.Slots];
 
@@ -76,7 +78,7 @@ namespace Ratms.UI
             TrenchGUI.Begin();
             var r = new Rect((TrenchGUI.VW - 1260f) * 0.5f, (TrenchGUI.VH - 960f) * 0.5f, 1260f, 960f);   // 0.50: más ancho (13 piezas)
             TrenchGUI.Panel(r);
-            TrenchGUI.Title(new Rect(r.x, r.y + 16f, r.width, 50f), "MI EQUIPO");
+            TrenchGUI.Title(new Rect(r.x, r.y + 16f, r.width, 50f), Title);
             TrenchGUI.Small(new Rect(r.x + 40f, r.y + 66f, r.width - 80f, 40f),
                 "Ponle nombre a tu equipo y a tus ratas. Cambia cada pieza con sus botones. «Otra» sortea una rata entera; «Al azar», distinta cada partida.");
 

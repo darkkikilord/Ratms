@@ -20,7 +20,7 @@ namespace Ratms.UI
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: PlayModeMenu.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             TrenchGUI.Begin();
-            var r = new Rect((TrenchGUI.VW - 860f) * 0.5f, (TrenchGUI.VH - 978f) * 0.5f, 860f, 978f);   // 0.32: +fila "Mapa" · 0.98: +eventos y legendarias
+            var r = new Rect((TrenchGUI.VW - 860f) * 0.5f, (TrenchGUI.VH - 1034f) * 0.5f, 860f, 1034f);   // 0.99.4: a la medida de lo que hay dentro (los últimos botones se salían de la pantalla)
             TrenchGUI.Panel(r);
             float x = r.x + 40f, w = r.width - 80f, y = r.y + 18f;
             TrenchGUI.Title(new Rect(r.x, y, r.width, 50f), "¿A QUÉ JUGAMOS?");
@@ -38,7 +38,7 @@ namespace Ratms.UI
                 if (step != 0) MatchRules.LocalTeams = 2 + ((teams - 2 + step + (MatchRules.MaxTeams - 1)) % (MatchRules.MaxTeams - 1));
             }
             y += 54f;
-            y += RulesEditor.Draw(new Rect(x, y, w, 0f));
+            y += RulesEditor.Draw(new Rect(x, y, w, 0f), 40f, 46f);
             y += 10f;
 
             if (TrenchGUI.Button(new Rect(x, y, w, 64f), "¡A LA TRINCHERA!", big: true)) { PlayerPrefs.Save(); OnLocal?.Invoke(); }

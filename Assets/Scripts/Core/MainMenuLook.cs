@@ -9,9 +9,9 @@ namespace Ratms.UI
     /// <summary>
     ///  ASPECTO del menú principal (0.19), todo por código y en PIXEL-ART como
     ///  el logo:
-    ///   · POSTE DE TRINCHERA a la derecha con los botones como TABLONES en
-    ///     forma de flecha, clavados y un poco torcidos. Al pasar el ratón el
-    ///     tablón se ilumina, crece y se balancea (y cruje).
+    ///   · Tablones pixel-art para los botones: al pasar el ratón se iluminan,
+    ///     crecen y se balancean (y crujen). Las habitaciones del menú están en
+    ///     <see cref="MenuBurrow"/> (0.99.4).
     ///   · SELECTOR DE IDIOMA (ES / EN) arriba a la derecha.
     ///   · Paneles del multijugador ordenados en una caja de munición, con
     ///     botones de tablón y la fuente de plantilla.
@@ -43,72 +43,6 @@ namespace Ratms.UI
             {
                 if (typewriterTmp == null) typewriterTmp = Resources.Load<TMP_FontAsset>("Fonts/SpecialElite SDF");
                 return typewriterTmp;
-            }
-        }
-
-        // ==================================================================
-        //  POSTE CON TABLONES
-        // ==================================================================
-        /// <summary>
-        ///  Coloca los botones del menú (Jugar, Multijugador, Opciones, Salir)
-        ///  como tablones en un poste a la derecha de la pantalla.
-        /// </summary>
-        public static void BuildSignpost(Transform canvas)
-        {
-            var buttons = canvas.Find("SafeArea/MainPanel/Buttons") as RectTransform;
-            if (buttons == null) return;
-
-            // Fuera el LayoutGroup de la escena: colocamos nosotros.
-            foreach (var lg in buttons.GetComponents<LayoutGroup>()) lg.enabled = false;
-            var fitter = buttons.GetComponent<ContentSizeFitter>();
-            if (fitter != null) fitter.enabled = false;
-
-            buttons.anchorMin = buttons.anchorMax = new Vector2(0.5f, 0.5f);
-            buttons.pivot = new Vector2(0.5f, 0.5f);
-            buttons.sizeDelta = new Vector2(480f, 700f);
-            // El panel de la escena es más ancho que la pantalla: colocamos el
-            // poste respecto al CANVAS (78 % del ancho), y se recoloca solo si
-            // cambia la resolución.
-            var pin = buttons.gameObject.AddComponent<PinToCanvas>();
-            pin.canvas = canvas as RectTransform;
-            pin.normalized = new Vector2(0.80f, 0.47f);
-            pin.LateUpdate();
-
-            // El poste (detrás de los tablones), hincado en la hierba.
-            var post = NewImage("Poste", buttons, PostSprite(), Color.white);
-            post.rectTransform.SetAsFirstSibling();
-            post.rectTransform.anchorMin = post.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            post.rectTransform.sizeDelta = new Vector2(12 * PixelScale, 190 * PixelScale);
-            post.rectTransform.anchoredPosition = new Vector2(0f, -150f);
-            // Cartel pequeño en lo alto: "CUARTEL GENERAL"
-            var hq = NewImage("CartelHQ", buttons, PlankSprite(48, 14, 0, 33), Color.white);
-            hq.rectTransform.anchorMin = hq.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            hq.rectTransform.sizeDelta = new Vector2(48 * PixelScale, 14 * PixelScale);
-            hq.rectTransform.anchoredPosition = new Vector2(0f, 330f);
-            hq.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -3f);
-            var hqText = NewText("Texto", hq.transform, "CUARTEL GENERAL", 24f, new Color(0.15f, 0.09f, 0.04f), StencilTMP, outline: false);
-            Stretch(hqText.rectTransform);
-            hqText.enableAutoSizing = true;          // "HEADQUARTERS" es más largo
-            hqText.fontSizeMax = 24f;
-            hqText.fontSizeMin = 10f;
-            hqText.margin = new Vector4(10f, 2f, 10f, 2f);
-            hqText.gameObject.AddComponent<LocText>();
-
-            string[] order = { "Jugar", "Multijugador", "Opciones", "Salir" };
-            float[] tilt = { 2.5f, -2f, 1.5f, -3f };
-            int[] point = { -1, 1, -1, 1 };   // hacia dónde apunta la flecha
-            for (int i = 0; i < order.Length; i++)
-            {
-                var b = buttons.Find(order[i]) as RectTransform;
-                if (b == null) continue;
-                b.anchorMin = b.anchorMax = new Vector2(0.5f, 0.5f);
-                b.pivot = new Vector2(0.5f, 0.5f);
-                b.sizeDelta = new Vector2(104 * PixelScale, 22 * PixelScale);
-                b.anchoredPosition = new Vector2(point[i] * 14f, 200f - i * 125f);
-                b.localRotation = Quaternion.Euler(0f, 0f, tilt[i]);
-                StylePlankButton(b.GetComponent<Button>(), PlankSprite(104, 22, point[i], i * 17 + 3), 48f);
-                var wob = b.gameObject.AddComponent<PlankHover>();
-                wob.baseTilt = tilt[i];
             }
         }
 
@@ -160,21 +94,21 @@ namespace Ratms.UI
             root.anchoredPosition = new Vector2(-24f, -20f);
             root.sizeDelta = new Vector2(260f, 70f);
 
-            MakeLangButton(root, "ES", Loc.Lang.Es, new Vector2(-195f, -35f), -2f);
-            MakeLangButton(root, "EN", Loc.Lang.En, new Vector2(-65f, -35f), 2f);
+            MakeLangButton(root, "ES", Loc.Lang.Es, new Vector2(-142f, -26f), -2f);
+            MakeLangButton(root, "EN", Loc.Lang.En, new Vector2(-46f, -26f), 2f);
         }
 
         private static void MakeLangButton(RectTransform parent, string label, Loc.Lang lang, Vector2 pos, float tilt)
         {
-            var img = NewImage("Idioma_" + label, parent, PlankSprite(30, 15, 0, label.Length * 11 + (int)lang), Color.white);
+            var img = NewImage("Idioma_" + label, parent, PlankSprite(22, 13, 0, label.Length * 11 + (int)lang), Color.white);
             img.raycastTarget = true;
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(1f, 1f);
-            rt.sizeDelta = new Vector2(30 * PixelScale, 15 * PixelScale);
+            rt.sizeDelta = new Vector2(22 * PixelScale, 13 * PixelScale);
             rt.anchoredPosition = pos;
             rt.localRotation = Quaternion.Euler(0f, 0f, tilt);
             var btn = img.gameObject.AddComponent<Button>();
-            var txt = NewText("Texto", rt, label, 34f, Color.white, StencilTMP);
+            var txt = NewText("Texto", rt, label, 30f, Color.white, StencilTMP);
             Stretch(txt.rectTransform);
             btn.onClick.AddListener(() => { Loc.Current = lang; Sfx.Play(Sfx.Id.Whack, 0.3f, 0.1f); });
             var mark = img.gameObject.AddComponent<LangMark>();
@@ -406,26 +340,6 @@ namespace Ratms.UI
             return slicedPlank;
         }
 
-        private static Sprite PostSprite()
-        {
-            const int w = 12, h = 190;
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
-            var px = new Color32[w * h];
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    Color32 c = x == 0 || x == w - 1 ? WoodOutline
-                              : x <= 2 ? WoodLight
-                              : x >= w - 3 ? new Color32(70, 44, 22, 255)
-                              : Mathf.PerlinNoise(x * 0.5f, y * 0.08f) < 0.45f ? WoodDark : new Color32(118, 76, 40, 255);
-                    if (y == h - 1) c = WoodOutline;
-                    px[y * w + x] = c;
-                }
-            t.SetPixels32(px);
-            t.Apply();
-            return Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f);
-        }
-
         private static Sprite crate;
         /// <summary>Chapa de caja de munición (verde oliva, remaches, letras de carga).</summary>
         private static Sprite CrateSprite()
@@ -454,14 +368,14 @@ namespace Ratms.UI
         }
 
         // ==================================================================
-        private static RectTransform NewRect(string name, Transform parent)
+        internal static RectTransform NewRect(string name, Transform parent)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             return go.GetComponent<RectTransform>();
         }
 
-        private static Image NewImage(string name, Transform parent, Sprite sprite, Color color)
+        internal static Image NewImage(string name, Transform parent, Sprite sprite, Color color)
         {
             var rt = NewRect(name, parent);
             var img = rt.gameObject.AddComponent<Image>();
@@ -509,7 +423,7 @@ namespace Ratms.UI
             t.fontSharedMaterial = font.material;
         }
 
-        private static void Stretch(RectTransform rt)
+        internal static void Stretch(RectTransform rt)
         {
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
             rt.offsetMin = rt.offsetMax = Vector2.zero;
@@ -530,25 +444,6 @@ namespace Ratms.UI
                 t.outlineColor = new Color32(20, 12, 6, 255);
             }
             Destroy(this);
-        }
-    }
-
-    /// <summary>
-    ///  Mantiene un RectTransform en un punto relativo del canvas (0..1), sea
-    ///  cual sea el panel en el que esté metido.
-    /// </summary>
-    public class PinToCanvas : MonoBehaviour
-    {
-        public RectTransform canvas;
-        public Vector2 normalized = new(0.5f, 0.5f);
-
-        public void LateUpdate()
-        {
-            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: MainMenuLook.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            if (canvas == null) return;
-            var r = canvas.rect;
-            var local = new Vector3(r.xMin + r.width * normalized.x, r.yMin + r.height * normalized.y, 0f);
-            transform.position = canvas.TransformPoint(local);
         }
     }
 

@@ -819,6 +819,7 @@ namespace Ratms.Networking
                 go.transform.localPosition = new Vector3(-0.05f, 0.42f, 0f);
                 go.transform.localScale = Vector3.one * 0.55f;
                 backpack = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(backpack);
                 backpack.sprite = WeaponArt.Dynamite();
                 backpack.sortingOrder = art.sortingOrder + 1;
             }

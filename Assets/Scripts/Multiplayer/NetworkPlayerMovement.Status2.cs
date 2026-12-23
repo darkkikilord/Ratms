@@ -235,6 +235,7 @@ namespace Ratms.Networking
             {
                 var go = new GameObject("Pegamento");
                 glueSr = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(glueSr);
                 glueSr.sprite = WeaponArt.GlueSplat();
                 glueSr.sortingOrder = 57;
             }

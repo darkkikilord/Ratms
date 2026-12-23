@@ -53,6 +53,7 @@ namespace Ratms.Networking
                 var go = new GameObject("RataMoribunda");
                 go.transform.SetParent(transform, false);
                 ratSr = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(ratSr);
                 ratSr.sprite = src.sprite;
                 ratSr.flipX = src.flipX;
                 ratSr.sortingLayerID = src.sortingLayerID;
@@ -71,11 +72,13 @@ namespace Ratms.Networking
             b.transform.SetParent(transform, false);
             b.transform.position = boxAt;
             boxSr = b.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(boxSr);
             boxSr.sprite = WeaponArt.DetonatorBox();
             boxSr.sortingOrder = order + 2;
             var hd = new GameObject("Embolo");
             hd.transform.SetParent(b.transform, false);
             handleSr = hd.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(handleSr);
             handleSr.sprite = WeaponArt.DetonatorHandle();
             handleSr.sortingOrder = order + 1;   // por detrás de la caja: la barra se mete dentro
             handleUp = 0f;

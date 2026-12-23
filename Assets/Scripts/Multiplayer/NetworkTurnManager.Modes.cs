@@ -220,6 +220,7 @@ namespace Ratms.Networking
             flag = new GameObject("BanderaColina");
             // Mástil
             var pole = new GameObject("Mastil").AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(pole);
             pole.transform.SetParent(flag.transform, false);
             pole.sprite = Solid(new Color32(90, 64, 40, 255));
             pole.transform.localScale = new Vector3(0.08f, 1.6f, 1f);
@@ -227,6 +228,7 @@ namespace Ratms.Networking
             pole.sortingOrder = 30;
             // Tela
             cloth = new GameObject("Tela").AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(cloth);
             cloth.transform.SetParent(flag.transform, false);
             cloth.sprite = Solid(Color.white, new Vector2(0f, 0.5f));
             cloth.transform.localPosition = new Vector3(0.04f, 1.38f, 0f);

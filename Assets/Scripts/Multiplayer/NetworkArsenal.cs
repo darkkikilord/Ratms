@@ -417,6 +417,7 @@ namespace Ratms.Networking
             {
                 var go = new GameObject("ArmaEnLaMano");
                 heldSr = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(heldSr);
                 heldSr.sortingOrder = 60;
                 held = go.transform;
                 held.localScale = new Vector3(0.75f, 0.75f, 1f);

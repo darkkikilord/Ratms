@@ -274,6 +274,7 @@ namespace Ratms.Networking
                 var go = new GameObject("Gota");
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(sr);
                 sr.sprite = WeaponArt.WaterDrop();
                 sr.sortingOrder = 71;
                 pool.Add(sr);

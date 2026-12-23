@@ -99,6 +99,7 @@ namespace Ratms.Networking
             tex.Apply();
             var go = new GameObject("TrozoCayendo");
             var sr = go.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(sr);
             sr.sprite = Sprite.Create(tex, new Rect(0, 0, c.w, c.h), Vector2.zero, t.PixelsPerUnit);
             sr.sortingOrder = 20;
             go.transform.position = t.ChunkWorldMin(c);

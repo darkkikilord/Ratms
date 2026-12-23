@@ -337,6 +337,7 @@ namespace Ratms.Networking
             it.view = new GameObject(it.kind == ItemKind.Barrel ? "Barril" : "Caja");
             it.view.transform.position = at;
             var sr = it.view.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(sr);
             sr.sprite = it.kind switch
             {
                 ItemKind.Barrel => WeaponArt.Barrel(),
@@ -359,6 +360,7 @@ namespace Ratms.Networking
                 it.chute.transform.SetParent(it.view.transform, false);
                 it.chute.transform.localPosition = new Vector3(0f, 12f / 32f, 0f);
                 var csr = it.chute.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(csr);
                 csr.sprite = WeaponArt.Parachute();
                 csr.sortingOrder = 44;
             }

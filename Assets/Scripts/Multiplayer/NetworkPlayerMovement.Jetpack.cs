@@ -93,6 +93,7 @@ namespace Ratms.Networking
             if (show && jetSr == null)
             {
                 jetSr = new GameObject("Jetpack").AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(jetSr);
                 jetSr.sprite = WeaponArt.Jetpack();
                 jetSr.sortingOrder = 4;    // el cuerpo va en la 5: a la espalda
             }

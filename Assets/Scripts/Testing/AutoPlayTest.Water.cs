@@ -111,7 +111,10 @@ namespace Ratms.Testing
                 yield return new WaitForSeconds(1.2f);
                 int n0 = neighbour != null ? neighbour.CurrentHealth.Value : 0;
                 Check($"TNT al morir → regla en red: {tm.DeathBlastNet.Value}", tm.DeathBlastNet.Value, "TNT al morir: la regla no llega encendida");
+                // La forma de morir se sortea, y solo la muerte normal saca el detonador: aquí la fijamos.
+                NetworkHealth.TestForceDeathStyle = NetworkHealth.DeathNormal;
                 victim.ApplyDamageServer(9999, victim.BodyCenter, DamageType.Explosion, victim.BodyCenter + Vector2.up);
+                NetworkHealth.TestForceDeathStyle = 255;
                 yield return new WaitForSeconds(0.25f);
                 bool pending = tm.DeathBlastsPending;
                 yield return new WaitForSeconds(0.75f);

@@ -158,6 +158,7 @@ namespace Ratms.World
             backdropGO.transform.SetParent(transform, worldPositionStays: false);
             backdropRenderer = backdropGO.AddComponent<SpriteRenderer>();
             backdropRenderer.sprite = sprite;
+            GameLights.Light(backdropRenderer);
             backdropRenderer.color = Color.white;   // el color va EN la textura
             backdropRenderer.sortingOrder = sortingOrder;
             backdropRenderer.sortingLayerName = "Default";

@@ -242,6 +242,7 @@ namespace Ratms.World
         private void Awake()
         {
             sr = GetComponent<SpriteRenderer>();
+            sr.sharedMaterial = GameLights.Ground;   // 0.99.2: recibe luz
             poly = GetComponent<PolygonCollider2D>();
             s_all.Add(this);
         }

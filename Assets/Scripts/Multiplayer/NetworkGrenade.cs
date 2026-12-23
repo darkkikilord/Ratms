@@ -257,6 +257,7 @@ namespace Ratms.Networking
             float s = Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.x));
             dynamiteVisual.transform.localScale = Vector3.one / s;
             var dsr = dynamiteVisual.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(dsr);
             dsr.sprite = sprite;
             dsr.sortingOrder = 50;
         }

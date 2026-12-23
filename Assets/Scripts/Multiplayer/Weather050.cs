@@ -149,12 +149,13 @@ namespace Ratms.Networking
                     }
                 }
             }
-            // IMGUI dibuja con la Y hacia abajo: volteamos al copiar.
+            // 0.99.2: sin voltear. La fila 0 de la textura es la de ABAJO y GUI.DrawTexture ya la
+            // pone abajo; antes se volteaba y la luz salía en espejo (rata abajo, claro arriba).
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
                     float a = 0.9f * (1f - Mathf.Clamp01(acc[y * W + x]));
-                    px[(H - 1 - y) * W + x] = new Color32(4, 6, 18, (byte)(a * 255f));
+                    px[y * W + x] = new Color32(4, 6, 18, (byte)(a * 255f));
                 }
             tex.SetPixels32(px);
             tex.Apply(false);

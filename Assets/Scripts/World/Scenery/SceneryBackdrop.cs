@@ -20,7 +20,7 @@ namespace Ratms.World.Scenery
     [DefaultExecutionOrder(300)]   // después de la cámara: sin un fotograma de retraso
     public sealed class SceneryBackdrop : MonoBehaviour
     {
-        private sealed class PropView { public PropArt art; public Transform t; public SpriteRenderer sr; public Sprite[] frames; public float x, y; public int frame = -1; }
+        private sealed class PropView { public PropArt art; public Transform t; public SpriteRenderer sr; public Sprite[] frames; public float x, y; public int frame = -1; public float lampR; public Color lamp; }
         private sealed class LayerView { public LayerArt art; public Transform root; public float tileW; public readonly List<PropView> props = new List<PropView>(); }
 
         private readonly List<LayerView> layers = new List<LayerView>();
@@ -134,6 +134,7 @@ namespace Ratms.World.Scenery
             {
                 var frames = new Sprite[pa.frames.Length];
                 for (int f = 0; f < frames.Length; f++) frames[f] = Own(SceneryTex.Sprite(pa.frames[f], a.ppu, new Vector2(pa.px, pa.py)));
+                float lampR = LampOf(a, pa, out Color lamp);
                 for (int k = k0; k <= k1; k++)
                 {
                     var sr = NewRenderer("pieza", order + (pa.front ? 1 : -1), v.root);
@@ -141,10 +142,29 @@ namespace Ratms.World.Scenery
                     sr.flipX = pa.flip;
                     var pv = new PropView { art = pa, t = sr.transform, sr = sr, frames = frames, x = k * v.tileW + pa.x / a.ppu, y = pa.y / a.ppu };
                     pv.t.localPosition = new Vector3(pv.x, pv.y, 0f);
+                    pv.lampR = lampR; pv.lamp = lamp;
                     v.props.Add(pv);
                 }
             }
             return v;
+        }
+
+        /// <summary>
+        ///  0.99.2: ¿esta pieza es una luz cercana? Los halos de farolas, neones y
+        ///  bombillas (los que laten o parpadean) alumbran el terreno de verdad. Las
+        ///  capas lejanas no: su luz no llegaría. Devuelve el radio (0 = no).
+        /// </summary>
+        private static float LampOf(LayerArt a, PropArt p, out Color c)
+        {
+            c = Color.white;
+            if (a.depth > 0.5f || (p.motion != Motion.Pulse && p.motion != Motion.Flicker)) return 0f;
+            var px = p.frames[0];
+            if (px.W < 48) return 0f;   // ojos, pilotos: demasiado pequeños
+            var mid = px.P[(px.H / 2) * px.W + px.W / 2];
+            if (mid.a == 0 || mid.a > 200) return 0f;   // un halo es translúcido
+            Color.RGBToHSV(mid, out float h, out float s, out _);
+            c = Color.HSVToRGB(h, s * 0.85f, 1f);
+            return px.W / a.ppu * 0.9f * (1f - a.depth * 0.5f);
         }
 
         private void Fill(Transform parent, Color32 c, int order, float x, float w, float y, float h)
@@ -192,7 +212,11 @@ namespace Ratms.World.Scenery
                 float baseY = horizonY + v.art.baseY;
                 v.root.position = new Vector3(c.x - u * s, c.y - (c.y - baseY) * (1f - dy) * s, 0f);
                 v.root.localScale = new Vector3(s, s, 1f);
-                foreach (var p in v.props) Animate(p, v.tileW, t);
+                foreach (var p in v.props)
+                {
+                    Animate(p, v.tileW, t);
+                    if (p.lampR > 0f) GameLights.Add(p.t.position, p.lampR * s, p.lamp, 1.4f * (1f - v.art.depth) * p.sr.color.a);
+                }
             }
 
             for (int i = 0; i < shafts.Count; i++)

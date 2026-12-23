@@ -315,15 +315,17 @@ namespace Ratms.Networking
             var fx = I;
             BodyParts.Blast(at, Mathf.Max(0.5f, radius) * 1.5f);   // 0.42: los trozos de rata tirados salen volando
             NightOverlay.Flash(at, Mathf.Max(0.5f, radius) * 3.2f, 1.1f);   // 0.50: de noche, la explosión alumbra
+            Ratms.World.GameLights.Flash(at, Mathf.Max(0.8f, radius) * 4.2f, 0.9f, Ratms.World.GameLights.Fire, 3.4f);
+            if (radius >= 0.8f) Ratms.World.Distortion.Shockwave(at, Mathf.Max(0.8f, radius) * 2.6f);
             float r = Mathf.Max(0.5f, radius);
             float k = Mathf.Sqrt(r / 2.5f);
             Color32 dirt = DestructibleTerrain.TrySampleColorAround(at, r * 0.95f, out var c) ? c : new Color32(120, 80, 48, 255);
 
             // Fogonazo (núcleo blanco + halo)
-            ref var flash = ref fx.New(at, Vector2.zero, 0.12f, soft);
+            ref var flash = ref fx.New(at, Vector2.zero, 0.12f, soft); Shine(ref flash);
             flash.s0 = r * 1.4f; flash.s1 = r * 2.6f;
             flash.c0 = new Color(1f, 1f, 0.9f, 1f); flash.c1 = new Color(1f, 0.7f, 0.3f, 0f);
-            ref var halo = ref fx.New(at, Vector2.zero, 0.3f, soft);
+            ref var halo = ref fx.New(at, Vector2.zero, 0.3f, soft); Shine(ref halo);
             halo.s0 = r * 2.2f; halo.s1 = r * 3.4f;
             halo.c0 = new Color(1f, 0.6f, 0.2f, 0.45f); halo.c1 = new Color(1f, 0.3f, 0.1f, 0f);
 
@@ -336,7 +338,7 @@ namespace Ratms.Networking
             for (int i = 0; i < 16; i++)
             {
                 Vector2 d = Random.insideUnitCircle;
-                ref var p = ref fx.New(at + d * r * 0.3f, d * Random.Range(1.2f, 3.2f) * (r / 2.5f), Random.Range(0.55f, 0.95f), Cloud(i));
+                ref var p = ref fx.New(at + d * r * 0.3f, d * Random.Range(1.2f, 3.2f) * (r / 2.5f), Random.Range(0.55f, 0.95f), Cloud(i)); Shine(ref p);
                 p.gravity = -2.2f; p.drag = 3f; p.s0 = r * 0.3f; p.s1 = r * Random.Range(0.7f, 1.0f);
                 p.c0 = new Color(1f, 0.97f, 0.75f, 1f); p.cm = new Color(1f, Random.Range(0.35f, 0.55f), 0.08f, 0.95f);
                 p.c1 = new Color(0.14f, 0.12f, 0.11f, 0f); p.midT = 0.3f;
@@ -378,7 +380,7 @@ namespace Ratms.Networking
             for (int i = 0; i < 6; i++)
             {
                 Vector2 d = (Random.insideUnitCircle * 0.8f + Vector2.up).normalized;
-                ref var p = ref fx.New(at, d * Random.Range(5f, 9f) * k, Random.Range(1f, 1.6f), square);
+                ref var p = ref fx.New(at, d * Random.Range(5f, 9f) * k, Random.Range(1f, 1.6f), square); Shine(ref p);
                 p.gravity = 9f; p.drag = 0.3f; p.s0 = 3f / 32f; p.s1 = 1.5f / 32f;
                 p.c0 = new Color(1f, 0.85f, 0.4f, 1f); p.c1 = new Color(0.7f, 0.15f, 0.05f, 0.6f);
                 p.collides = true;
@@ -388,7 +390,7 @@ namespace Ratms.Networking
             for (int i = 0; i < 12; i++)
             {
                 ref var p = ref fx.New(at + Random.insideUnitCircle * r * 0.6f, Random.insideUnitCircle * 1.5f + Vector2.up * 1.2f,
-                                       Random.Range(1.2f, 2.4f), square);
+                                       Random.Range(1.2f, 2.4f), square); Shine(ref p);
                 p.gravity = -0.6f; p.drag = 1.5f; p.wind = 0.6f; p.s0 = p.s1 = Random.Range(1f, 1.6f) / 32f;
                 p.c0 = new Color(1f, 0.75f, 0.25f, 1f); p.cm = new Color(1f, 0.35f, 0.05f, 1f); p.c1 = new Color(0.4f, 0.05f, 0f, 0f); p.midT = 0.5f;
             }
@@ -407,15 +409,16 @@ namespace Ratms.Networking
             for (int i = 0; i < 10; i++)
             {
                 Vector2 v = (Random.insideUnitCircle * 0.6f + Vector2.up).normalized * Random.Range(3f, 7f);
-                ref var p = ref fx.New(at, v, Random.Range(0.9f, 1.5f), square);
+                ref var p = ref fx.New(at, v, Random.Range(0.9f, 1.5f), square); Shine(ref p);
                 p.gravity = 9f; p.drag = 0.4f; p.s0 = 3f / 32f; p.s1 = 2f / 32f;
                 p.c0 = new Color(1f, 0.75f, 0.2f, 1f); p.c1 = new Color(0.6f, 0.1f, 0f, 0.5f);
                 p.collides = true; p.trailEvery = 0.05f; p.trailKind = 2;
             }
             fx.Repeat(3f, 0.06f, () =>
             {
+                Ratms.World.GameLights.Flash(at + Vector2.up * 0.3f, radius * 1.6f + 1.5f, 0.16f, Ratms.World.GameLights.Fire, Random.Range(0.7f, 1f));
                 Vector2 o = at + new Vector2(Random.Range(-radius, radius) * 0.45f, -0.1f);
-                ref var f = ref fx.New(o, new Vector2(Random.Range(-0.2f, 0.2f), Random.Range(0.8f, 1.6f)), Random.Range(0.35f, 0.6f), Cloud(Random.Range(0, 4)));
+                ref var f = ref fx.New(o, new Vector2(Random.Range(-0.2f, 0.2f), Random.Range(0.8f, 1.6f)), Random.Range(0.35f, 0.6f), Cloud(Random.Range(0, 4))); Shine(ref f);
                 f.drag = 1f; f.wind = 0.3f; f.s0 = Random.Range(0.18f, 0.3f); f.s1 = 0.05f;
                 f.c0 = new Color(1f, 0.9f, 0.45f, 0.95f); f.cm = new Color(1f, 0.4f, 0.05f, 0.85f); f.c1 = new Color(0.3f, 0.05f, 0f, 0f); f.midT = 0.35f;
                 if (Random.value < 0.3f)
@@ -431,10 +434,11 @@ namespace Ratms.Networking
         /// <summary>0.84 — Lengua de fuego del jetpack hacia abajo, con su humillo.</summary>
         public static void JetFlame(Vector2 at, float size)
         {
-            ref var f = ref I.New(at, new Vector2(Random.Range(-0.5f, 0.5f), Random.Range(-4.5f, -3f)), Random.Range(0.16f, 0.26f), Cloud(Random.Range(0, 4)));
+            ref var f = ref I.New(at, new Vector2(Random.Range(-0.5f, 0.5f), Random.Range(-4.5f, -3f)), Random.Range(0.16f, 0.26f), Cloud(Random.Range(0, 4))); Shine(ref f);
             f.drag = 1f; f.s0 = 0.17f * size; f.s1 = 0.04f * size;
             f.c0 = new Color(0.8f, 0.95f, 1f, 1f); f.cm = new Color(1f, 0.65f, 0.15f, 0.95f); f.c1 = new Color(0.8f, 0.15f, 0.05f, 0f); f.midT = 0.3f;
             if (Random.value > 0.3f) return;
+            Ratms.World.GameLights.Flash(at, 2.2f * size, 0.18f, Ratms.World.GameLights.Fire, 0.6f);
             float g = Random.Range(0.55f, 0.75f);
             ref var s = ref I.New(at + Vector2.down * 0.35f, new Vector2(Random.Range(-0.4f, 0.4f), -1.2f), Random.Range(0.5f, 0.9f), Cloud(Random.Range(0, 4)));
             s.drag = 1.5f; s.wind = 0.3f; s.s0 = 0.12f * size; s.s1 = 0.42f * size;
@@ -459,7 +463,7 @@ namespace Ratms.Networking
             for (int i = 0; i < count; i++)
             {
                 Vector2 d = Random.insideUnitCircle.normalized;
-                ref var p = ref fx.New(at, d * Random.Range(minSpeed, maxSpeed), Random.Range(0.18f, 0.42f), square);
+                ref var p = ref fx.New(at, d * Random.Range(minSpeed, maxSpeed), Random.Range(0.18f, 0.42f), square); Shine(ref p);
                 p.gravity = 6f; p.drag = 1.5f; p.s0 = p.s1 = Random.Range(1f, 1.8f) / 32f;
                 p.c0 = color; p.c1 = new Color(color.r, 0.4f, 0.1f, 0f);
                 p.stretch = 0.35f;
@@ -470,7 +474,7 @@ namespace Ratms.Networking
         public static void Impact(Vector2 at, float size = 1f)
         {
             var fx = I;
-            ref var f = ref fx.New(at, Vector2.zero, 0.1f, soft);
+            ref var f = ref fx.New(at, Vector2.zero, 0.1f, soft); Shine(ref f);
             f.s0 = 0.5f * size; f.s1 = 0.9f * size; f.c0 = new Color(1f, 1f, 0.9f, 0.95f); f.c1 = new Color(1f, 0.8f, 0.4f, 0f);
             ref var r = ref fx.New(at, Vector2.zero, 0.22f, Ring());
             r.s0 = 0.3f * size; r.s1 = 1.4f * size; r.c0 = new Color(1f, 1f, 0.9f, 0.8f); r.c1 = new Color(1f, 0.9f, 0.6f, 0f);
@@ -481,12 +485,13 @@ namespace Ratms.Networking
         {
             var fx = I;
             dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
-            ref var f = ref fx.New(at + dir * 0.12f, Vector2.zero, 0.07f, soft);
+            Ratms.World.GameLights.Flash(at + dir * 0.3f, 4f, 0.14f, Ratms.World.GameLights.Warm, 1.8f);
+            ref var f = ref fx.New(at + dir * 0.12f, Vector2.zero, 0.07f, soft); Shine(ref f);
             f.s0 = 0.55f; f.s1 = 0.3f; f.c0 = new Color(1f, 0.95f, 0.7f, 1f); f.c1 = new Color(1f, 0.6f, 0.2f, 0f);
             for (int i = 0; i < 7; i++)
             {
                 Vector2 v = (dir + Random.insideUnitCircle * 0.3f) * Random.Range(4f, 9f);
-                ref var p = ref fx.New(at, v, Random.Range(0.06f, 0.12f), soft);
+                ref var p = ref fx.New(at, v, Random.Range(0.06f, 0.12f), soft); Shine(ref p);
                 p.drag = 12f; p.s0 = Random.Range(0.12f, 0.2f); p.s1 = 0.05f;
                 p.c0 = new Color(1f, 0.9f, 0.5f, 1f); p.c1 = new Color(1f, 0.35f, 0.05f, 0f);
             }
@@ -627,6 +632,7 @@ namespace Ratms.Networking
             // 0.27: tres estilos (losa, cruz de madera y cuña de queso) y el nombre encima
             sr.sprite = style == 1 ? CrossSprite() : style == 2 ? CheeseStoneSprite() : GravestoneSprite();
             sr.sortingOrder = 40;
+            Ratms.World.GameLights.Light(sr);
             go.AddComponent<GravestoneSettle>();
             if (!string.IsNullOrEmpty(ratName)) { var gn = go.AddComponent<GravestoneName>(); gn.ratName = ratName; gn.epitaph = epitaph; }
         }
@@ -696,6 +702,7 @@ namespace Ratms.Networking
             var sr = pool.Count > 0 ? pool.Pop() : NewRenderer();
             sr.sprite = sprite != null ? sprite : soft;
             sr.sortingOrder = order;
+            sr.sharedMaterial = Ratms.World.GameLights.Lit;   // 0.99.2: humo, tierra y sangre reciben luz; el fuego usa Shine()
             sr.color = Color.white;
             sr.transform.localScale = Vector3.zero;   // invisible hasta su primer LateUpdate
             sr.gameObject.SetActive(true);
@@ -703,6 +710,9 @@ namespace Ratms.Networking
             p = new P { sr = sr, pos = pos, vel = vel, life = life, s0 = 1f, s1 = 1f, c0 = Color.white, c1 = Color.white };
             return ref p;
         }
+
+        /// <summary>0.99.2: esta partícula brilla sola (fuego, chispas, destellos).</summary>
+        private static void Shine(ref P p) => p.sr.sharedMaterial = Ratms.World.GameLights.Glow;
 
         private void Kill(int i)
         {

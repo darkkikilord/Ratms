@@ -298,6 +298,7 @@ namespace Ratms.Networking
                 go.transform.SetParent(transform, false);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sortingOrder = 70;
+                sr.sharedMaterial = Ratms.World.GameLights.Glow;
                 pool.Add(sr);
             }
             for (int i = 0; i < pool.Count; i++)

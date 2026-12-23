@@ -642,12 +642,12 @@ namespace Ratms.UI
         public static event Action OnVolumesChanged;
 
         /// <summary>Altura que ocupa <see cref="OptionsBlock"/> (para dimensionar la ventana).</summary>
-        public const float OptionsBlockHeight = 16 * 52f + 16f;   // 0.97: + "Narrador"   // 0.82: + "Enviar estadísticas anónimas"   // 0.39: + "Frases de memes y política"   // idioma, 4 volúmenes, 5 sí/no, controles, pantalla y resolución (+ separaciones)
+        public const float OptionsBlockHeight = 17 * 49f + 16f;   // 0.99.2: + "Luces" (filas de 49 para que siga cabiendo)   // 0.97: + "Narrador"   // 0.82: + "Enviar estadísticas anónimas"   // 0.39: + "Frases de memes y política"   // idioma, 4 volúmenes, 5 sí/no, controles, pantalla y resolución (+ separaciones)
 
         /// <summary>Dibuja el bloque de opciones en <paramref name="area"/>. Devuelve la altura usada.</summary>
         public static float OptionsBlock(Rect area)
         {
-            float y = area.y, h = 42f, gap = 52f;
+            float y = area.y, h = 42f, gap = 49f;
             int lang = Choice(new Rect(area.x, y, area.width, h), "Idioma", new[] { "Español", "English" }, (int)Loc.Current);
             if (lang != (int)Loc.Current) Loc.Current = (Loc.Lang)lang;
             y += gap + 6f;
@@ -689,6 +689,10 @@ namespace Ratms.UI
             Ratms.Networking.ControlHints.Enabled = Toggle(new Rect(area.x, y, area.width, h), "Ayudas de controles", Ratms.Networking.ControlHints.Enabled, tw); y += gap;
             // 0.30: teclas, armas favoritas y accesibilidad (ventana aparte)
             if (Button(new Rect(area.x, y, area.width, h), "Controles y accesibilidad…")) ControlsOverlay.Open();
+            y += gap;
+            // 0.99.2: luces 2D (GameLights)
+            int lights = Choice(new Rect(area.x, y, area.width, h), "Luces", new[] { "Todas", "Pocas", "Apagadas" }, Ratms.World.GameLights.Level, tw);
+            if (lights != Ratms.World.GameLights.Level) Ratms.World.GameLights.Level = lights;
             y += gap;
             // Pantalla y resolución (DisplaySettings): la completa va a la resolución
             // elegida, no estira la de la ventana.

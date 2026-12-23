@@ -285,6 +285,7 @@ namespace Ratms.Networking
             {
                 var go = new GameObject("ArmaTrinchera");
                 heldSr = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(heldSr);
                 heldSr.sortingOrder = 60;
                 held = go.transform;
             }
@@ -898,6 +899,7 @@ namespace Ratms.Networking
             {
                 var go = new GameObject("Paracaidas");
                 canopy = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(canopy);
                 canopy.sprite = WeaponArt.ParachuteIcon();
                 canopy.sortingOrder = 55;
             }

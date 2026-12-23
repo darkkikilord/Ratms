@@ -26,6 +26,7 @@ namespace Ratms.Networking
             Vector3 ls = host.transform.lossyScale;
             go.transform.localScale = new Vector3(scale / Mathf.Max(0.0001f, Mathf.Abs(ls.x)), scale / Mathf.Max(0.0001f, Mathf.Abs(ls.y)), 1f);
             var sr = go.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(sr);
             sr.sprite = sprite;
             sr.sortingOrder = order;
             skin.art = go.transform;

@@ -74,6 +74,7 @@ namespace Ratms.Networking
             go.transform.SetParent(fx.transform, false);
             go.transform.localScale = Vector3.one * scale;
             var sr = go.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(sr);
             sr.sprite = sprite;
             sr.sortingOrder = Order;
             float r = Mathf.Clamp(EstimateRadius(sprite) * scale, 0.05f, 0.4f);

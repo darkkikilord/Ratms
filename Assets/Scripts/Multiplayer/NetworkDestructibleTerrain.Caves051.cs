@@ -90,6 +90,7 @@ namespace Ratms.Networking
             tex.Apply();
             var go = new GameObject("DerrumbeCayendo");
             var sr = go.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(sr);
             sr.sprite = Sprite.Create(tex, new Rect(0, 0, c.w, c.h), Vector2.zero, t.PixelsPerUnit);
             sr.sortingOrder = t.RendererSortingOrder - 1;   // detrás del terreno: parece que sale del techo
             Vector2 final = t.ChunkWorldMin(c);

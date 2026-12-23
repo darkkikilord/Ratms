@@ -241,6 +241,7 @@ namespace Ratms.Networking
                 var go = new GameObject("Tripas");
                 go.transform.SetParent(sr.transform, false);
                 guts = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(guts);
                 guts.sprite = GutsSprite();
                 guts.sortingOrder = sr.sortingOrder + 1;
             }
@@ -302,6 +303,7 @@ namespace Ratms.Networking
         public void Init(Sprite s, Vector2 at, float sc, float d, Vector2 neckAt)
         {
             sr = gameObject.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(sr);
             sr.sprite = s; sr.sortingOrder = 61;
             transform.position = at; transform.localScale = Vector3.one * sc;
             start = at; dir = d; scale = sc; neck = neckAt - at;
@@ -341,6 +343,7 @@ namespace Ratms.Networking
         public void Init(Sprite s, Vector2 at, float sc, float d)
         {
             sr = gameObject.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(sr);
             sr.sprite = s; sr.sortingOrder = 61;
             transform.position = at; transform.localScale = Vector3.one * sc;
             dir = d; scale = sc;
@@ -381,6 +384,7 @@ namespace Ratms.Networking
         public void Init(Sprite xr, Sprite ch, Vector2 at, float sc, bool r)
         {
             sr = gameObject.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(sr);
             sr.sortingOrder = 62;
             transform.position = at; transform.localScale = Vector3.one * sc;
             xray = xr; charred = ch; scale = sc; right = r;
@@ -410,6 +414,7 @@ namespace Ratms.Networking
         public void Init(Sprite s, float atX, float sc)
         {
             sr = gameObject.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(sr);
             sr.sprite = s; sr.sortingOrder = 6;
             sr.color = new Color(0.82f, 0.9f, 0.95f, 1f);
             transform.localScale = new Vector3(sc * 1.18f, sc * 1.1f, 1f);   // hinchada

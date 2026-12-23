@@ -197,6 +197,7 @@ namespace Ratms.Networking
             {
                 var go = new GameObject("Carrito");
                 cartSr = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(cartSr);
                 cartSr.sprite = WeaponArt.ShoppingCart();
                 cartSr.sortingOrder = 59;
             }
@@ -219,6 +220,7 @@ namespace Ratms.Networking
             {
                 var go = new GameObject("Lapa");
                 limpetSr = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(limpetSr);
                 limpetSr.sortingOrder = 62;
             }
             if (limpetSr != null)

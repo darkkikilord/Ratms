@@ -116,6 +116,7 @@ namespace Ratms.Networking
             // la rata. Lo colocamos y giramos nosotros cada frame.
             var go = new GameObject("BatVisual");
             visualRenderer = go.AddComponent<SpriteRenderer>();
+            Ratms.World.GameLights.Light(visualRenderer);
             // Bate de trinchera con clavos y sangre (WeaponArt), algo más pequeño que 32 px/u.
             visualRenderer.sprite = WeaponArt.Bat();
             go.transform.localScale = new Vector3(0.62f, 0.62f, 1f);

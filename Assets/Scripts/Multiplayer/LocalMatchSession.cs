@@ -22,7 +22,7 @@ namespace Ratms.Networking
 
             MatchRules.Mode = MatchMode.Local;
             var utp = nm.GetComponent<UnityTransport>();
-            if (utp != null) utp.SetConnectionData("127.0.0.1", 7777, "127.0.0.1");
+            if (utp != null) utp.SetConnectionData("127.0.0.1", Ratms.Networking.LocalPort.Value, "127.0.0.1");
             NetcodeHygiene.BeforeSessionStart();
             if (!nm.StartHost())
             {

@@ -323,6 +323,7 @@ namespace Ratms.Networking
             var go = new GameObject("RatBody");
             go.transform.SetParent(transform, worldPositionStays: false);
             sr = go.AddComponent<SpriteRenderer>();
+            sr.sharedMaterial = Ratms.World.GameLights.Rat;
             if (originalBody != null)
             {
                 sr.sortingLayerID = originalBody.sortingLayerID;

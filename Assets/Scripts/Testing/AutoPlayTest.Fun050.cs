@@ -560,9 +560,12 @@ namespace Ratms.Testing
             if (rock.HasValue)
             {
                 NetworkDestructibleTerrain.Instance?.ServerCarveAt(rock.Value, 1.2f);
-                yield return new WaitForSeconds(0.5f);
+                // Se mira EN EL MOMENTO: si la roca queda colgando, luego se desploma entera
+                // (sin romperse) y ya no estaría en su sitio.
                 bool still = Ratms.World.DestructibleTerrain.AlphaAtWorld(rock.Value) == Ratms.World.DestructibleTerrain.HardAlpha;
-                Check($"Roca dura → sigue ahí tras la explosión: {still}", still, "Roca dura: la rompe una explosión");
+                yield return new WaitForSeconds(0.5f);
+                bool later = Ratms.World.DestructibleTerrain.AlphaAtWorld(rock.Value) == Ratms.World.DestructibleTerrain.HardAlpha;
+                Check($"Roca dura → sigue ahí tras la explosión: {still} (medio segundo después: {later}{(still && !later ? ", se ha desplomado" : "")})", still, "Roca dura: la rompe una explosión");
             }
 
             // Trozo colgando que se desploma: un bloque sujeto por un pilar fino; se vuela el pilar.

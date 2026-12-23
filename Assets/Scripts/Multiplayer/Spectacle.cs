@@ -479,6 +479,9 @@ namespace Ratms.Networking
 
         public static void Spawn(Vector2 at)
         {
+            // 0.99.2: el rayo ilumina el sitio donde cae (y un poco todo lo que baja)
+            Ratms.World.GameLights.Flash(at + Vector2.up * 0.5f, 9f, 0.45f, new Color(0.7f, 0.82f, 1f), 3.2f);
+            Ratms.World.GameLights.Flash(at + Vector2.up * 7f, 11f, 0.35f, new Color(0.7f, 0.82f, 1f), 1.6f);
             var go = new GameObject("Rayo");
             var b = go.AddComponent<LightningBolt>();
             b.lr = go.AddComponent<LineRenderer>();

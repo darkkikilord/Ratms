@@ -131,6 +131,7 @@ namespace Ratms.Networking
             {
                 if (keg == null) keg = Spr(Keg(), new Vector2(0.5f, 0f), 16f);
                 sr = gameObject.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(sr);
                 sr.sprite = keg; sr.sortingOrder = 46;
                 transform.position = at;
             }
@@ -177,6 +178,7 @@ namespace Ratms.Networking
             {
                 if (wheel == null) wheel = Spr(Wheel(), new Vector2(0.5f, 0.5f), 64f / (Radius * 2f));
                 sr = gameObject.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(sr);
                 sr.sprite = wheel; sr.sortingOrder = 47;
                 terrain = Object.FindFirstObjectByType<DestructibleTerrain>();
                 Sfx.Play(Sfx.Id.Twang, 0.8f, 0.1f);

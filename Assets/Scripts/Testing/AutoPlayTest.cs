@@ -201,6 +201,7 @@ namespace Ratms.Testing
             if (role == "promo") { yield return RunPromo(); yield break; }
             if (role == "crowd") { yield return RunCrowd(); yield break; }
             if (role == "perf") { yield return RunPerf(); yield break; }   // 0.83
+            if (role == "lights" || role == "lightsperf") { yield return RunLights(role == "lightsperf"); yield break; }   // 0.99.2
             if (role == "shapes") { yield return RunShapes(); yield break; }
             if (role == "voices") { yield return RunVoices(); yield break; }
             if (role == "career") { yield return RunCareer(); yield break; }
@@ -225,7 +226,7 @@ namespace Ratms.Testing
             // Conexión directa por loopback: sin Relay, sin internet y sin
             // que Windows pregunte por el firewall (solo escucha en 127.0.0.1).
             var utp = nm.GetComponent<UnityTransport>();
-            if (utp != null) utp.SetConnectionData("127.0.0.1", 7777, "127.0.0.1");
+            if (utp != null) utp.SetConnectionData("127.0.0.1", Ratms.Networking.LocalPort.Value, "127.0.0.1");
 
             if (!nm.StartHost()) { Finish("No se pudo arrancar el host local"); yield break; }
             Log("Host local arrancado. Cargando escena de juego...");
@@ -352,7 +353,7 @@ namespace Ratms.Testing
             var menu = FindFirstObjectByType<MultiplayerMenuController>();
             if (menu != null) menu.HideAllPanels();
             var utp = nm.GetComponent<UnityTransport>();
-            if (utp != null) utp.SetConnectionData("127.0.0.1", 7777, "127.0.0.1");
+            if (utp != null) utp.SetConnectionData("127.0.0.1", Ratms.Networking.LocalPort.Value, "127.0.0.1");
             if (!nm.StartHost()) { Finish("No se pudo arrancar el host"); yield break; }
             Log("Host arrancado, esperando al cliente...");
             if (menu != null) menu.ShowLobby();
@@ -484,7 +485,7 @@ namespace Ratms.Testing
             var menu = FindFirstObjectByType<MultiplayerMenuController>();
             if (menu != null) menu.HideAllPanels();
             var utp = nm.GetComponent<UnityTransport>();
-            if (utp != null) utp.SetConnectionData("127.0.0.1", 7777);
+            if (utp != null) utp.SetConnectionData("127.0.0.1", Ratms.Networking.LocalPort.Value);
 
             PlayerIcon.TestOverride = Ratms.UI.IconEditor.StarterIcon();   // 0.51: el cliente lleva icono
             bool connected = false;
@@ -565,7 +566,7 @@ namespace Ratms.Testing
                     yield return new WaitForSeconds(1f);
                     NetcodeHygiene.BeforeSessionStart();
                     var utp2 = nm.GetComponent<UnityTransport>();
-                    if (utp2 != null) utp2.SetConnectionData("127.0.0.1", 7777);
+                    if (utp2 != null) utp2.SetConnectionData("127.0.0.1", Ratms.Networking.LocalPort.Value);
                     nm.StartClient();
                     yield return WaitFor(() => nm.IsConnectedClient, 15f, "volver a conectar", fatal: false);
                     yield return WaitFor(() => FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None).Count(m => m.IsSpawned && m.IsOwner) >= 1,
@@ -1568,7 +1569,7 @@ namespace Ratms.Testing
             var menu = FindFirstObjectByType<MultiplayerMenuController>();
             if (menu != null) menu.HideAllPanels();
             var utp = nm.GetComponent<UnityTransport>();
-            if (utp != null) utp.SetConnectionData("127.0.0.1", 7777, "127.0.0.1");
+            if (utp != null) utp.SetConnectionData("127.0.0.1", Ratms.Networking.LocalPort.Value, "127.0.0.1");
             if (!nm.StartHost()) { Finish("No se pudo arrancar el host local"); yield break; }
             nm.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
 

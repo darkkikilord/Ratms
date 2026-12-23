@@ -140,6 +140,7 @@ namespace Ratms.Networking
             {
                 var go = new GameObject("GloboAtado");
                 balloonSr = go.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(balloonSr);
                 balloonSr.sprite = WeaponArt.PartyBalloon();
                 balloonSr.sortingOrder = 58;
             }

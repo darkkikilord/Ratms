@@ -296,6 +296,7 @@ namespace Ratms.World
             waterDeepVisual.transform.SetParent(transform, worldPositionStays: false);
             var deepR = waterDeepVisual.AddComponent<SpriteRenderer>();
             deepR.sprite = spriteDown;
+            GameLights.Light(deepR);
             deepR.color = waterDeepColor;
             deepR.sortingOrder = 4;
             waterDeepVisual.transform.position = new Vector3(transform.position.x, waterY, 0f);
@@ -315,6 +316,7 @@ namespace Ratms.World
             waterVisual.transform.SetParent(transform, worldPositionStays: false);
             waterRenderer = waterVisual.AddComponent<SpriteRenderer>();
             waterRenderer.sprite = bodySprite;
+            GameLights.Light(waterRenderer);
             waterRenderer.drawMode = SpriteDrawMode.Tiled;   // repite la textura
             waterRenderer.tileMode = SpriteTileMode.Continuous;
             waterRenderer.color = Color.white;               // el color va EN la textura
@@ -339,6 +341,7 @@ namespace Ratms.World
             foamVisual.transform.SetParent(transform, worldPositionStays: false);
             var surfR = foamVisual.AddComponent<SpriteRenderer>();
             surfR.sprite = waveSprite;
+            GameLights.Light(surfR);
             surfR.drawMode = SpriteDrawMode.Tiled;
             surfR.tileMode = SpriteTileMode.Continuous;
             surfR.color = Color.white;

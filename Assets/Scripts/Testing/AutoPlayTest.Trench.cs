@@ -33,7 +33,7 @@ namespace Ratms.Testing
             var menu = FindFirstObjectByType<MultiplayerMenuController>();
             if (menu != null) menu.HideAllPanels();
             var utp = nm.GetComponent<UnityTransport>();
-            if (utp != null) utp.SetConnectionData("127.0.0.1", 7777, "127.0.0.1");
+            if (utp != null) utp.SetConnectionData("127.0.0.1", Ratms.Networking.LocalPort.Value, "127.0.0.1");
             if (!nm.StartHost()) { Finish("No se pudo arrancar el host local"); yield break; }
             nm.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
 

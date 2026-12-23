@@ -32,6 +32,7 @@ namespace Ratms.Networking
                 halo.color = new Color(1f, 0.8f, 0.25f, 0.35f + 0.25f * p);
                 halo.transform.localScale = Vector3.one * (1.1f + 0.15f * p);
             }
+            Ratms.World.GameLights.Add((Vector2)transform.position + Vector2.up * 0.25f, 2.6f + 0.3f * p, new Color(1f, 0.8f, 0.3f), 0.6f + 0.25f * p);
             sparkT -= Time.deltaTime;
             if (sparkT <= 0f)
             {

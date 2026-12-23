@@ -40,7 +40,7 @@ namespace Ratms.Testing
             var nm = NetworkManager.Singleton;
             var menu = FindFirstObjectByType<MultiplayerMenuController>();
             menu?.HideAllPanels();
-            nm.GetComponent<UnityTransport>()?.SetConnectionData("127.0.0.1", 7777, "127.0.0.1");
+            nm.GetComponent<UnityTransport>()?.SetConnectionData("127.0.0.1", Ratms.Networking.LocalPort.Value, "127.0.0.1");
             if (!nm.StartHost()) { Finish("No se pudo arrancar el host"); yield break; }
             menu?.ShowLobby();
             yield return WaitFor(() => nm.ConnectedClientsIds.Count >= 2 && LobbySync.AllReady, 60f, "cliente conectado y listo");
@@ -121,7 +121,7 @@ namespace Ratms.Testing
             yield return new WaitForSeconds(3f);
             var nm = NetworkManager.Singleton;
             FindFirstObjectByType<MultiplayerMenuController>()?.HideAllPanels();
-            nm.GetComponent<UnityTransport>()?.SetConnectionData("127.0.0.1", 7777);
+            nm.GetComponent<UnityTransport>()?.SetConnectionData("127.0.0.1", Ratms.Networking.LocalPort.Value);
             bool connected = false;
             for (int attempt = 0; attempt < 10 && !connected && !finished; attempt++)
             {

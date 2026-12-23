@@ -82,7 +82,7 @@ public class CameraFollow : MonoBehaviour
     // ---------- Estado dinámico ----------
     private Transform originalTarget;   // al que vuelve tras seguir un proyectil
     private Transform overrideTarget;   // proyectil que seguimos
-    private float     overrideUntil;
+    private float     overrideUntil, overrideZoom;
     private Vector3   lastOverridePos;
     private Vector3   overrideVel;
     private Vector3   focusPosition;    // pausa de impacto
@@ -142,9 +142,11 @@ public class CameraFollow : MonoBehaviour
     ///  Sigue a <paramref name="t"/> (un proyectil) <paramref name="seconds"/>
     ///  segundos como máximo; si se destruye, vuelve sola.
     /// </summary>
-    public void FollowTransform(Transform t, float seconds = 8f)
+    /// <param name="extraZoom">0.99.6: abre el plano (helicóptero, gusano, MOAB)</param>
+    public void FollowTransform(Transform t, float seconds = 8f, float extraZoom = 0f)
     {
         if (t == null) return;
+        overrideZoom = extraZoom;
         if (target != null && originalTarget == null) originalTarget = target;
         overrideTarget = t;
         overrideUntil = Time.time + seconds;
@@ -158,12 +160,12 @@ public class CameraFollow : MonoBehaviour
     ///  (el momento dramático del impacto) y después vigila si alguna rata ha
     ///  salido volando antes de volver al target.
     /// </summary>
-    public void FocusOnImpact(Vector3 at, float pauseSeconds = 1f)
+    public void FocusOnImpact(Vector3 at, float pauseSeconds = 1f, float minZoom = 0f)
     {
         overrideTarget = null;
         focusPosition = at;
         focusUntil = Time.time + pauseSeconds;
-        focusZoom = ZoomToFitAround(at, 5.5f);
+        focusZoom = Mathf.Max(minZoom, ZoomToFitAround(at, 5.5f));
         watchFlyersUntil = focusUntil + 4f;
         flyer = null;
         ExitFree();
@@ -291,7 +293,7 @@ public class CameraFollow : MonoBehaviour
             overrideVel = Vector3.Lerp(overrideVel, v, 1f - Mathf.Exp(-8f * dt));
             Vector3 lead = Vector3.ClampMagnitude(overrideVel * projectileLead, 4f);
             float speed = overrideVel.magnitude;
-            zoom = targetZoom + Mathf.Clamp01((speed - 4f) / 16f) * projectileExtraZoom;
+            zoom = overrideZoom > 0f ? targetZoom + overrideZoom : targetZoom + Mathf.Clamp01((speed - 4f) / 16f) * projectileExtraZoom;
             smooth = 0.1f;
             return p + lead + offset;
         }

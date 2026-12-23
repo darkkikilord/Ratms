@@ -7,6 +7,21 @@ namespace Ratms.UI
     {
         private static IEnumerable<(string es, string en)> English096() => new (string, string)[]
         {
+            // 0.99.6: helicóptero, MOAB, gusano y derrumbes
+            ("Helicóptero granadero", "Grenade chopper"), ("Helicóptero ametrallador", "Gunship"), ("MOAB", "MOAB"), ("Gusano de arena", "Sandworm"),
+            ("ESPACIO: pides un helicóptero por radio y lo pilotas tú. ← → vuela, W/S apunta y ESPACIO suelta la granada.", "SPACE: radio in a chopper and fly it yourself. ← → to fly, W/S to aim and SPACE to drop the grenade."),
+            ("ESPACIO: pides un helicóptero por radio y lo pilotas tú. ← → vuela, W/S apunta y mantén ESPACIO para vaciar el cargador.", "SPACE: radio in a chopper and fly it yourself. ← → to fly, W/S to aim and hold SPACE to empty the magazine."),
+            ("Haz clic en el mapa: un avión suelta la madre de todas las bombas. Cráter enorme y radiación varios turnos. ¡Lejos de los tuyos! Solo sale en cajas.", "Click on the map: a plane drops the mother of all bombs. Huge crater and several turns of radiation. Keep it away from your own rats! Only found in crates."),
+            ("ESPACIO: montas un gusano gigante 5 segundos. Dirígelo con ← → y W/S: cava su túnel y arrolla a quien pille. ¡Ojo, que luego se derrumba!", "SPACE: ride a giant worm for 5 seconds. Steer with ← → and W/S: it digs its own tunnel and rams anyone in the way. Careful, it may all cave in afterwards!"),
+            ("¡AQUÍ RATA-1, MANDAD EL PÁJARO!", "RAT-1 HERE, SEND THE BIRD!"), ("¡MOAB EN CAMINO!", "MOAB INCOMING!"), ("¡¡BOOOOOM!!", "KABOOOOOM!!"), ("¡¡UNA MOAB!!", "A MOAB!!"),
+            ("¡GUSANOOO!", "WOOORM!"),
+            ("Gusano", "Worm"), ("Balas", "Bullets"), ("Tiempo", "Time"),
+            ("Stick: dirigir el gusano", "Stick: steer the worm"), ("Stick: volar y apuntar  ·  {0}: mantén para disparar", "Stick: fly and aim  ·  {0}: hold to shoot"),
+            ("Stick: volar y apuntar  ·  {0}: soltar la granada", "Stick: fly and aim  ·  {0}: drop the grenade"),
+            ("← → y W/S: dirigir el gusano (en el aire solo caes)", "← → and W/S: steer the worm (in the air you just fall)"),
+            ("← →: volar  ·  W/S: apuntar  ·  ESPACIO: mantén para disparar", "← →: fly  ·  W/S: aim  ·  SPACE: hold to shoot"),
+            ("← →: volar  ·  W/S: apuntar  ·  ESPACIO: soltar la granada", "← →: fly  ·  W/S: aim  ·  SPACE: drop the grenade"),
+            ("ESPACIO: llamar al helicóptero", "SPACE: call the chopper"), ("ESPACIO: llamar al gusano", "SPACE: call the worm"),
             // 0.99.2: ficha del arsenal
             ("Infinita", "Unlimited"), ("Sin munición", "Out of ammo"), ("Quedan {0}", "{0} left"), ("Ranura {0}", "Slot {0}"),
             ("Luces", "Lights"), ("Todas", "All"), ("Apagadas", "Off"),

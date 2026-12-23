@@ -158,6 +158,8 @@ namespace Ratms.Networking
         }
 
         private float nextTrail;
+        private Vector2 lastTrail;
+        private bool hasTrail;
 
         private void Update()
         {
@@ -165,9 +167,11 @@ namespace Ratms.Networking
             // Estela de humo (local, en todos los clientes).
             if (IsSpawned && Time.time >= nextTrail)
             {
-                nextTrail = Time.time + 0.035f;
-                Fx.TrailPuff(transform.position);
+                nextTrail = Time.time + (Variant.Value == 0 ? 0.02f : 0.035f);
+                if (Variant.Value == 0) Fx.RocketTrail(transform.position, ref lastTrail, ref hasTrail);   // 0.99.6
+                else Fx.TrailPuff(transform.position);
             }
+            if (IsSpawned && Variant.Value == 0) Ratms.World.GameLights.Add(transform.position, 2.6f, Ratms.World.GameLights.Fire, 1.3f + 0.4f * Mathf.PerlinNoise(Time.time * 20f, 0f));
 
             if (!IsServer || exploded) return;
 

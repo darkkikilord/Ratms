@@ -89,6 +89,7 @@ namespace Ratms.Networking
         private void StatusServerUpdate()
         {
             Status2ServerUpdate();
+            WormServerUpdate();   // 0.99.6
             if (BalloonOn.Value)
             {
                 bool dead = health != null && health.IsDead.Value;
@@ -135,6 +136,7 @@ namespace Ratms.Networking
         private void StatusLateUpdate()
         {
             Status2LateUpdate();
+            WormLateUpdate();   // 0.99.6
             bool balloon = BalloonOn.Value && (health == null || !health.IsDead.Value);
             if (balloon && balloonSr == null)
             {

@@ -307,16 +307,27 @@ namespace Ratms.Networking
         private void BulletFxClientRpc(Vector2 from, Vector2 to, bool hitRat)
         {
             recoil = 1f;
+            Fx.Casing(from, to.x > from.x ? -1f : 1f);   // 0.99.6
+            BulletFx(from, to, hitRat);
+        }
+
+        private static Material tracer;
+
+        /// <summary>Trazadora, chispas y polvo de una bala (metralleta y helicóptero).</summary>
+        public static void BulletFx(Vector2 from, Vector2 to, bool hitRat)
+        {
             var go = new GameObject("Bala");
             var lr = go.AddComponent<LineRenderer>();
-            lr.material = new Material(Shader.Find("Sprites/Default"));
-            lr.startWidth = 0.035f; lr.endWidth = 0.015f;
+            if (tracer == null) tracer = new Material(Shader.Find("Sprites/Default"));
+            lr.sharedMaterial = tracer;
+            lr.startWidth = 0.03f; lr.endWidth = 0.055f;
             lr.startColor = new Color(1f, 0.95f, 0.6f, 1f);
             lr.endColor = new Color(1f, 0.75f, 0.3f, 0.5f);
             lr.positionCount = 2;
             lr.SetPosition(0, from); lr.SetPosition(1, to);
             lr.sortingOrder = 300;
             Destroy(go, 0.05f);
+            Ratms.World.GameLights.Flash(to, 1.6f, 0.08f, Ratms.World.GameLights.Warm, 1.2f);
 
             Sfx.Play(Sfx.Id.MachineGun, 0.7f, 0.12f);
             Vector2 dir = (to - from).normalized;
@@ -345,13 +356,13 @@ namespace Ratms.Networking
         ///  objetivo (±6 u, islas incluidas). Así el avión sale en pantalla
         ///  junto al objetivo y las bombas no chocan con nada antes de tiempo.
         /// </summary>
-        private static float SkyY(float targetX)
+        public static float SkyY(float targetX, float half = 6f)
         {
             var t = FindFirstObjectByType<DestructibleTerrain>();
             if (t == null) return 12f;
             float top = t.transform.position.y + t.WorldSize.y;
             float highest = t.transform.position.y;
-            for (float x = targetX - 6f; x <= targetX + 6f; x += 0.5f)
+            for (float x = targetX - half; x <= targetX + half; x += 0.5f)
                 for (float y = top; y > highest; y -= 0.25f)
                     if (DestructibleTerrain.IsSolidAtWorld(new Vector2(x, y))) { highest = y; break; }
             return Mathf.Min(top + 1.2f, highest + 3.5f);

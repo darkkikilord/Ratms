@@ -85,6 +85,9 @@ namespace Ratms.Networking
                                       arsenal, B(Ratms.UI.Controls.Act.Wheel), jump);
             if (WeaponsMenuUI.ClickTargeted(w))
                 return Ratms.UI.Loc.F("Stick der.: mover la mira  ·  {0}: elegir el sitio  ·  {1}: vista general", fire, B(Ratms.UI.Controls.Act.Overview));
+            if (Riding(rat, out bool worm, out bool gun))
+                return worm ? Ratms.UI.Loc.T("Stick: dirigir el gusano")
+                            : Ratms.UI.Loc.F(gun ? "Stick: volar y apuntar  ·  {0}: mantén para disparar" : "Stick: volar y apuntar  ·  {0}: soltar la granada", fire);
             if (w == WeaponsMenuUI.WeaponId.Jetpack)
                 return Ratms.UI.Loc.F("{0}: mantén para volar  ·  Stick: dirigir  ·  {1}: cambiar de arma", fire, arsenal);
             string kb = HintFor(rat, menu);   // la frase de disparar, cambiando ESPACIO por el botón
@@ -98,9 +101,21 @@ namespace Ratms.Networking
             return (noAim ? "" : Ratms.UI.Loc.T("Stick ↑↓: apuntar") + "  ·  ") + firePart + "  ·  " + Ratms.UI.Loc.F("{0}: cambiar de arma", arsenal);
         }
 
+        /// <summary>0.99.6: ¿va en el gusano o pilota el helicóptero?</summary>
+        private static bool Riding(NetworkPlayerMovement rat, out bool worm, out bool gun)
+        {
+            var trench = rat.GetComponent<NetworkTrenchArsenal>();
+            byte heli = trench != null ? trench.HeliMode.Value : (byte)0;
+            worm = rat.WormOn.Value; gun = heli == 2;
+            return worm || heli != 0;
+        }
+
         private static string HintFor(NetworkPlayerMovement rat, WeaponsMenuUI menu)
         {
             string T(string s) => Ratms.UI.Loc.T(s);
+            if (Riding(rat, out bool worm, out bool gun))
+                return worm ? T("← → y W/S: dirigir el gusano (en el aire solo caes)")
+                            : gun ? T("← →: volar  ·  W/S: apuntar  ·  ESPACIO: mantén para disparar") : T("← →: volar  ·  W/S: apuntar  ·  ESPACIO: soltar la granada");
             var rope = rat.GetComponent<NetworkNinjaRope>();
             if (rope != null && rope.IsAttached)
                 return T("← →: balancearte  ·  W/S: subir y bajar  ·  ESPACIO o ↑: soltarte");
@@ -129,8 +144,11 @@ namespace Ratms.Networking
                         : w == WeaponsMenuUI.WeaponId.Shovel ? T("ESPACIO: cavar")
                         : w == WeaponsMenuUI.WeaponId.Mine ? T("ESPACIO: dejar la mina")
                         : w == WeaponsMenuUI.WeaponId.RatBomb ? T("ESPACIO: soltar la rata-bomba")
+                        : w == WeaponsMenuUI.WeaponId.HeliGrenade || w == WeaponsMenuUI.WeaponId.HeliGun ? T("ESPACIO: llamar al helicóptero")
+                        : w == WeaponsMenuUI.WeaponId.Worm ? T("ESPACIO: llamar al gusano")
                         : T("ESPACIO: disparar");
             bool noAim = w == WeaponsMenuUI.WeaponId.Dynamite || w == WeaponsMenuUI.WeaponId.Mine || w == WeaponsMenuUI.WeaponId.RatBomb;
+            noAim |= w == WeaponsMenuUI.WeaponId.HeliGrenade || w == WeaponsMenuUI.WeaponId.HeliGun || w == WeaponsMenuUI.WeaponId.Worm;
             string aim = noAim ? "" : T("W/S: apuntar") + "  ·  ";
             return aim + fire + "  ·  " + T("TAB: cambiar de arma");
         }

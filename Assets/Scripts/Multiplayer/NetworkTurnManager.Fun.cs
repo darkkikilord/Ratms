@@ -281,6 +281,7 @@ namespace Ratms.Networking
             WeatherTurnEnd();   // 0.50: lluvia ácida
             TerrainTurnEnd();   // 0.50: mareas y géiseres
             PoolsTurnEnd();     // 0.99.3: con lluvia sube el mar
+            RadiationTurnEnd();   // 0.99.6: MOAB
             CavesTurnEnd();     // 0.51: las cuevas se derrumban
         }
 

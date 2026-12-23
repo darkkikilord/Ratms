@@ -248,6 +248,7 @@ namespace Ratms.Networking
             WeaponsMenuUI.WeaponId.Stampede, WeaponsMenuUI.WeaponId.MineStrike, WeaponsMenuUI.WeaponId.GrannyRat,
             WeaponsMenuUI.WeaponId.RatCannon, WeaponsMenuUI.WeaponId.Hornets, WeaponsMenuUI.WeaponId.Anvil,
             WeaponsMenuUI.WeaponId.Fireworks, WeaponsMenuUI.WeaponId.Promise, WeaponsMenuUI.WeaponId.Budget,
+            WeaponsMenuUI.WeaponId.Moab, WeaponsMenuUI.WeaponId.Worm, WeaponsMenuUI.WeaponId.HeliGun,   // 0.99.6
         };
         public static bool IsLegendary(byte content) => content >= LegendaryContentBase && content < TrapContent;
         /// <summary>Para las pruebas: la próxima caja que caiga será legendaria / la próxima que se abra traerá la ficha pirata.</summary>
@@ -277,7 +278,7 @@ namespace Ratms.Networking
         private static WeaponsMenuUI.WeaponId PickScarce()
         {
             var all = new List<WeaponsMenuUI.WeaponId>(ScarceLoot);
-            foreach (var w in Arsenal050.ReadyIds()) { all.Add(w); if (w != WeaponsMenuUI.WeaponId.MysteryBox) all.Add(w); }
+            foreach (var w in Arsenal050.ReadyIds()) { all.Add(w); if (!Arsenal050.CrateOnly(w)) all.Add(w); }
             return all[Random.Range(0, all.Count)];
         }
 
@@ -285,7 +286,7 @@ namespace Ratms.Networking
         private static WeaponsMenuUI.WeaponId? PickNew050()
         {
             var all = new List<WeaponsMenuUI.WeaponId>();
-            foreach (var w in Arsenal050.ReadyIds()) { all.Add(w); if (w != WeaponsMenuUI.WeaponId.MysteryBox) all.Add(w); }
+            foreach (var w in Arsenal050.ReadyIds()) { all.Add(w); if (!Arsenal050.CrateOnly(w)) all.Add(w); }
             return all.Count > 0 ? all[Random.Range(0, all.Count)] : (WeaponsMenuUI.WeaponId?)null;
         }
 
@@ -506,6 +507,7 @@ namespace Ratms.Networking
                 int n = Arsenal050.IsNew(w) ? Arsenal050.Crate(w).n : ScarceAmount(w);
                 AddAmmoServer(team.index, w, n);
                 if (w == WeaponsMenuUI.WeaponId.MysteryBox) return (it.id, "¡CAJA MISTERIOSA!", new Color(1f, 0.75f, 1f));
+                if (w == WeaponsMenuUI.WeaponId.Moab) return (it.id, "¡¡UNA MOAB!!", new Color(1f, 0.6f, 0.2f));
                 return (it.id, Ratms.UI.Loc.Pack("+{0} {1}", n, WeaponsMenuUI.ShortNameEs(w)), new Color(1f, 0.9f, 0.4f));
             }
             var loot = CrateLoot[it.content % CrateLoot.Length];

@@ -236,20 +236,65 @@ namespace Ratms.Networking
                 var go = new GameObject("Pegamento");
                 glueSr = go.AddComponent<SpriteRenderer>();
                 Ratms.World.GameLights.Light(glueSr);
-                glueSr.sprite = WeaponArt.GlueSplat();
+                glueSr.sprite = WeaponArt.GluePuddle();   // 0.99.6
                 glueSr.sortingOrder = 57;
             }
+            GlueStrands(glued);   // 0.99.6
             if (glueSr == null) return;
             if (glueSr.gameObject.activeSelf != glued) glueSr.gameObject.SetActive(glued);
             if (!glued) return;
             var col = GetComponent<Collider2D>();
             Vector2 feet = col != null ? new Vector2(col.bounds.center.x, col.bounds.min.y) : (Vector2)transform.position;
             glueSr.transform.position = new Vector3(feet.x, feet.y, 0f);
-            glueSr.transform.localScale = Vector3.one * Mathf.Max(0.6f, SizeMul.Value) * 1.3f;
+            glueSr.transform.localScale = new Vector3(1f + 0.03f * Mathf.Sin(Time.time * 2.2f), 1f - 0.05f * Mathf.Sin(Time.time * 2.2f), 1f) * Mathf.Max(0.6f, SizeMul.Value) * 0.95f;
+        }
+
+        // ---- 0.99.6: hilos de cola entre la rata y el suelo; se estiran si algo la empuja ----
+        private LineRenderer[] strands;
+        private readonly Vector2[] strandFeet = new Vector2[6];
+        private static Material strandMat;
+
+        private void GlueStrands(bool on)
+        {
+            if (!on)
+            {
+                if (strands != null) { foreach (var l in strands) if (l != null) Destroy(l.gameObject); strands = null; }
+                return;
+            }
+            Vector2 c = health != null ? health.BodyCenter : (Vector2)transform.position;
+            float size = Mathf.Max(0.6f, SizeMul.Value), feetY = health != null ? health.FeetY : c.y - 0.4f;
+            if (strands == null)
+            {
+                if (strandMat == null) strandMat = new Material(Shader.Find("Sprites/Default"));
+                strands = new LineRenderer[strandFeet.Length];
+                for (int i = 0; i < strands.Length; i++)
+                {
+                    strandFeet[i] = new Vector2(c.x + (i - 2.5f) * 0.2f * size, feetY + 0.03f);
+                    var l = new GameObject("HiloDeCola").AddComponent<LineRenderer>();
+                    l.sharedMaterial = strandMat; l.positionCount = 7; l.sortingOrder = 58; l.numCapVertices = 2;
+                    l.startColor = new Color(0.98f, 0.86f, 0.3f, 0.95f); l.endColor = new Color(1f, 0.95f, 0.55f, 0.85f);
+                    strands[i] = l;
+                }
+            }
+            for (int i = 0; i < strands.Length; i++)
+            {
+                Vector2 b = c + new Vector2((i - 2.5f) * 0.11f, (i % 2 == 0 ? -0.05f : -0.2f)) * size;
+                float len = Vector2.Distance(strandFeet[i], b);
+                if (len > 2.6f * size) strandFeet[i] = new Vector2(b.x + (i - 2.5f) * 0.09f * size, feetY + 0.03f);   // se rompe y se vuelve a pegar
+                float thin = Mathf.Clamp(0.075f / Mathf.Max(0.5f, len * 1.6f), 0.018f, 0.075f);
+                strands[i].startWidth = thin * 1.7f; strands[i].endWidth = thin;
+                for (int k = 0; k < 7; k++)
+                {
+                    float t = k / 6f, sag = 4f * t * (1f - t);
+                    Vector2 p = Vector2.Lerp(strandFeet[i], b, t);
+                    strands[i].SetPosition(k, new Vector3(p.x + sag * 0.05f * Mathf.Sin(Time.time * 3f + i * 1.7f), p.y - sag * 0.1f / Mathf.Max(0.6f, len), 0f));
+                }
+            }
         }
 
         private void DestroyStatus2Visuals()
         {
+            GlueStrands(false);
             DestroyStatus3Visuals();
             if (glueSr != null) Destroy(glueSr.gameObject);
         }

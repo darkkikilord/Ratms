@@ -16,7 +16,7 @@ namespace Ratms.Networking
     public static class Arsenal050
     {
         /// <summary>¿Es un arma de la 0.50?</summary>
-        public static bool IsNew(W id) => (int)id >= 51 && (int)id <= 71;
+        public static bool IsNew(W id) => (int)id >= 51 && (int)id <= 75;
 
         /// <summary>¿Ya está hecha? (las que no, no salen en el TAB ni en las cajas)</summary>
         public static bool Ready(W id) => !IsNew(id) || id switch
@@ -25,6 +25,7 @@ namespace Ratms.Networking
             W.Fan or W.Magnet or W.Foam or W.Glue or W.Hornets or W.ShrinkRay or W.GrowRay => true,
             W.RatCannon or W.Cart or W.Plunger or W.Limpet or W.MysteryBox => true,
             W.Jetpack => true,   // 0.84
+            W.HeliGrenade or W.HeliGun or W.Moab or W.Worm => true,   // 0.99.6
             _ => false,
         };
 
@@ -51,6 +52,10 @@ namespace Ratms.Networking
             W.Limpet => "Bomba lapa",
             W.MysteryBox => "Caja misteriosa",
             W.Jetpack => "Jetpack",
+            W.HeliGrenade => "Helicóptero granadero",
+            W.HeliGun => "Helicóptero ametrallador",
+            W.Moab => "MOAB",
+            W.Worm => "Gusano de arena",
             _ => null,
         };
 
@@ -77,6 +82,10 @@ namespace Ratms.Networking
             W.Limpet => "W/S apunta. Mantén ESPACIO para lanzarla. Se pega a una rata y explota en un turno al azar. ¡Pásasela a otra tocándola!",
             W.MysteryBox => "ESPACIO: gira la ruleta y TODAS las ratas disparan a la vez la misma arma. Solo sale en cajas.",
             W.Jetpack => "Mantén ESPACIO para volar y ← → para dirigir. El depósito dura poco. ¡No gasta el turno: vuela, aterriza y dispara!",
+            W.HeliGrenade => "ESPACIO: pides un helicóptero por radio y lo pilotas tú. ← → vuela, W/S apunta y ESPACIO suelta la granada.",
+            W.HeliGun => "ESPACIO: pides un helicóptero por radio y lo pilotas tú. ← → vuela, W/S apunta y mantén ESPACIO para vaciar el cargador.",
+            W.Moab => "Haz clic en el mapa: un avión suelta la madre de todas las bombas. Cráter enorme y radiación varios turnos. ¡Lejos de los tuyos! Solo sale en cajas.",
+            W.Worm => "ESPACIO: montas un gusano gigante 5 segundos. Dirígelo con ← → y W/S: cava su túnel y arrolla a quien pille. ¡Ojo, que luego se derrumba!",
             _ => null,
         };
 
@@ -103,14 +112,20 @@ namespace Ratms.Networking
             W.Limpet => WeaponArt.Limpet(true),
             W.MysteryBox => WeaponArt.MysteryBox(),
             W.Jetpack => WeaponArt.Jetpack(),
+            W.HeliGrenade or W.HeliGun or W.Moab => WeaponArt.Radio(),
+            W.Worm => WeaponArt.WormThumper(),
             _ => null,
         };
 
         /// <summary>No hace falta tener brazos (se pide por radio, va sola...).</summary>
-        public static bool NoHands(W id) => id == W.Swap || id == W.Promise || id == W.Budget || id == W.Geyser || id == W.MysteryBox || id == W.Cart || id == W.RatCannon || id == W.Jetpack;
+        public static bool NoHands(W id) => id == W.Swap || id == W.Promise || id == W.Budget || id == W.Geyser || id == W.MysteryBox || id == W.Cart || id == W.RatCannon || id == W.Jetpack
+                                             || id == W.HeliGrenade || id == W.HeliGun || id == W.Moab || id == W.Worm;
 
         /// <summary>Se apunta con el ratón (clic en el mapa).</summary>
-        public static bool ClickTargeted(W id) => id == W.Swap || id == W.TiedBalloon || id == W.Geyser;
+        public static bool ClickTargeted(W id) => id == W.Swap || id == W.TiedBalloon || id == W.Geyser || id == W.Moab;
+
+        /// <summary>Solo sale en cajas (y sale menos que las demás).</summary>
+        public static bool CrateOnly(W id) => id == W.MysteryBox || id == W.Moab;
 
         /// <summary>Munición al empezar (null = no es de la 0.50). 0 = solo en cajas.</summary>
         public static int? DefaultAmmo(W id) => id switch
@@ -119,6 +134,7 @@ namespace Ratms.Networking
             W.Fireworks => 1, W.Boomerang => 2, W.Fan => 2, W.Magnet => 1, W.Foam => 2, W.Glue => 2, W.Hornets => 1,
             W.ShrinkRay => 2, W.GrowRay => 2, W.RatCannon => 1, W.Cart => 1, W.Plunger => 2, W.Limpet => 1,
             W.Jetpack => 2,
+            W.HeliGrenade => 1, W.HeliGun => 1, W.Worm => 1, W.Moab => 0,
             W.MysteryBox => 0,   // como la bomba bíblica: solo en cajas
             _ => null,
         };
@@ -127,6 +143,7 @@ namespace Ratms.Networking
         public static (int n, string text) Crate(W id) => id switch
         {
             W.MysteryBox => (1, "¡CAJA MISTERIOSA!"),
+            W.Moab => (1, "¡¡UNA MOAB!!"),
             W.Roulette or W.Boomerang or W.Fan or W.Foam or W.Glue or W.ShrinkRay or W.GrowRay or W.Plunger => (2, "+2 " + NameEs(id)),
             _ => (1, "+1 " + NameEs(id)),
         };
@@ -134,7 +151,7 @@ namespace Ratms.Networking
         /// <summary>Las de la 0.50 que ya existen (para las cajas).</summary>
         public static System.Collections.Generic.IEnumerable<W> ReadyIds()
         {
-            for (int i = 51; i <= 71; i++) if (Ready((W)i)) yield return (W)i;
+            for (int i = 51; i <= 75; i++) if (Ready((W)i)) yield return (W)i;
         }
     }
 }

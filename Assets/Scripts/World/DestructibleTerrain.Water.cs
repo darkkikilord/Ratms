@@ -34,6 +34,9 @@ namespace Ratms.World
             return n >= 2;
         }
 
+        /// <summary>¿Es tierra ese píxel del mapa?</summary>
+        public bool SolidPx(int x, int y) => Solid(x, y);
+
         private bool Filled(int i) { byte a = pixels[i].a; return a != 0 && a != DecorAlpha; }
     }
 }

@@ -158,6 +158,14 @@ namespace Ratms.Networking
         [ClientRpc]
         private void DigClientRpc(Vector2 worldPos, float worldRadius) { if (LiveOk) DestructibleTerrain.DigAllAt(worldPos, worldRadius); }
 
+        /// <summary>0.99.6 (Servidor) Túnel del gusano: como cavar, pero sin mirar en cada paso si algo se cae (se mira al acabar).</summary>
+        public void ServerTunnel(Vector2 worldPos, float worldRadius)
+        {
+            if (!IsServer) return;
+            RecordDig(worldPos, worldRadius);
+            DigClientRpc(worldPos, worldRadius);
+        }
+
         /// <summary>(Servidor) Pone sacos terreros (tierra nueva) en todos los PCs.</summary>
         public void ServerSandbags(Vector2 center, float w, float h)
         {
@@ -178,7 +186,7 @@ namespace Ratms.Networking
         }
 
         [ClientRpc]
-        private void FoamClientRpc(Vector2 center, float r) { if (LiveOk) DestructibleTerrain.FillFoamAll(center, r); }
+        private void FoamClientRpc(Vector2 center, float r) { if (LiveOk) { DestructibleTerrain.FillFoamAll(center, r); Fx.FoamPuff(center, r); } }
 
         [ClientRpc]
         private void CarveClientRpc(Vector2 worldPos, float worldRadius)

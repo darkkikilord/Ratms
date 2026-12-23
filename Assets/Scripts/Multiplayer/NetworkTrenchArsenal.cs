@@ -75,7 +75,7 @@ namespace Ratms.Networking
 
         private WeaponsMenuUI.WeaponId Equipped => menu != null ? menu.SelectedWeapon : WeaponsMenuUI.WeaponId.None;
 
-        public void CancelAll() { charging = false; force = 0f; }
+        public void CancelAll() { charging = false; force = 0f; HeliLeave(2f); }
 
         /// <summary>0.51: ¿está cargando un lanzamiento? y cuánto (0..1), para el sonido de carga.</summary>
         public bool IsCharging => charging && Equipped == chargingWeapon;
@@ -342,6 +342,7 @@ namespace Ratms.Networking
             if (laser != null) Destroy(laser.gameObject);
             if (sandbagGhost != null) Destroy(sandbagGhost.gameObject);
             if (canopy != null) Destroy(canopy.gameObject);
+            if (heliView != null) Destroy(heliView.gameObject);
             base.OnDestroy();
         }
 

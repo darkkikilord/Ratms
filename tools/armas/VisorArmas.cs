@@ -27,6 +27,23 @@ public static class VisorArmas
             }
             bmp.Save(a[0], ImageFormat.Png);
         }
+        // 0.99.6: segunda lámina, con lo que sale en la partida
+        var big = new[] { WeaponIcons.HeliBody(), WeaponIcons.HeliRotor(0), WeaponIcons.MoabBomb(), WeaponIcons.WormHead(0), WeaponIcons.WormHead(1), WeaponIcons.WormRing(), WeaponIcons.RadSign(), WeaponIcons.GluePuddle() };
+        using (var bmp = new Bitmap(4 * 400, 2 * 400))
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.Clear(Color.FromArgb(120, 160, 190)); g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+            for (int i = 0; i < big.Length; i++)
+            {
+                var px = big[i].Bake(); int n = big[i].N;
+                using (var b = new Bitmap(n, n))
+                {
+                    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { var c = px[y * n + x]; b.SetPixel(x, n - 1 - y, Color.FromArgb(c.a, c.r, c.g, c.b)); }
+                    g.DrawImage(b, new Rectangle(i % 4 * 400 + 8, i / 4 * 400 + 8, n * 4, n * 4));
+                }
+            }
+            bmp.Save(a[0].Replace(".png", "_partida.png"), ImageFormat.Png);
+        }
         Console.WriteLine($"{ids.Length - missing} iconos, {missing} sin dibujo, {sw.ElapsedMilliseconds} ms -> {a[0]}");
     }
 }

@@ -203,7 +203,7 @@ namespace Ratms.Networking
                     f.At(0, -2); f.Box(0, -12, 12, 9, Navy, 1.4f, 3).Box(0, -2, 19, 15, Skin, 5, 6);
                     f.Bar(-7, 4, -8.6f, 13, 2.4f, Skin).Bar(-2.4f, 5, -2.8f, 17, 2.5f, Skin).Bar(2.6f, 5, 3.2f, 16, 2.5f, Skin).Bar(7.2f, 3, 9.6f, 11, 2.2f, Skin).Bar(-8, -3, -15, 3, 2.6f, Skin);
                     f.Ring(-4, -4, 7, 1, Skin, -40, 60, false); break;
-                default: return null;
+                default: return Draw3(f, id);
             }
             return f;
         }

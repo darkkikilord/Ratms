@@ -37,6 +37,8 @@ namespace Ratms.Networking
             W.Plunger => WeaponArt.Plunger(),
             W.Limpet => WeaponArt.Limpet(false),
             W.MysteryBox => WeaponArt.MysteryBox(),
+            W.HeliGrenade or W.HeliGun or W.Moab => WeaponArt.Radio(),
+            W.Worm => WeaponArt.WormThumper(),
             _ => null,
         };
 
@@ -91,6 +93,24 @@ namespace Ratms.Networking
                     endTurnIn = 5.5f;
                     return true;
                 }
+                case W.HeliGrenade:
+                case W.HeliGun:
+                    if (!fireDown) return false;
+                    StartHeli((byte)(id == W.HeliGun ? 2 : 1));
+                    endTurnIn = HeliSeconds + 3f;   // al irse el helicóptero se acorta
+                    return true;
+                case W.Moab:
+                {
+                    if (!TryClick(out var p)) return false;
+                    MoabServerRpc(p, movement == null || movement.FacingRight);
+                    endTurnIn = 17f;
+                    return true;
+                }
+                case W.Worm:
+                    if (!fireDown || movement == null) return false;
+                    movement.StartWorm();
+                    endTurnIn = NetworkPlayerMovement.WormSeconds + 5f;
+                    return true;
                 case W.Roulette:
                     if (!fireDown) return false;
                     RouletteServerRpc(dir);
@@ -473,7 +493,7 @@ namespace Ratms.Networking
             NewFxClientRpc(2, vent, Vector2.up);   // rugido y polvo
             yield return new WaitForSeconds(0.7f);
             NetworkDestructibleTerrain.Instance?.ServerDig(vent + Vector2.down * 0.15f, 0.5f);
-            NewFxClientRpc(3, vent, Vector2.up);   // ¡FLUSH!
+            NewFxClientRpc(3, vent, Vector2.up);   // ¡FLUSH! (y el chorro que se ve)
             var launched = new HashSet<NetworkHealth>();
             for (float t = 0f; t < 2.4f; t += 0.12f)
             {
@@ -851,6 +871,7 @@ namespace Ratms.Networking
                     Sfx.Play(Sfx.Id.Splash, 1f);
                     Sfx.Play(Sfx.Id.Whoosh, 0.8f);
                     Fx.Splash(a);
+                    StartCoroutine(GeyserLook(a, 2.4f));
                     WorldDamagePopup.SpawnImpact(a + Vector2.up * 1.6f, "¡FLUSH!", new Color(0.75f, 0.65f, 0.4f));
                     cam?.Shake(0.3f, 0.5f);
                     break;
@@ -927,11 +948,32 @@ namespace Ratms.Networking
                     Sfx.Play(Sfx.Id.Twang, 1f);
                     WorldDamagePopup.SpawnImpact(Vector2.Lerp(a, b, 0.5f) + Vector2.up * 0.8f, "¡ATADAS!", new Color(0.9f, 0.75f, 0.5f));
                     break;
+                case 19:  // 0.99.6: por radio
+                    Sfx.Play(Sfx.Id.Beep, 0.8f);
+                    WorldDamagePopup.SpawnImpact(a + Vector2.up * 1.2f, "¡AQUÍ RATA-1, MANDAD EL PÁJARO!", new Color(0.7f, 1f, 0.6f));
+                    break;
                 case 18:  // ¡todas a la vez!
                     Sfx.Play(Sfx.Id.Choir, 0.6f);
                     WorldDamagePopup.SpawnImpact(a + Vector2.up * 1.6f, "¡TODAS A LA VEZ!", new Color(1f, 0.75f, 1f));
                     cam?.ToggleOverview();
                     break;
+            }
+        }
+
+        /// <summary>0.99.6: la columna de agua: sube, aguanta y se viene abajo.</summary>
+        public static IEnumerator GeyserLook(Vector2 vent, float seconds)
+        {
+            Distortion.Shockwave(vent, 2.4f, 0.7f);
+            float next = 0f;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                if (t >= next)
+                {
+                    next += 0.028f;
+                    Fx.GeyserJet(vent, Mathf.Clamp01(0.25f + t * 3f) * Mathf.Clamp01((seconds - t) * 1.6f + 0.15f));
+                }
+                Distortion.Heat(vent + Vector2.up * 3f, 1.4f, 0.4f);
+                yield return null;
             }
         }
 
@@ -949,6 +991,7 @@ namespace Ratms.Networking
         // ==============================================================
         private void NewLateUpdate(bool mine, W id)
         {
+            HeliLateUpdate(mine);   // 0.99.6
             // Si cambias de arma con medio desatascador puesto, se olvida.
             if (IsOwner && id != W.Plunger && plungerStage != 0) plungerStage = 0;
         }

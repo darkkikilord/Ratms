@@ -203,6 +203,9 @@ namespace Ratms.Testing
             if (role == "perf") { yield return RunPerf(); yield break; }   // 0.83
             if (role == "lights" || role == "lightsperf") { yield return RunLights(role == "lightsperf"); yield break; }   // 0.99.2
             if (role.StartsWith("particles")) { yield return RunParticles(role == "particles2"); yield break; }   // 0.99.5
+            if (role == "slump") { yield return RunSlump(); yield break; }   // 0.99.6
+            if (role == "lava") { yield return RunLava(); yield break; }
+            if (role == "big" || role == "bigfx") { yield return RunBig(role == "bigfx"); yield break; }   // 0.99.6
             if (role == "menuart") { yield return RunMenuArt(); yield break; }
             if (role == "pools") { yield return RunPools(); yield break; }   // 0.99.3
             if (role == "shapes") { yield return RunShapes(); yield break; }
@@ -410,6 +413,7 @@ namespace Ratms.Testing
             }
             yield return Capture("M01_host_partida");
             StartCoroutine(PoolWatcher("anfitrión"));   // 0.99.3
+            StartCoroutine(BigWatcher());   // 0.99.6
             NetworkTurnManager.Instance.TestRainServer(700);
 
             int myTurns = 0;
@@ -584,6 +588,7 @@ namespace Ratms.Testing
                     yield return Capture("C04_cliente_reconectado");
                     continue;   // a esperar mi turno otra vez
                 }
+                else if (bigTurn < 2) yield return ClientBigWeapon(mine, bigTurn++);   // 0.99.6: gusano y helicóptero desde el cliente
                 else
                 {
                     Log("Cliente: tras reconectar me ha tocado turno ✓ · ahora me voy A PROPÓSITO (el host debería ganar ya)");

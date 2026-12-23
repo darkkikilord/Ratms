@@ -44,6 +44,7 @@ namespace Ratms.Networking
             Kind.Glue => 6f,
             Kind.HornetNest => 2.5f,
             Kind.Swarm => 10f,
+            Kind.HeliGrenade => 2.4f,
             _ => 0f,
         };
 
@@ -71,6 +72,8 @@ namespace Ratms.Networking
                 case Kind.Foam:
                 case Kind.Glue:
                     return new PhysicsMaterial2D("Pringue") { friction = 1f, bounciness = 0f };
+                case Kind.HeliGrenade:
+                    return new PhysicsMaterial2D("GranadaAerea") { friction = 0.95f, bounciness = 0.18f };
                 case Kind.HornetNest:
                     return new PhysicsMaterial2D("Avispero") { friction = 0.5f, bounciness = 0.2f };
                 case Kind.Limpet:
@@ -83,6 +86,8 @@ namespace Ratms.Networking
             }
             return null;
         }
+
+        private static readonly ContactPoint2D[] heliTouch = new ContactPoint2D[1];
 
         private void FunFixedTick()
         {
@@ -107,6 +112,9 @@ namespace Ratms.Networking
                     break;
                 case Kind.Magnet:
                     if (age > 0.7f) MagnetTick();
+                    break;
+                case Kind.HeliGrenade:   // en el suelo no se va rodando
+                    if (age > 0.3f && Physics2D.GetContacts(rb, heliTouch) > 0) { rb.angularVelocity *= 0.85f; rb.linearVelocity = new Vector2(rb.linearVelocity.x * 0.88f, rb.linearVelocity.y); }
                     break;
                 case Kind.Foam:
                     if (foamCenter.HasValue) FoamTick();
@@ -394,6 +402,7 @@ namespace Ratms.Networking
             switch (Type)
             {
                 case Kind.Firework: FireworkBurst(at); return true;
+                case Kind.HeliGrenade: Explode(at, 2.9f, 55, 12f); return true;
                 case Kind.FireworkStar: StarPop(at); return true;
                 case Kind.Boomerang:
                     FunFxClientRpc(2, at, Vector2.down);
@@ -524,9 +533,8 @@ namespace Ratms.Networking
                 case 6: Sfx.Play(Sfx.Id.Squelch, 0.7f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.6f, "¡FSSSSHH!", new Color(1f, 0.95f, 0.7f)); break;
                 case 7:
                     Sfx.Play(Sfx.Id.Squelch, 1f, 0.1f);
-                    Fx.Sparks(at, 14, new Color(1f, 0.9f, 0.35f, 1f), 1.5f, 4.5f);
-                    for (int i = 0; i < 14; i++)
-                        Ratms.World.DestructibleTerrain.StainAtWorld(at + Random.insideUnitCircle * 1.3f, new Color32(236, 214, 92, 255), 2, 0.9f);
+                    Fx.GlueBurst(at);
+                    Fx.GlueCoat(at, 1.5f);
                     WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.5f, "¡SPLOTCH!", new Color(1f, 0.92f, 0.45f));
                     break;
                 case 8:
@@ -577,6 +585,7 @@ namespace Ratms.Networking
                 case Kind.FireworkStar: s = WeaponArt.FireworkStar(); size = 1.9f; spin = 200f; return true;
                 case Kind.Boomerang: s = WeaponArt.Boomerang(); size = 0.85f; spin = -900f; return true;
                 case Kind.Magnet: s = WeaponArt.MagnetIcon(); size = 0.9f; return true;
+                case Kind.HeliGrenade: s = WeaponArt.HeliGrenade(); size = 1.1f; spin = 420f; return true;
                 case Kind.Foam: s = WeaponArt.FoamBlob(); size = 1f; spin = 180f; return true;
                 case Kind.Glue: s = WeaponArt.GlueBlob(); size = 1f; spin = 120f; return true;
                 case Kind.HornetNest: s = WeaponArt.HornetNest(); size = 1f; spin = 150f; return true;
@@ -590,6 +599,10 @@ namespace Ratms.Networking
         {
             switch (Type)
             {
+                case Kind.HeliGrenade:
+                    if (Time.time >= nextSpark) { nextSpark = Time.time + 0.04f; Fx.TrailPuff(art.transform.position); }
+                    if (Mathf.Repeat((Time.time - spawnTime) * (1.5f + (Time.time - spawnTime) * 2f), 1f) < 0.3f) Ratms.World.GameLights.Add(art.transform.position, 1.4f, new Color(1f, 0.25f, 0.15f), 1.3f);
+                    break;
                 case Kind.Firework:
                     if (Time.time >= nextSpark) { nextSpark = Time.time + 0.03f; Fx.Sparks(art.transform.position, 2, new Color(1f, 0.8f, 0.35f, 1f), 0.5f, 1.8f); }
                     break;

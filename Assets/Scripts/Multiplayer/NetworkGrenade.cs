@@ -282,6 +282,8 @@ namespace Ratms.Networking
                 rb.AddForce(impulse, ForceMode2D.Impulse);
         }
 
+        private Vector2 trailAt;
+
         private void Update()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGrenade.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
@@ -293,7 +295,20 @@ namespace Ratms.Networking
             if (IsDynamite.Value && Time.time >= nextFuseSpark)
             {
                 nextFuseSpark = Time.time + 0.07f;
-                Fx.Sparks((Vector2)transform.position + Vector2.up * (WeaponArt.DynamiteFusePx / 58f), 2, new Color(1f, 0.85f, 0.3f, 1f), 0.6f, 1.6f);
+                Vector2 tip = (Vector2)transform.position + Vector2.up * (WeaponArt.DynamiteFusePx / 58f);
+                Fx.Sparks(tip, 3, new Color(1f, 0.85f, 0.3f, 1f), 0.8f, 2.4f);
+                Fx.FuseSmoke(tip);   // 0.99.6
+            }
+            // 0.99.6: la mecha alumbra; cuanto menos queda, más deprisa parpadea
+            if (IsDynamite.Value)
+            {
+                float hurry = Mathf.Lerp(26f, 7f, Mathf.Clamp01(timeRemaining / 4f));
+                Ratms.World.GameLights.Add((Vector2)transform.position + Vector2.up * 0.35f, timeRemaining < 1f ? 3f : 2f, Ratms.World.GameLights.Fire, 1.1f + 0.7f * Mathf.Sin(Time.time * hurry));
+            }
+            else if (rb != null && Time.time >= nextFuseSpark)
+            {
+                nextFuseSpark = Time.time + 0.045f;
+                if (((Vector2)transform.position - trailAt).sqrMagnitude > 0.02f) { trailAt = transform.position; Fx.FuseSmoke(trailAt); }
             }
 
             if (!IsServer || exploded) return;

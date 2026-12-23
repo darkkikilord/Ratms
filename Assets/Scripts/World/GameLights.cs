@@ -51,7 +51,7 @@ namespace Ratms.World
         public static Color Ambient { get; private set; } = Color.white;
 
         // ---------- Materiales ----------
-        private static Material lit, ground, rat, glow, smoke, flame, ember;
+        private static Material lit, ground, rat, glow, smoke, flame, ember, falling;
         public static Material Lit => lit != null ? lit : lit = Make("Luz/Iluminado", "Iluminado");
         public static Material Ground
         {
@@ -74,6 +74,8 @@ namespace Ratms.World
         }
         /// <summary>0.99.5: tierra al rojo de los cráteres.</summary>
         public static Material Ember => ember != null ? ember : ember = Make("Luz/Brasa", "Brasa");
+        /// <summary>0.99.6: tierra que se derrumba.</summary>
+        public static Material Falling => falling != null ? falling : falling = Make("Luz/Derrumbe", "Derrumbe");
         private static Material Make(string path, string name)
         {
             var sh = Resources.Load<Shader>(path);

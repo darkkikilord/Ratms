@@ -46,7 +46,7 @@ namespace Ratms.Networking
             if (w == W.Flamethrower || w == W.WaterGun || w == W.Jetpack) return Kind.Hold;
             if (w == W.Bazooka || w == W.Grenade || w == W.ClusterBomb || NetworkTrenchArsenal.UsesTrajectory(w)) return Kind.Charge;
             if (w == W.Dynamite || w == W.Mine || w == W.RatBomb || w == W.RabidRat || w == W.GrannyRat || w == W.StinkRat
-                || w == W.Mole || w == W.Stampede || w == W.Cart) return Kind.Drop;
+                || w == W.Mole || w == W.Stampede || w == W.Cart || w == W.Worm || w == W.HeliGrenade || w == W.HeliGun) return Kind.Drop;
             return Kind.Instant;
         }
 

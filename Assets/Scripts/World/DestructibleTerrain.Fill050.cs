@@ -45,6 +45,31 @@ namespace Ratms.World
         /// <summary>¿Pisa hielo? (mira un poco por debajo de los pies)</summary>
         public static bool IsIceAtWorld(Vector2 feet) => AlphaAtWorld(feet + Vector2.down * 0.06f) == IceAlpha;
 
+        /// <summary>
+        ///  0.99.6 — Color de la espuma en un píxel: burbujas redondas pegadas unas a otras, cada
+        ///  una con su luz arriba a la izquierda. Depende solo del sitio (no del tamaño de la
+        ///  bola): al crecer por pasos el dibujo casa.
+        /// </summary>
+        private static Color32 FoamPixel(int x, int y, Color32 light, Color32 mid, Color32 dark, Color32 hole)
+        {
+            const int S = 9;
+            int gx = x / S, gy = y / S, best = int.MaxValue, second = int.MaxValue, bx = 0, by = 0, big = 0;
+            for (int j = gy - 1; j <= gy + 1; j++)
+                for (int i = gx - 1; i <= gx + 1; i++)
+                {
+                    int h = ((i * 73856093) ^ (j * 19349663)) & 0x7fffffff;
+                    int cx = i * S + h % S, cy = j * S + h / 11 % S, rr = h / 131 % 14;
+                    int d = (x - cx) * (x - cx) + (y - cy) * (y - cy) - rr;
+                    if (d < best) { second = best; best = d; bx = x - cx; by = y - cy; big = rr; }
+                    else if (d < second) second = d;
+                }
+            if (second - best < 4) return Color32.Lerp(mid, dark, 0.7f);   // la junta entre dos burbujas
+            if (big == 13 && best < -4) return hole;                  // alguna ha reventado
+            int l = by - bx;                                          // luz de arriba a la izquierda
+            if (bx < 0 && by > 0 && l >= 4 && l <= 6 && best < 8) return new Color32(255, 252, 232, 255);
+            return l > 2 ? light : l < -4 ? Color32.Lerp(mid, dark, 0.45f) : mid;
+        }
+
         /// <summary>Bola de espuma de poliuretano (crema con burbujas) de radio <paramref name="worldR"/>.</summary>
         public void FillFoam(Vector2 center, float worldR)
         {
@@ -70,10 +95,7 @@ namespace Ratms.World
                     if (d2 > r2 + wob * r) continue;
                     int idx = y * textureWidth + x;
                     if (IsSolidPixel(pixels[idx])) continue;
-                    float k = Mathf.Sqrt(d2) / r;
-                    Color32 c = dy > r * 0.35f && dx < 0 ? light : k > 0.86f ? dark : mid;
-                    if (((x * 13 + y * 29) % 23) == 0 || ((x * 7 + y * 5) % 31) == 0) c = hole;   // burbujitas
-                    pixels[idx] = c;
+                    pixels[idx] = FoamPixel(x, y, light, mid, dark, hole);
                 }
             MarkSolidChanged(x0, y0, x1, y1);
             AnchorPixelRect(x0, y0, x1, y1);   // 0.50: la espuma no se desploma

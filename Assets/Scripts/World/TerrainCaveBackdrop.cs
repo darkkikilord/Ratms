@@ -73,8 +73,44 @@ namespace Ratms.World
             Build();
         }
 
+        private static TerrainCaveBackdrop current;
+        private int[] line;          // hasta dónde llega el fondo en cada columna
+        private Texture2D shown;
+
+        /// <summary>
+        ///  0.99.6: el suelo se ha hundido entre las columnas <paramref name="x0"/> y <paramref name="x1"/>.
+        ///  El fondo de cueva baja con él; si no, quedaba la silueta oscura del cerro que ya no está.
+        ///  A los lados baja en cuesta, para que no se vea un corte recto.
+        /// </summary>
+        public static void Lower(DestructibleTerrain t, int x0, int x1)
+        {
+            var me = current;
+            if (me == null || me.line == null || me.shown == null || me.line.Length != t.WidthPx) return;
+            int w = me.line.Length;
+            var to = new int[w];
+            for (int x = 0; x < w; x++)
+            {
+                to[x] = me.line[x];
+                if (x < x0 || x > x1) continue;
+                int y = Mathf.Min(me.line[x] + me.insetBelowSurfacePx, t.HeightPx - 1);
+                while (y > 0 && !t.SolidPx(x, y)) y--;
+                to[x] = Mathf.Min(to[x], y + 1 - me.insetBelowSurfacePx);
+            }
+            for (int x = 1; x < w; x++) to[x] = Mathf.Min(to[x], to[x - 1] + 2);
+            for (int x = w - 2; x >= 0; x--) to[x] = Mathf.Min(to[x], to[x + 1] + 2);
+            var data = me.shown.GetPixelData<Color32>(0);
+            bool any = false;
+            for (int x = 0; x < w; x++)
+            {
+                for (int y = Mathf.Max(0, to[x]); y < me.line[x]; y++) { data[y * w + x] = default; any = true; }
+                me.line[x] = to[x];
+            }
+            if (any) me.shown.Apply(false);
+        }
+
         private void Build()
         {
+            current = this;
             var terrainGen = Object.FindFirstObjectByType<TerrainGenerator>();
             var terrain = Object.FindFirstObjectByType<DestructibleTerrain>();
             if (terrainGen == null || terrain == null)
@@ -117,9 +153,11 @@ namespace Ratms.World
             // 0.90: con escenario, las cuevas llevan su propio fondo (ladrillo, cajas, hielo...), más oscuro cuanto más hondo
             var themeC = bm != null && bm.Current != null ? Scenery.SceneryThemes.For(bm.Current.type) : null;
             var caveTex = themeC != null ? themeC.Cave(new System.Random(7)) : null;
+            line = new int[w]; shown = tex;
             for (int x = 0; x < w; x++)
             {
                 int surfaceY = heightLine[x] - Mathf.Max(0, insetBelowSurfacePx);
+                line[x] = Mathf.Clamp(surfaceY, 0, h);
                 for (int y = 0; y < h; y++)
                 {
                     if (y < surfaceY && caveTex != null)

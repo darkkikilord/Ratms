@@ -793,6 +793,8 @@ namespace Ratms.Networking
                 return;
             }
 
+            if (WormOn.Value || (trench != null && trench.HeliTick())) { inputX = 0f; return; }   // 0.99.6: en el gusano o pilotando
+
             inputX = TestInputX ?? Ratms.UI.Controls.Horizontal;   // 0.30: teclas reasignables
             if (Chaos.On(ChaosMod.Reversed)) inputX = -inputX;   // 0.84: modo Caos
             if (Lured) inputX = LureInput();   // ¡huele a queso! no hay quien la pare
@@ -1246,6 +1248,9 @@ namespace Ratms.Networking
 
         private void ScheduleEndTurn() => ScheduleEndTurn(endTurnDelay);
 
+        /// <summary>0.99.6 (Dueño) El arma larga ha terminado: el turno acaba dentro de <paramref name="seconds"/>.</summary>
+        public void EndTurnIn(float seconds) { if (IsOwner && endTurnTimer >= 0f) endTurnTimer = seconds; }
+
         private void ScheduleEndTurn(float seconds)
         {
             endTurnTimer = seconds;
@@ -1306,9 +1311,13 @@ namespace Ratms.Networking
             RatVoice.Say(this, RatVoice.Kind.Hup, 0.7f);   // 0.33
         }
 
+        /// <summary>0.99.6 (Servidor) Hasta cuándo no cuenta la caída (la MOAB quita 90 justos, sin el batacazo).</summary>
+        [System.NonSerialized] public float NoFallUntil;
+
         [ServerRpc]
         private void RequestFallDamageServerRpc(int amount)
         {
+            if (Time.time < NoFallUntil) return;
             var hp = GetComponent<NetworkHealth>();
             if (hp == null || hp.IsDead.Value) return;
             hp.ApplyDamageServer(amount, transform.position, DamageType.Fall);
@@ -1355,6 +1364,7 @@ namespace Ratms.Networking
             // tienen "dentro". Si por lo que sea el cuerpo acaba DENTRO de la
             // tierra, nada lo empujaría fuera y caería a través del mapa.
             velocityBeforeHit = rb.linearVelocity;   // 0.84: para el rebote de las ratas de goma
+            if (IsOwner && WormFixedTick()) return;   // 0.99.6: montada en el gusano
             if (IsOwner) { UnstuckFromTerrain(); SwimFixedTick(); }
             // 0.50: estados raros (globo atado, pegada, carrito, cañón...) — NetworkPlayerMovement.Status.cs
             if (IsOwner && StatusFixedTick()) return;

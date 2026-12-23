@@ -259,9 +259,10 @@ namespace Ratms.Networking
         }
 
         /// <summary>Caída: el polvo sale hacia los dos lados (<paramref name="k"/> 0..1 = lo fuerte que ha sido).</summary>
-        public static void LandDust(Vector2 feet, float k)
+        /// <param name="deep">a qué hondura mira el color (en un derrumbe, la tierra y no la hierba de encima)</param>
+        public static void LandDust(Vector2 feet, float k, float deep = 0.12f)
         {
-            if (!DestructibleTerrain.TrySampleColorAround(feet + Vector2.down * 0.12f, 0.12f, out var c)) return;
+            if (!DestructibleTerrain.TrySampleColorAround(feet + Vector2.down * deep, 0.12f, out var c)) return;
             var fx = I;
             DustPuffs++;
             Color d = DustColor(c, 1.3f);

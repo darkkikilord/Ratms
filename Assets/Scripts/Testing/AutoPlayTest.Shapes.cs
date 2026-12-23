@@ -59,6 +59,8 @@ namespace Ratms.Testing
                       shapeOk && rats.Count == 9 && buried == 0 && dead == 0,
                       $"Mapa {shape}: forma {shapeOk}, {rats.Count} ratas, {buried} enterradas, {dead} muertas");
 
+                int loose = DestructibleTerrain.First.TestLoose();
+                Check($"Mapa {shape} → celdas sin apoyo recién hecho: {loose}", loose == 0, $"Mapa {shape}: se derrumba solo ({loose} celdas)");   // 0.99.6
                 CameraFollow.Instance?.ToggleOverview();
                 yield return new WaitForSeconds(1.6f);
                 yield return Capture($"F{i + 1}_{shape.ToString().ToLower()}");

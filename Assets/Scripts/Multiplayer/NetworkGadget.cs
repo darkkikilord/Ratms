@@ -39,6 +39,8 @@ namespace Ratms.Networking
             WaterBalloon = 21,
             // 0.50 (NetworkGadget.Fun.cs)
             Firework = 22, FireworkStar = 23, Boomerang = 24, Magnet = 25, Foam = 26, Glue = 27, HornetNest = 28, Swarm = 29, Limpet = 30,
+            // 0.99.6
+            HeliGrenade = 31,
         }
 
         /// <summary>¿Es una rata que anda sola?</summary>

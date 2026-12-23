@@ -120,7 +120,8 @@ namespace Ratms.World
         // (0.19) Zona que ha cambiado de SÓLIDO/AIRE desde el último collider:
         // los contornos solo rehacen ese trozo de su rejilla. "Todo" tras
         // cargar un mapa nuevo.
-        private bool solidChangedAll = true;
+        private bool solidChangedAllRaw = true;
+        private bool solidChangedAll { get => solidChangedAllRaw; set { solidChangedAllRaw = value; if (value) NoteAllCells(); } }
         private bool hasSolidChange;
         private RectInt solidChange;
 
@@ -137,6 +138,7 @@ namespace Ratms.World
 
         private void MarkSolidChanged(int xmin, int ymin, int xmax, int ymax)
         {
+            NoteCells(xmin, ymin, xmax, ymax);   // 0.99.6: el derrumbe lleva su cuenta por celdas
             if (solidRects.Count < 64) solidRects.Add(new RectInt(xmin, ymin, xmax - xmin, ymax - ymin));
             else solidChangedAll = true;   // demasiados cambios sueltos: se rehace todo
             if (!hasSolidChange) { solidChange = new RectInt(xmin, ymin, xmax - xmin, ymax - ymin); hasSolidChange = true; return; }
@@ -265,7 +267,8 @@ namespace Ratms.World
         private void LateUpdate()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: DestructibleTerrain.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            if (pendingAt > 0f && Time.time >= pendingAt) FlushPending();   // 0.80: el escombro llega al suelo
+            if (pendingAt > 0f && Time.time >= pendingAt) FlushRubble();   // 0.80: el escombro llega al suelo
+            SlumpTick();   // 0.99.6: la tierra que se derrumba
             if (dirty)
             {
                 Rebuild();
@@ -348,6 +351,7 @@ namespace Ratms.World
         public void ApplyPixels(Color32[] srcPixels, int srcWidth, int srcHeight)
         {
             pendingIdx.Clear(); pendingCol.Clear(); pendingAt = -1f;   // 0.80: mapa nuevo, sin escombro pendiente
+            held = null; SettleSlump(float.MaxValue);   // 0.99.6
             LastRegenTime = Time.time; RegenCount++;
             if (srcPixels == null)
             {

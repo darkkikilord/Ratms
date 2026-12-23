@@ -102,8 +102,16 @@ namespace Ratms.World
             t.solidChangedAll = true; t.dirty = true;
         }
 
-        /// <summary>Pone YA la tierra de escombro pendiente (solo donde aún hay aire).</summary>
+        /// <summary>Pone YA toda la tierra que está en el aire: el escombro y la que se derrumba.</summary>
         public void FlushPending()
+        {
+            DropPlan();
+            FlushRubble();
+            SettleSlump(float.MaxValue);
+        }
+
+        /// <summary>Pone YA la tierra de escombro pendiente (solo donde aún hay aire).</summary>
+        private void FlushRubble()
         {
             using var perfScope = Ratms.World.PerfProbe.Time("Terreno: escombro");   // 0.83: prueba de rendimiento
             pendingAt = -1f;

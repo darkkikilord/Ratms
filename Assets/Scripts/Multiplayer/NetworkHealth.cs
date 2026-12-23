@@ -549,21 +549,28 @@ namespace Ratms.Networking
             {
                 Sfx.Play(Sfx.Id.Ouch, 0.25f, 0.15f);   // golpe sordo; el quejido es la voz de la rata
                 RatVoice.Say(this, amount >= 25 ? RatVoice.Kind.Hurt : RatVoice.Kind.Ouch);
-                if (laughs && Random.value < 0.35f)
+                if (laughs && Random.value < 0.35f && Time.time >= nextHurtQuip)   // 0.99.6: a balazos no se amontonan
+                {
+                    nextHurtQuip = Time.time + 1.1f;
                     WorldDamagePopup.SpawnImpact(BodyCenter + Vector2.up * 0.9f, RatLines.Mix(HurtQuips, RatLines.MemeHurt), new Color(1f, 0.75f, 0.6f));
+                }
             }
 
             // RISA: la rata que tiene el turno se ríe de su víctima (siempre si
             // la mata, a veces si solo la hiere). Humor negro de trinchera.
             var attacker = CurrentTurnRat();
-            if (laughs && attacker != null && attacker.gameObject != gameObject && (lethal || Random.value < 0.45f))
+            if (laughs && attacker != null && attacker.gameObject != gameObject && (lethal || (Random.value < 0.45f && Time.time >= nextLaugh)))
             {
+                nextLaugh = Time.time + 1.3f;
                 var ah = attacker.GetComponent<NetworkHealth>();
                 Vector2 at = (ah != null ? ah.BodyCenter : (Vector2)attacker.transform.position) + Vector2.up * 0.95f;
                 WorldDamagePopup.SpawnImpact(at, RatLines.Mix(Laughs, RatLines.MemeLaughs), new Color(1f, 0.9f, 0.35f));
                 RatVoice.Say(attacker, RatVoice.Kind.Laugh, lethal ? 1f : 0.8f);   // 0.33: se ríe con SU voz
             }
         }
+
+        private float nextHurtQuip;
+        private static float nextLaugh;
 
         private static readonly string[] HurtQuips =
         {

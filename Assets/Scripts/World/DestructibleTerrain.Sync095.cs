@@ -77,7 +77,8 @@ namespace Ratms.World
             {
                 t.solidChangedAll = true;
                 t.dirty = true;
-                t.ComputeAnchors();
+                // 0.99.6: las islas y lo que colgaba son los del mapa recién hecho (el mismo en todos los PCs)
+                if (t.anchored == null) t.ComputeAnchors(); else t.ClearEmptyAnchors(0, 0, w - 1, h - 1);
                 t.Rebuild();
                 t.dirty = false;
                 ShapeChanged?.Invoke();

@@ -28,6 +28,16 @@ namespace Ratms.Networking
 
         /// <summary>Combustible que queda (0..1), para el medidor.</summary>
         public float JetFuel01 => Mathf.Clamp01(jetFuel / JetSeconds);
+        /// <summary>Medidor bajo el marcador: jetpack, gusano o helicóptero.</summary>
+        public bool TryGauge(WeaponsMenuUI menu, out float k, out string label)
+        {
+            k = 0f; label = "";
+            if (IsOwner && WormOn.Value) { k = WormTime01; label = "Gusano"; return true; }
+            if (IsOwner && trench != null && trench.HeliMode.Value != 0) { k = trench.HeliGauge01; label = trench.HeliMode.Value == 2 ? "Balas" : "Tiempo"; return true; }
+            if (menu == null || menu.SelectedWeapon != WeaponsMenuUI.WeaponId.Jetpack) return false;
+            k = JetFuel01; label = "Combustible";
+            return true;
+        }
         /// <summary>Simula mantener ESPACIO con el jetpack. Solo AutoPlayTest.</summary>
         public bool TestJetHeld { set => testJetHeld = value; }
 

@@ -236,16 +236,15 @@ namespace Ratms.Networking
                 }
                 Text(new Rect(panel.x - 200f, panel.y + panelSize.y + 4f, panel.width + 400f, 24f), weaponText, windStyle);
                 // 0.84: depósito del jetpack
-                if (menu != null && menu.SelectedWeapon == WeaponsMenuUI.WeaponId.Jetpack && tm.CurrentRat != null)
+                if (tm.CurrentRat != null && tm.CurrentRat.TryGauge(menu, out float fuel, out string gaugeName))
                 {
-                    float fuel = tm.CurrentRat.JetFuel01;
                     var tank = new Rect(panel.center.x - 110f, panel.y + panelSize.y + 52f, 220f, 14f);
                     GUI.DrawTexture(tank, barBackTex);
                     var pcol = GUI.color;
                     GUI.color = fuel < 0.3f ? warningColor : new Color(1f, 0.72f, 0.25f);
                     GUI.DrawTexture(new Rect(tank.x, tank.y, tank.width * fuel, tank.height), barFillTex);
                     GUI.color = pcol;
-                    Text(new Rect(tank.x - 160f, tank.y - 6f, 150f, 26f), Ratms.UI.Loc.T("Combustible"), windStyle);
+                    Text(new Rect(tank.x - 160f, tank.y - 6f, 150f, 26f), Ratms.UI.Loc.T(gaugeName), windStyle);
                 }
                 // Lesiones de la rata del turno
                 string injuries = turnHealth != null ? turnHealth.InjuryText : "";

@@ -22,7 +22,7 @@ namespace Ratms.Networking
     {
         public struct TerrainOp : INetworkSerializable
         {
-            public byte k;          // 1 agujero · 2 pala · 3 sacos · 4 espuma · 5 derrumbe de cueva · 6 trozo suelto · 7 trozo aterriza
+            public byte k;          // 1 agujero · 2 pala · 3 sacos · 4 espuma · 5 derrumbe de cueva · 8 tierra que se derrumba (0.99.6)
             public Vector2 a, b, c;
             public float r;
             public int i0, i1, i2;
@@ -91,14 +91,12 @@ namespace Ratms.Networking
             Debug.Log($"[NetworkDestructibleTerrain] Historial del terreno enviado al cliente {rpc.Receive.SenderClientId}: {n} cambios");
         }
 
-        private readonly Dictionary<int, DestructibleTerrain.Chunk> replayChunks = new();
         private int replayedSoFar;
 
         [ClientRpc]
         private void HistoryClientRpc(TerrainOp[] ops, bool last, ClientRpcParams p = default)
         {
             if (IsServer) return;
-            if (replayedSoFar == 0) replayChunks.Clear();
             var t = FindFirstObjectByType<DestructibleTerrain>();
             foreach (var op in ops) Apply(op, t);
             replayedSoFar += ops.Length;
@@ -120,21 +118,7 @@ namespace Ratms.Networking
                 case 3: DestructibleTerrain.FillSandbagsAll(op.a, op.b.x, op.b.y); break;
                 case 4: DestructibleTerrain.FillFoamAll(op.a, op.r); break;
                 case 5: DestructibleTerrain.FillRubbleAll(op.a, op.r, op.b, op.c); break;
-                case 6:
-                    if (t == null) break;
-                    var ch = t.LiftChunk(new Vector2Int(op.i1, op.i2));
-                    if (ch != null)
-                    {
-                        replayChunks[op.i0] = ch;
-                        // Si aterriza después (en directo), que lo encuentre
-                        falling[op.i0] = (ch, null, (int)op.r);
-                    }
-                    break;
-                case 7:
-                    if (t != null && replayChunks.TryGetValue(op.i0, out var c2) && (int)op.r >= 0) t.DropChunk(c2, (int)op.r);
-                    replayChunks.Remove(op.i0);
-                    falling.Remove(op.i0);
-                    break;
+                case 8: if (t != null) t.Collapse(op.a, op.r, instant: true); break;   // 0.99.6
             }
         }
 
@@ -144,8 +128,7 @@ namespace Ratms.Networking
         private void RecordSandbags(Vector2 at, float w, float h) => Record(new TerrainOp { k = 3, a = at, b = new Vector2(w, h) });
         private void RecordFoam(Vector2 at, float r) => Record(new TerrainOp { k = 4, a = at, r = r });
         private void RecordCaveIn(Vector2 at, float r, Vector2 k0, Vector2 k1) => Record(new TerrainOp { k = 5, a = at, r = r, b = k0, c = k1 });
-        private void RecordLift(int id, Vector2Int seed, int drop) => Record(new TerrainOp { k = 6, i0 = id, i1 = seed.x, i2 = seed.y, r = drop });
-        private void RecordLand(int id, int drop) => Record(new TerrainOp { k = 7, i0 = id, r = drop });
+        private void RecordSlump(Vector2 at, float r) => Record(new TerrainOp { k = 8, a = at, r = r });
 
         /// <summary>(Servidor) Mapa nuevo: el historial empieza de cero.</summary>
         private void ClearHistory() => history.Clear();

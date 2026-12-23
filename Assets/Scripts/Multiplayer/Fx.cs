@@ -159,6 +159,47 @@ namespace Ratms.Networking
             if (zone == 2) Gib(at, Eye(), 1, stain: false);
             else Gib(at, FurTuft(), 3, stain: false, bloodTrail: false, small: true);
             I.Later(0.1f, () => Puddle(at + Vector2.down * 0.2f, 0.3f));
+            BloodRun(at, 4);
+        }
+
+        /// <summary>0.99.3 — Gota de un chorro a presión (muñones).</summary>
+        public static void Spurt(Vector2 at, Vector2 vel)
+        {
+            if (GoreOn) I.BloodDrop(at, vel, Random.Range(1.4f, 2.8f) / 32f);
+        }
+
+        /// <summary>
+        ///  0.99.3 — La sangre CHORREA: unos hilos que bajan despacio por la tierra
+        ///  desde donde ha salpicado, cada uno hasta donde le da.
+        /// </summary>
+        public static void BloodRun(Vector2 at, int threads)
+        {
+            if (!GoreOn) return;
+            var fx = I;
+            for (int i = 0; i < threads; i++)
+            {
+                Vector2 p = at + new Vector2(Random.Range(-0.45f, 0.45f), 0.2f);
+                int guard = 0;
+                while (!DestructibleTerrain.IsSolidAtWorld(p) && guard++ < 50) p.y -= 1f / 32f;
+                if (guard >= 50) continue;
+                int len = Random.Range(8, 26);
+                for (int k = 0; k < len; k++)
+                {
+                    int kk = k; Vector2 q = p;
+                    fx.Later(0.25f + k * Random.Range(0.05f, 0.08f), () => DestructibleTerrain.StainAtWorld(q + Vector2.down * (kk / 32f), new Color32(132, 8, 12, 255), kk == 0 ? 1 : 0, 0.9f));
+                    if (Random.value < 0.18f) p.x += (Random.value < 0.5f ? 1f : -1f) / 32f;
+                }
+            }
+        }
+
+        /// <summary>0.99.3 — La cabeza REVIENTA: sesos, hueso, dientes y los dos ojos.</summary>
+        public static void HeadBurst(Vector2 at)
+        {
+            Blood(at, Vector2.up, 70f);
+            if (!GoreOn) return;
+            Gib(at, Meat(0), 5); Gib(at, Meat(1), 5);
+            Gib(at, Bone(), 3, stain: false, bloodTrail: true);
+            Gib(at, Eye(), 2, stain: false);
         }
 
         /// <summary>Gota suelta (rata malherida que va sangrando).</summary>
@@ -313,6 +354,7 @@ namespace Ratms.Networking
         {
             using var perfScope = Ratms.World.PerfProbe.Time("Efectos: explosión");   // 0.83: prueba de rendimiento
             var fx = I;
+            WaterSystem.BlastPools(at, Mathf.Max(0.5f, radius));   // 0.99.3: los charcos saltan por los aires
             BodyParts.Blast(at, Mathf.Max(0.5f, radius) * 1.5f);   // 0.42: los trozos de rata tirados salen volando
             NightOverlay.Flash(at, Mathf.Max(0.5f, radius) * 3.2f, 1.1f);   // 0.50: de noche, la explosión alumbra
             Ratms.World.GameLights.Flash(at, Mathf.Max(0.8f, radius) * 4.2f, 0.9f, Ratms.World.GameLights.Fire, 3.4f);
@@ -623,6 +665,53 @@ namespace Ratms.Networking
             ring.s0 = 0.3f; ring.s1 = 2.2f; ring.c0 = new Color(0.85f, 0.95f, 1f, 0.7f); ring.c1 = new Color(0.6f, 0.85f, 1f, 0f);
         }
 
+        /// <summary>0.99.3 — El tornado arranca polvo y tierra del suelo: sube girando hacia él.</summary>
+        public static void Whirl(Vector2 at, float centerX, Color dust)
+        {
+            var fx = I;
+            float pull = Mathf.Clamp(centerX - at.x, -2f, 2f);
+            ref var c = ref fx.New(at, new Vector2(pull * 1.4f + Random.Range(-1f, 1f), Random.Range(1.5f, 3.5f)), Random.Range(0.7f, 1.2f), Cloud(Random.Range(0, 4)));
+            c.drag = 0.6f; c.s0 = 0.2f; c.s1 = Random.Range(0.8f, 1.3f); c.spin = Random.Range(-120f, 120f);
+            c.c0 = new Color(dust.r, dust.g, dust.b, 0.5f); c.c1 = new Color(dust.r, dust.g, dust.b, 0f);
+            for (int i = 0; i < 2; i++)
+            {
+                ref var p = ref fx.New(at, new Vector2(pull * 2f + Random.Range(-2f, 2f), Random.Range(4f, 9f)), Random.Range(0.8f, 1.5f), square);
+                p.gravity = 1.5f; p.s0 = p.s1 = Random.Range(1f, 3f) / 32f; p.spin = 400f; p.fadeLate = true;
+                p.c0 = new Color(dust.r * 0.6f, dust.g * 0.55f, dust.b * 0.5f, 1f);
+            }
+        }
+
+        /// <summary>0.99.3 — Burbujas que suben (rata bajo el agua).</summary>
+        public static void Bubbles(Vector2 at, int count)
+        {
+            var fx = I;
+            for (int i = 0; i < count; i++)
+            {
+                ref var p = ref fx.New(at + Random.insideUnitCircle * 0.12f, new Vector2(Random.Range(-0.25f, 0.25f), Random.Range(0.5f, 1.1f)), Random.Range(0.5f, 1.1f), Ring());
+                p.gravity = -1.2f; p.drag = 1.5f; p.s0 = Random.Range(0.05f, 0.09f); p.s1 = p.s0 * 1.6f;
+                p.c0 = new Color(0.9f, 0.97f, 1f, 0.95f); p.fadeLate = true;
+            }
+        }
+
+        /// <summary>0.99.3 — Chapoteo en un charco (1 = se tira dentro, 0,2 = anda por él). Del color del agua del ambiente.</summary>
+        public static void PoolSplash(Vector2 at, float k)
+        {
+            var fx = I;
+            float top = WaterPools.SurfaceAt(at) ?? at.y;
+            at.y = top;
+            var bm = BiomeManager.Instance;
+            Color w = bm != null && bm.Current != null ? bm.Current.waterColor : new Color(0.35f, 0.7f, 0.95f);
+            w = Color.Lerp(w, Color.white, 0.35f); w.a = 1f;
+            for (int i = 0; i < Mathf.RoundToInt(4 + 26 * k); i++)
+            {
+                Vector2 v = new Vector2(Random.Range(-2.4f, 2.4f) * (0.4f + k), Random.Range(1.5f, 5.5f) * (0.35f + 0.65f * k));
+                ref var p = ref fx.New(at + new Vector2(Random.Range(-0.15f, 0.15f), 0.03f), v, Random.Range(0.4f, 0.9f), square);
+                p.gravity = 12f; p.s0 = p.s1 = Random.Range(1f, 2.6f) / 32f; p.collides = true;
+                p.c0 = Random.value < 0.35f ? new Color(0.95f, 0.98f, 1f, 1f) : w; p.fadeLate = true; p.stretch = 0.15f;
+            }
+            if (k > 0.5f) Sfx.Play(Sfx.Id.Plip, 0.8f, 0.25f);
+        }
+
         /// <summary>Pone una LÁPIDA donde ha muerto una rata (cae hasta el suelo).</summary>
         public static void Gravestone(Vector2 at, string ratName = null, int style = 0, string epitaph = null)
         {
@@ -769,6 +858,9 @@ namespace Ratms.Networking
                 Vector2 prev = p.pos;
                 p.pos += p.vel * dt;
                 p.rot += p.spin * dt;
+
+                // 0.99.3: la sangre que cae en un charco lo tiñe
+                if (p.stains && WaterPools.Count > 0 && WaterPools.Bleed(p.pos, p.stainPx > 1 ? 70 : 34)) { Kill(i); continue; }
 
                 if (p.collides && p.age > 0.03f && DestructibleTerrain.IsSolidAtWorld(p.pos))
                 {

@@ -202,6 +202,8 @@ namespace Ratms.Testing
             if (role == "crowd") { yield return RunCrowd(); yield break; }
             if (role == "perf") { yield return RunPerf(); yield break; }   // 0.83
             if (role == "lights" || role == "lightsperf") { yield return RunLights(role == "lightsperf"); yield break; }   // 0.99.2
+            if (role == "menuart") { yield return RunMenuArt(); yield break; }
+            if (role == "pools") { yield return RunPools(); yield break; }   // 0.99.3
             if (role == "shapes") { yield return RunShapes(); yield break; }
             if (role == "voices") { yield return RunVoices(); yield break; }
             if (role == "career") { yield return RunCareer(); yield break; }
@@ -406,6 +408,8 @@ namespace Ratms.Testing
                 if (mineN != 2 || theirsN != 2) Problem($"Multijugador: se esperaban 2 ratas por jugador ({mineN} + {theirsN})");
             }
             yield return Capture("M01_host_partida");
+            StartCoroutine(PoolWatcher("anfitrión"));   // 0.99.3
+            NetworkTurnManager.Instance.TestRainServer(700);
 
             int myTurns = 0;
             var hostRatsUsed = new List<string>();
@@ -462,6 +466,7 @@ namespace Ratms.Testing
                 if (!rotated) Problem("Multijugador: la rata del host no rota entre turnos");
             }
             yield return WaitFor(GameOver, 20f, "fin de la partida", fatal: false);
+            Log($"Agua: {WaterPools.Count} casillas al acabar");
             Log($"Reconexión vista por el host: ausente {(sawAway ? "✓" : "⚠")} · ha vuelto {(sawReclaim ? "✓" : "⚠")}");
             if (!sawAway) Problem("Reconexión: el host no dejó al cliente como ausente");
             if (!sawReclaim) Problem("Reconexión: el cliente no recuperó su equipo");
@@ -511,6 +516,7 @@ namespace Ratms.Testing
             if (finished) yield break;
             StartCoroutine(TurnWatcher());
             StartCoroutine(ClientWatcher());
+            StartCoroutine(PoolWatcher("cliente"));   // 0.99.3
             yield return new WaitForSeconds(1.5f);
             yield return Capture("C01_cliente_partida");
             if (Coop) { yield return ClientCoop(nm); yield break; }

@@ -28,6 +28,7 @@ namespace Ratms.Networking
             public float nextSmoke;
             public int bounces;
             public bool resting;
+            public float twitch, nextTwitch;   // 0.99.3: espasmos recién cortado
         }
 
         private const int Max = 260;
@@ -62,13 +63,13 @@ namespace Ratms.Networking
         }
 
         /// <summary>Lanza un trozo. El sprite pasa a ser del sistema (lo destruye al quitarlo).</summary>
-        public static void Throw(Sprite sprite, Vector2 at, Vector2 vel, float spin, float bleedSeconds, float scale = 1f)
+        public static Transform Throw(Sprite sprite, Vector2 at, Vector2 vel, float spin, float bleedSeconds, float scale = 1f)
             => Throw(sprite, at, vel, spin, bleedSeconds, scale, null, 0f);
 
         /// <summary>0.50: con giro inicial fijo (cuerpos que caen de lado) y humo (carbonizados).</summary>
-        public static void Throw(Sprite sprite, Vector2 at, Vector2 vel, float spin, float bleedSeconds, float scale, float? rot, float smokeSeconds)
+        public static Transform Throw(Sprite sprite, Vector2 at, Vector2 vel, float spin, float bleedSeconds, float scale, float? rot, float smokeSeconds)
         {
-            if (sprite == null) return;
+            if (sprite == null) return null;
             var fx = I;
             var go = new GameObject("trozo");
             go.transform.SetParent(fx.transform, false);
@@ -78,13 +79,14 @@ namespace Ratms.Networking
             sr.sprite = sprite;
             sr.sortingOrder = Order;
             float r = Mathf.Clamp(EstimateRadius(sprite) * scale, 0.05f, 0.4f);
-            var b = new Bit { sr = sr, pos = at, vel = vel, spin = spin, bleed = bleedSeconds, radius = r, bounces = 3, rot = rot ?? Random.Range(0f, 360f), smoke = smokeSeconds };
+            var b = new Bit { sr = sr, pos = at, vel = vel, spin = spin, bleed = bleedSeconds, radius = r, bounces = 3, rot = rot ?? Random.Range(0f, 360f), smoke = smokeSeconds, twitch = bleedSeconds > 0f ? Random.Range(2f, 4.5f) : 0f };
             fx.bits.Add(b);
             fx.Apply(b);
             // Demasiados: los más viejos se van desvaneciendo
             int excess = fx.bits.Count - fx.CountFading() - Max;
             for (int i = 0; i < fx.bits.Count && excess > 0; i++)
                 if (fx.bits[i].fade < 0f) { fx.bits[i].fade = 1f; excess--; }
+            return go.transform;   // 0.99.3: para atarle las tripas
         }
 
         /// <summary>Una explosión cerca: los trozos tirados salen volando otra vez.</summary>
@@ -195,11 +197,32 @@ namespace Ratms.Networking
 
                 if (b.resting)
                 {
+                    // 0.99.3: ESPASMOS: recién cortado, el trozo aún da tirones (cada vez más flojos)
+                    if (b.twitch > 0f)
+                    {
+                        b.twitch -= dt;
+                        if (Time.time >= b.nextTwitch)
+                        {
+                            b.nextTwitch = Time.time + Random.Range(0.12f, 0.6f);
+                            b.rot += Random.Range(-13f, 13f) * Mathf.Clamp01(b.twitch * 0.6f);
+                            if (Random.value < 0.4f) Fx.Drip(b.pos);
+                        }
+                    }
                     // ¿Le han volado el suelo? → vuelve a caer
-                    if (DestructibleTerrain.IsSolidAtWorld(b.pos + Vector2.down * (b.radius + 0.08f))) { Apply(b); continue; }
+                    bool afloat = WaterPools.Count > 0 && b.radius > 0.1f && WaterPools.IsWater(b.pos);   // 0.99.3: le ha subido el agua
+                    if (!afloat && DestructibleTerrain.IsSolidAtWorld(b.pos + Vector2.down * (b.radius + 0.08f))) { Apply(b); continue; }
                     b.resting = false;
                 }
 
+                // 0.99.3: en un charco FLOTA (los huesos y trozos chicos, menos) y lo tiñe
+                if (WaterPools.Count > 0 && WaterPools.IsWater(b.pos))
+                {
+                    float up = b.radius > 0.1f ? 7f : 1.5f;
+                    b.vel.y += (Gravity + up) * dt;
+                    b.vel *= Mathf.Exp(-3.5f * dt);
+                    b.spin *= Mathf.Exp(-3f * dt);
+                    if (Fx.GoreOn && b.bleed > 0f && Random.value < dt * 8f) WaterPools.Bleed(b.pos, 40);
+                }
                 b.vel.y -= Gravity * dt;
                 b.vel *= 1f / (1f + 0.15f * dt);
                 Vector2 prev = b.pos;

@@ -838,6 +838,7 @@ namespace Ratms.Networking
                 jumpKeyDown = false;
                 jumpRequestedTime = -10f;
             }
+            if (jumpKeyDown && TrySwimStroke(grounded)) jumpKeyDown = false;   // 0.99.3: brazada
             if (jumpKeyDown) jumpRequestedTime = Time.time;
 
             bool canCoyoteJump = (Time.time - lastGroundedTime) <= coyoteTime;
@@ -1261,6 +1262,7 @@ namespace Ratms.Networking
         /// </summary>
         private void TrackFallDamage(bool grounded)
         {
+            if (InPool) peakYSinceLastGround = transform.position.y;   // 0.99.3: el agua amortigua
             // Reset del peak si acabamos de tocar suelo (aterrizaje)
             if (grounded)
             {
@@ -1353,7 +1355,7 @@ namespace Ratms.Networking
             // tienen "dentro". Si por lo que sea el cuerpo acaba DENTRO de la
             // tierra, nada lo empujaría fuera y caería a través del mapa.
             velocityBeforeHit = rb.linearVelocity;   // 0.84: para el rebote de las ratas de goma
-            if (IsOwner) UnstuckFromTerrain();
+            if (IsOwner) { UnstuckFromTerrain(); SwimFixedTick(); }
             // 0.50: estados raros (globo atado, pegada, carrito, cañón...) — NetworkPlayerMovement.Status.cs
             if (IsOwner && StatusFixedTick()) return;
             if (IsOwner && JetFixedTick()) return;   // 0.84: volando con el jetpack
@@ -1429,7 +1431,7 @@ namespace Ratms.Networking
             // siente mucho más "jugoso" que el impulso+drag.
             // ----------------------------------------------------------------
             // Mutilaciones: coja va más lenta y sin patas, a rastras.
-            float targetVx = inputX * maxSpeed * Body.speed * ChaosSpeed * (health != null ? health.SpeedFactor : 1f) * (OnMud() ? 0.45f : 1f);   // 0.50: barro
+            float targetVx = inputX * maxSpeed * Body.speed * ChaosSpeed * (health != null ? health.SpeedFactor : 1f) * (OnMud() ? 0.45f : 1f) * (InPool ? 0.65f : 1f);   // 0.50: barro · 0.99.3: agua
             float accel = Mathf.Abs(targetVx) > 0.01f ? moveAcceleration : moveDeceleration;
             // 0.30 NIEVE: cuesta arrancar y, sobre todo, frenar (la rata patina un poco).
             if ((WeatherRules.Slippery || OnIce()) && HasFootContact()) accel *= Mathf.Abs(targetVx) > 0.01f ? 0.45f : 0.16f;   // 0.50: el hielo de la helada también
@@ -1773,6 +1775,7 @@ namespace Ratms.Networking
         private void LateUpdate()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkPlayerMovement.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            PoolSplashTick();   // 0.99.3
             ApplyFlipVisual(facingRight.Value);
             // LA MANO DE VERDAD: el weaponHolder era la mano del rig antiguo y
             // las armas flotaban delante de la rata nueva. Ahora lo llevamos a

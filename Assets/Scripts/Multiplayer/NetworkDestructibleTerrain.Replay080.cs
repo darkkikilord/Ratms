@@ -108,6 +108,7 @@ namespace Ratms.Networking
             Debug.Log($"[NetworkDestructibleTerrain] Terreno al día: {replayedSoFar} cambios repetidos");
             replayedSoFar = 0;
             terrainReady = true;
+            NetworkTurnManager.AskForPools();   // 0.99.3: y ahora, el agua que haya
         }
 
         private void Apply(TerrainOp op, DestructibleTerrain t)

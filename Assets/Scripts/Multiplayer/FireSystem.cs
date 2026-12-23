@@ -157,7 +157,7 @@ namespace Ratms.Networking
                 f.life -= dt;
 
                 // Al agua: se apaga con un chorro de vapor.
-                if (water != null && f.pos.y < water.SurfaceY)
+                if ((water != null && f.pos.y < water.SurfaceY) || WaterPools.IsWater(f.pos))
                 {
                     Fx.Sparks(f.pos, 2, new Color(0.85f, 0.9f, 1f, 0.8f), 0.5f, 1.5f);
                     f.life = 0f;

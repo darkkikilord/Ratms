@@ -298,7 +298,7 @@ namespace Ratms.World
             deepR.sprite = spriteDown;
             GameLights.Light(deepR);
             deepR.color = waterDeepColor;
-            deepR.sortingOrder = 4;
+            deepR.sortingOrder = -3;   // 0.99.3: por detrás de la tierra; delante va el agua transparente
             waterDeepVisual.transform.position = new Vector3(transform.position.x, waterY, 0f);
             waterDeepVisual.transform.localScale = new Vector3(waterWidth, waterDepth, 1f);
 
@@ -320,7 +320,7 @@ namespace Ratms.World
             waterRenderer.drawMode = SpriteDrawMode.Tiled;   // repite la textura
             waterRenderer.tileMode = SpriteTileMode.Continuous;
             waterRenderer.color = Color.white;               // el color va EN la textura
-            waterRenderer.sortingOrder = 5;
+            waterRenderer.sortingOrder = -3;
             waterVisual.transform.position = new Vector3(transform.position.x, waterY, 0f);
             // Tamaño en unidades — no localScale, porque con drawMode=Tiled
             // Unity usa size del SpriteRenderer.
@@ -344,15 +344,47 @@ namespace Ratms.World
             GameLights.Light(surfR);
             surfR.drawMode = SpriteDrawMode.Tiled;
             surfR.tileMode = SpriteTileMode.Continuous;
-            surfR.color = Color.white;
-            surfR.sortingOrder = 8;
+            surfR.sortingOrder = -4;                               // ola de detrás, asoma por encima de la de delante
+            surfR.color = new Color(0.72f, 0.78f, 0.86f, 1f);
             // La textura de superficie mide 48 px de alto = 1.5 unidades con PPU=32.
             // El centro se pone en waterY (así la mitad superior queda POR ENCIMA
             // de la línea letal y la mitad inferior por debajo, difuminando la
             // transición con el cuerpo del agua).
             foamVisual.transform.position = new Vector3(transform.position.x, waterY, 0f);
             surfR.size = new Vector2(waterWidth, 48f / wavePPU);
+
+            BuildFront();
         }
+
+        // 0.99.3 — LA SUPERFICIE DE DELANTE: agua transparente (shader Luz/Agua) que
+        // deja ver lo que hay debajo temblando, refleja lo de encima y se oscurece con
+        // la profundidad. Antes el mar era un bloque opaco pegado encima de todo.
+        private SpriteRenderer front;
+        private Material frontMat;
+
+        private void BuildFront()
+        {
+            if (front != null) return;
+            frontMat = WaterLook.NewMaterial(true);
+            front = new GameObject("WaterFront").AddComponent<SpriteRenderer>();
+            front.transform.SetParent(transform, worldPositionStays: false);
+            front.sprite = WaterLook.Quad();
+            front.sharedMaterial = frontMat;
+            front.sortingLayerName = "Distorsion";
+            front.sortingOrder = -9;
+        }
+
+        private void LateUpdate()
+        {
+            if (front == null) return;
+            const float above = 0.3f;
+            front.transform.position = new Vector3(transform.position.x, SurfaceY + above - waterDepth * 0.5f, 0f);
+            front.transform.localScale = new Vector3(waterWidth, waterDepth, 1f);
+            frontMat.SetFloat("_SurfY", SurfaceY);
+            WaterLook.Tint(frontMat);
+        }
+
+        private void OnDestroy() { if (frontMat != null) Destroy(frontMat); }
 
         /// <summary>
         ///  Genera una textura del CUERPO del agua con grano tipo terreno:
@@ -485,7 +517,7 @@ namespace Ratms.World
                 float wobbleSurface = Mathf.Sin(t + Mathf.PI * 0.5f) * waveAmplitude * 0.8f;
                 foamVisual.transform.position = new Vector3(
                     transform.position.x + scrollX * 0.15f - 5f,
-                    visualBaseY + currentRise + wobbleSurface,
+                    visualBaseY + currentRise + wobbleSurface + 0.1f,
                     0f);
             }
 

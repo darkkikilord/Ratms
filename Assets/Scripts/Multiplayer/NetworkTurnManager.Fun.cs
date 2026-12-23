@@ -280,6 +280,7 @@ namespace Ratms.Networking
             LimpetOnTurnEnd();
             WeatherTurnEnd();   // 0.50: lluvia ácida
             TerrainTurnEnd();   // 0.50: mareas y géiseres
+            PoolsTurnEnd();     // 0.99.3: con lluvia sube el mar
             CavesTurnEnd();     // 0.51: las cuevas se derrumban
         }
 
@@ -293,9 +294,10 @@ namespace Ratms.Networking
                 LimpetServerUpdate();
                 WeatherServerUpdate();   // 0.50: granizo y tornado
                 TerrainServerUpdate();   // 0.50: lava y arenas movedizas
+                PoolsServerUpdate();     // 0.99.3: lluvia que encharca y ahogos
                 ChaosServerUpdate();     // 0.84: modo Caos
             }
-            if (IsSpawned) { DrawLeashes(); TerrainAmbience.Ensure(); }
+            if (IsSpawned) { PoolsClientUpdate(); DrawLeashes(); TerrainAmbience.Ensure(); }
         }
 
         partial void LimpetOnTurnEnd();

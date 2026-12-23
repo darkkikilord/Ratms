@@ -36,9 +36,9 @@ namespace Ratms.Networking
         /// <summary>Texto del aviso al empezar la partida (español; se traduce al mostrarlo).</summary>
         public static string Describe(Weather w) => w switch
         {
-            Weather.Lluvia => "LLUVIA\nEl fuego y el gas duran menos",
+            Weather.Lluvia => "LLUVIA\nEl fuego y el gas duran menos, y los hoyos se llenan de agua",
             Weather.Niebla => "NIEBLA\nNo ves la vida de los enemigos lejanos",
-            Weather.Tormenta => "TORMENTA\nViento fuerte y ¡cuidado con los rayos!",
+            Weather.Tormenta => "TORMENTA\nRayos, viento fuerte y el mapa se va inundando",
             Weather.Nieve => "NIEVE\nEl suelo resbala y las caídas duelen menos",
             Weather.Acido => "LLUVIA ÁCIDA\nAl acabar cada turno quema a las ratas que no tengan techo",
             Weather.Calor => "OLA DE CALOR\nEl fuego dura el doble y se extiende; el agua se evapora",
@@ -543,7 +543,7 @@ namespace Ratms.Networking
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Spectacle.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (built != Current) Rebuild();
             var cam = Camera.main;
-            if (cam == null || drops.Count == 0) { flash = Mathf.MoveTowards(flash, 0f, Time.unscaledDeltaTime * 3f); return; }
+            if (cam == null || (drops.Count == 0 && rain == null)) { flash = Mathf.MoveTowards(flash, 0f, Time.unscaledDeltaTime * 3f); return; }
             float hh = cam.orthographicSize, hw = hh * cam.aspect;
             Vector2 c = cam.transform.position;
             float wind = NetworkTurnManager.WindAcceleration;
@@ -575,6 +575,7 @@ namespace Ratms.Networking
             drops.Clear();
             if (rainLoop != null) { Destroy(rainLoop); rainLoop = null; }
             Weather050.Rebuild(Current);   // 0.50: noche, tornado, calima...
+            if (rain != null) { Destroy(rain.gameObject); rain = null; }
             int n = Current switch { Weather.Lluvia => 220, Weather.Tormenta => 380, Weather.Nieve => 160,
                                      Weather.Acido => 240, Weather.Granizo => 150, Weather.Helada => 110, _ => 0 };
             if (n == 0) return;
@@ -598,6 +599,15 @@ namespace Ratms.Networking
                 if (biome == Ratms.World.BiomeType.Kitchen) sprite = flourSprite ??= Dot(2, 2, new Color32(252, 246, 232, 230));
                 else if (biome == Ratms.World.BiomeType.Fair) { sprite = Dot(2, 3, new Color32(255, 255, 255, 255)); confetti = true; }
                 else if (biome == Ratms.World.BiomeType.Bar) sprite = foamSprite ??= Dot(2, 2, new Color32(255, 248, 226, 220));
+            }
+            // 0.99.3: la lluvia de agua (y de cerveza, cloaca o ácido) choca con el mundo: RainFx
+            if (!slowRain && (Current == Weather.Lluvia || Current == Weather.Tormenta || Current == Weather.Acido))
+            {
+                Color rc = Current == Weather.Acido ? new Color(0.62f, 0.95f, 0.3f, 0.75f)
+                         : biome == Ratms.World.BiomeType.Bar ? new Color(0.95f, 0.68f, 0.22f, 0.8f)
+                         : biome == Ratms.World.BiomeType.Sewer ? new Color(0.6f, 0.8f, 0.42f, 0.7f) : new Color(0.72f, 0.84f, 0.97f, 0.62f);
+                rain = RainFx.Create(transform, rc, Current == Weather.Tormenta);
+                n = 0;
             }
             var cam = Camera.main;
             Vector2 c = cam != null ? (Vector2)cam.transform.position : Vector2.zero;
@@ -624,6 +634,7 @@ namespace Ratms.Networking
             }
         }
 
+        private RainFx rain;
         private Sprite beerSprite, sewerSprite, moneySprite, flourSprite, foamSprite;
 
         /// <summary>0.90: billete verde (la lluvia del hemiciclo).</summary>

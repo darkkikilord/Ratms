@@ -90,6 +90,7 @@ namespace Ratms.Networking
             maskBuffer = null;
             Resyncs++;
             LastResyncPixels = fixedPx;
+            NetworkTurnManager.AskForPools();   // 0.99.3: con el mapa mal, el agua se había ido a otro sitio
             Debug.LogWarning($"[NetworkDestructibleTerrain] Mapa corregido con el del anfitrión: {fixedPx} píxeles cambiados.");
         }
 

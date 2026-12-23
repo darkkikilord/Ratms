@@ -28,14 +28,16 @@ namespace Ratms.Networking
     [DefaultExecutionOrder(50)]
     public class WaterSystem : MonoBehaviour
     {
-        private const int MaxDrops = 400;
+        private const int MaxDrops = 900;
         private const float Gravity = 14f;
         /// <summary>Cada cuánto el servidor reparte empujones y ahogos (s).</summary>
         private const float PushTick = 0.2f;
         /// <summary>Empujón por gota (impulso). Un chorro entero ≈ 65 gotas/s.</summary>
         private const float PushPerDrop = 0.2f;
+        /// <summary>0.99.3: a quemarropa cada gota empuja esto de más (se pierde en medio segundo de vuelo).</summary>
+        private const float CloseBoost = 2.4f;
         /// <summary>Tope de empujón por reparto (para que un globo no la mande a la luna).</summary>
-        private const float MaxPushPerTick = 5.5f;
+        private const float MaxPushPerTick = 7.5f;
         /// <summary>Daño por cada gota que cae encima (trago de agua).</summary>
         private const float DrownPerDrop = 0.35f;
 
@@ -44,6 +46,7 @@ namespace Ratms.Networking
             public Vector2 pos, vel;
             public float life, age;
             public bool dirty;   // 0.50: agua de cloaca (géiser), marrón
+            public ulong skip;   // 0.99.3: la rata que dispara (su propio chorro no la moja al salir)
         }
 
         private static WaterSystem instance;
@@ -115,7 +118,47 @@ namespace Ratms.Networking
         {
             var w = I;
             if (w.drops.Count >= MaxDrops) w.drops.RemoveAt(0);
-            w.drops.Add(new Drop { pos = pos, vel = vel, life = life * Random.Range(0.85f, 1.15f) * WeatherRules.WaterLife, dirty = dirty });   // 0.50: con calor se evapora
+            w.drops.Add(new Drop { pos = pos, vel = vel, life = life * Random.Range(0.85f, 1.15f) * WeatherRules.WaterLife, dirty = dirty, skip = Shooter(pos) });   // 0.50: con calor se evapora
+        }
+
+        /// <summary>
+        ///  0.99.3 — La rata del turno, si la gota sale de su boquilla. Antes, para que
+        ///  el chorro no la mojara a ella, las gotas no chocaban con NADIE en su primera
+        ///  décima de segundo: a quemarropa atravesaban a la otra rata sin tocarla.
+        /// </summary>
+        private static ulong Shooter(Vector2 pos)
+        {
+            var tm = NetworkTurnManager.Instance;
+            if (tm == null || !tm.IsSpawned) return ulong.MaxValue;
+            ulong id = tm.CurrentRatId.Value;
+            foreach (var m in NetworkPlayerMovement.All)
+                if (m != null && m.IsSpawned && m.NetworkObjectId == id && m.Health != null && (m.Health.BodyCenter - pos).sqrMagnitude < 1.1f) return id;
+            return ulong.MaxValue;
+        }
+
+        private static readonly List<Vector2> scooped = new();
+
+        /// <summary>0.99.3 — Una explosión levanta el agua de los charcos: sale volando en gotas y, al caer, vuelve a encharcar.</summary>
+        public static void BlastPools(Vector2 at, float radius)
+        {
+            if (WaterPools.Count == 0) return;
+            scooped.Clear();
+            WaterPools.Scoop(at, radius * 0.9f, 260, scooped);
+            foreach (var p in scooped)
+            {
+                Vector2 d = p - at;
+                Vector2 dir = (d.sqrMagnitude > 0.001f ? d.normalized : Vector2.up) + Vector2.up * 1.1f;
+                Spawn(p, dir.normalized * Random.Range(4f, 10f) + Random.insideUnitCircle, 3.5f);
+            }
+        }
+
+        /// <summary>0.99.3 — El TORNADO sorbe los charcos por los que pasa.</summary>
+        public static void SuckPools(Vector2 at, float radius, int max)
+        {
+            if (WaterPools.Count == 0) return;
+            scooped.Clear();
+            WaterPools.Scoop(at, radius, max, scooped);
+            foreach (var p in scooped) Spawn(p, new Vector2((at.x - p.x) * 1.5f + Random.Range(-1.5f, 1.5f), Random.Range(7f, 13f)), 3.5f);
         }
 
         /// <summary>SOLO PRUEBAS: borra todas las gotas.</summary>
@@ -174,13 +217,20 @@ namespace Ratms.Networking
                     if (Random.value < 0.25f) Fx.Sparks(d.pos, 1, new Color(0.7f, 0.88f, 1f, 0.9f), 0.6f, 1.8f);
                     if (Random.value < 0.15f) DestructibleTerrain.StainAtWorld(next, new Color32(52, 44, 40, 255), 1, 0.25f);   // tierra mojada
                     FireSystem.Douse(d.pos, 0.45f);
+                    WaterPools.Pour(d.pos);   // 0.99.3: el agua no desaparece, hace charco
+                    drops.RemoveAt(i);
+                    continue;
+                }
+                if (d.age > 0.08f && d.vel.y < 0f && WaterPools.IsWater(next))   // cae en un charco: lo llena
+                {
+                    WaterPools.Pour(next);
                     drops.RemoveAt(i);
                     continue;
                 }
                 d.pos = next;
 
                 // Contra una rata: se acaba y (en el servidor) cuenta.
-                if (d.age > 0.1f && HitRat(d, server))
+                if (HitRat(d, server))
                 {
                     drops.RemoveAt(i);
                     continue;
@@ -203,6 +253,7 @@ namespace Ratms.Networking
             foreach (var h in rats)
             {
                 if (h == null) continue;
+                if (d.age < 0.3f && h.NetworkObjectId == d.skip) continue;
                 Vector2 c = h.BodyCenter;
                 if (Mathf.Abs(d.pos.x - c.x) > 0.3f || d.pos.y < c.y - 0.38f || d.pos.y > c.y + 0.42f) continue;
 
@@ -216,7 +267,8 @@ namespace Ratms.Networking
                 if (server)
                 {
                     pushAcc.TryGetValue(h, out var p);
-                    pushAcc[h] = p + d.vel.normalized * PushPerDrop;
+                    // Cuanto más cerca de la boquilla, más empuja (como en Worms)
+                    pushAcc[h] = p + d.vel.normalized * (PushPerDrop * Mathf.Lerp(CloseBoost, 0.8f, d.age / 0.45f));
                     // Desde ARRIBA y bajando = le cae encima → trago de agua.
                     if (d.vel.y < -0.5f && d.pos.y > c.y + 0.05f)
                     {

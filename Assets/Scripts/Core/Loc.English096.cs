@@ -119,6 +119,9 @@ namespace Ratms.UI
             ("¡SE SUELTA LA NORIA!", "THE FERRIS WHEEL BREAKS LOOSE!"), ("¡EVENTO!", "EVENT!"),
             ("Resultado: ¡TODOS CAMBIAN DE ESCAÑO!", "Result: EVERYONE SWAPS SEATS!"), ("Resultado: ¡RECORTES! Todas pierden 15 de vida", "Result: CUTS! Everyone loses 15 health"),
             ("Resultado: ¡SUBVENCIÓN! Todas ganan 20 de vida", "Result: SUBSIDY! Everyone gains 20 health"),
+            // 0.99.3 — Agua
+            ("LLUVIA\nEl fuego y el gas duran menos, y los hoyos se llenan de agua", "RAIN\nFire and gas don't last as long, and holes fill with water"),
+            ("TORMENTA\nRayos, viento fuerte y el mapa se va inundando", "STORM\nLightning, strong wind, and the map slowly floods"),
             // 0.99 — Vestir
             ("Vestir", "Dress up"), ("VESTIR A {0}", "DRESS UP {0}"), ("LA RATA {0}", "RAT {0}"), ("{0} objetos en el catálogo", "{0} items in the catalogue"),
             ("Al azar", "Random"), ("Quitar todo", "Remove all"), ("Copiar a todo el equipo", "Copy to the whole team"), ("¡Todo el equipo va igual!", "The whole team matches!"),

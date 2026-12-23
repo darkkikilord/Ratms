@@ -52,6 +52,7 @@ namespace Ratms.Networking
             Vector3 origin = sr.transform.position;
             Vector3 sc = sr.transform.lossyScale;
             float scale = Mathf.Max(0.3f, (Mathf.Abs(sc.x) + Mathf.Abs(sc.y)) * 0.5f);
+            Transform front = null, back = null;
             foreach (var c in chunks)
             {
                 Vector2 at = (Vector2)origin + c.offset * scale;
@@ -60,8 +61,11 @@ namespace Ratms.Networking
                 Vector2 dir = (away.normalized * 0.9f + Vector2.up * 1.1f + Random.insideUnitCircle * 0.45f).normalized;
                 float speed = c.piece == Piece.TorsoFront || c.piece == Piece.TorsoBack ? Random.Range(4f, 7f) : Random.Range(6f, 10.5f);
                 float bleed = c.piece == Piece.TorsoFront || c.piece == Piece.TorsoBack ? 4f : c.piece == Piece.Head ? 3f : 2f;
-                BodyParts.Throw(c.sprite, at, dir * speed, Random.Range(300f, 900f) * (Random.value < 0.5f ? -1f : 1f), bleed, scale);
+                var thrown = BodyParts.Throw(c.sprite, at, dir * speed, Random.Range(300f, 900f) * (Random.value < 0.5f ? -1f : 1f), bleed, scale);
+                if (c.piece == Piece.TorsoFront) front = thrown; else if (c.piece == Piece.TorsoBack) back = thrown;
             }
+            GutRope.Tie(front, back);   // 0.99.3: las dos mitades del torso, unidas por las tripas
+            Fx.BloodRun(origin, 10);
         }
 
         /// <summary>
@@ -87,6 +91,7 @@ namespace Ratms.Networking
                 if (away.sqrMagnitude < 0.0004f) away = Vector2.right * (right ? 1f : -1f);
                 Vector2 v = (away.normalized + Vector2.up * 1.3f + Random.insideUnitCircle * 0.3f).normalized * Random.Range(5f, 8f);
                 BodyParts.Throw(c.sprite, at, v, Random.Range(400f, 900f) * (Random.value < 0.5f ? -1f : 1f), 2.5f, scale);
+                StumpSpurt.Attach(transform, at, away.normalized + Vector2.up * 0.6f, 3.2f);   // 0.99.3: el muñón sangra a pulsos
             }
         }
 
@@ -148,18 +153,9 @@ namespace Ratms.Networking
                     if (Other(owner, x - 1, y, k) || Other(owner, x + 1, y, k) || Other(owner, x, y - 1, k) || Other(owner, x, y + 1, k))
                         cut.Add(i);
                 }
-                var rng = new System.Random(look.variant * 7 + k * 101 + legsLost * 3);
                 bool limb = k == (int)Piece.FrontLeg || k == (int)Piece.BackLeg || k == (int)Piece.Arm || k == (int)Piece.Head;
-                for (int c = 0; c < cut.Count; c++)
-                {
-                    int i = cut[c];
-                    int r = rng.Next(10);
-                    pm[i] = r < 6 ? Blood : r < 8 ? Red : Pink;
-                    ps[i] = (sbyte)(r % 2 == 0 ? -1 : 0);
-                }
-                if (limb && cut.Count > 0) { int i = cut[cut.Count / 2]; pm[i] = Bone; ps[i] = 1; }
-                if (!limb && cut.Count > 2)   // torso: costillas asomando
-                    for (int c = 1; c < cut.Count; c += 3) { pm[cut[c]] = Bone; ps[cut[c]] = (sbyte)(c % 2); }
+                int me = k;
+                PaintCut(pm, ps, cut, i => owner[i] == me, ribs: !limb);   // 0.99.3
 
                 float cx = sx / n, cy = sy / n;
                 if (!facingRight)

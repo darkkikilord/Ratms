@@ -123,6 +123,15 @@ Shader "Ratms/Iluminado"
                         l += (max(0, fuera - dentro) * 1.8 + fuera * 0.10 * saturate(n.y)) * _Rim;
                     }
                 }
+                // 0.99.3: SANGRE HÚMEDA. En el terreno, lo rojo oscuro (las manchas) brilla
+                // un poco donde le da la luz, a motitas, como si estuviera mojado.
+                UNITY_BRANCH
+                if (_Rim > 0.0 && c.r > 0.06 && c.g < c.r * 0.16 && c.b < c.r * 0.20)
+                {
+                    float2 g = floor(i.positionWS.xy * 32);
+                    half dot1 = step(0.86, frac(sin(dot(g, float2(12.9898, 78.233))) * 43758.5453));
+                    c.rgb += half3(0.42, 0.20, 0.20) * dot1 * saturate(max(l.r, max(l.g, l.b)) * 0.45);
+                }
                 l = max(l, _Floor);
                 return half4(c.rgb * l, c.a);
             }

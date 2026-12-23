@@ -414,6 +414,7 @@ namespace Ratms.Networking
                     Wind.Value = RollWind();
                     TelemetryOnTurnBegin();   // 0.82: cierra la cuenta del arma del turno anterior
                     NetworkDestructibleTerrain.Instance?.BroadcastHashServer();   // 0.95: ¿todos con el mismo mapa?
+                    PoolsTurnBegin();   // 0.99.3: ...y con la misma agua
                     ItemsOnTurnBegin();
                     PoisonOnTurnBegin();
                     ModesOnTurnBegin();

@@ -44,17 +44,18 @@ namespace Ratms.Networking
             {
                 var pm = new byte[S * S]; var ps = new sbyte[S * S];
                 int n = 0; float sx = 0f, sy = 0f;
-                var rng = new System.Random(Look.variant * 3 + g);
+                var cutAt = new List<int>();
                 for (int i = 0; i < S * S; i++)
                 {
                     if (group[i] != g) continue;
                     pm[i] = mat[i]; ps[i] = shade[i];
                     int x = i % S, y = i / S;
                     bool edge = Other2(group, x - 1, y, g) || Other2(group, x + 1, y, g) || Other2(group, x, y - 1, g) || Other2(group, x, y + 1, g);
-                    if (edge) { int r = rng.Next(10); pm[i] = r < 6 ? Blood : r < 8 ? Red : r < 9 ? Pink : Bone; ps[i] = (sbyte)(r % 2 == 0 ? -1 : 0); }
+                    if (edge) cutAt.Add(i);
                     n++; sx += x + 0.5f; sy += y + 0.5f;
                 }
                 if (n == 0) return default;
+                PaintCut(pm, ps, cutAt, i => group[i] == g, ribs: false);   // 0.99.3
                 float cx = sx / n, cy = sy / n;
                 if (!right) { Mirror(pm); Mirror(ps); cx = S - cx; }
                 float pivotX = right ? PivotX : S - PivotX;
@@ -83,7 +84,10 @@ namespace Ratms.Networking
             var (head, rest) = SplitTwo((p, x, y) => p == Piece.Head, right);
             float sc = Scale050;
             Vector2 pivot = Pivot050;
-            if (head.sprite != null)
+            // 0.99.3: la mitad de las veces la cabeza no vuela: REVIENTA (igual en todos los PCs)
+            bool burst = health != null && ((health.NetworkObjectId * 7 + (ulong)health.MaxHealth) & 1) == 0;
+            if (burst && head.sprite != null) { Fx.HeadBurst(pivot + head.offset * sc); DestroySprite(head.sprite); }
+            else if (head.sprite != null)
                 BodyParts.Throw(head.sprite, pivot + head.offset * sc, new Vector2((right ? 1f : -1f) * Random.Range(1.5f, 3.5f), Random.Range(7f, 10f)),
                                 Random.Range(500f, 900f) * (right ? -1f : 1f), 3f, sc);
             if (rest.sprite == null) return;
@@ -91,6 +95,8 @@ namespace Ratms.Networking
             var run = go.AddComponent<HeadlessRun>();
             run.Init(rest.sprite, pivot + rest.offset * sc, sc, right ? 1f : -1f, pivot + head.offset * sc);
             Fx.Blood(pivot + head.offset * sc, Vector2.up, 60f);
+            StumpSpurt.Attach(go.transform, pivot + rest.offset * sc + (head.offset - rest.offset) * (sc * 0.55f), Vector2.up, 1.8f, 1.35f);
+            Fx.BloodRun(pivot, 6);
         }
 
         // ==============================================================
@@ -101,15 +107,20 @@ namespace Ratms.Networking
             bool right = Right050;
             var an = AnatomyOf(Look.body);
             float cut = an.by + 0.5f;
-            var (top, bottom) = SplitTwo((p, x, y) => y > cut || p == Piece.Head || p == Piece.Arm, right);
+            // 0.99.3: el tajo no siempre es recto: va inclinado, distinto en cada rata
+            float slope = health != null ? ((health.NetworkObjectId * 13 % 9) - 4f) * 0.16f : 0f;
+            var (top, bottom) = SplitTwo((p, x, y) => y > cut + (x - an.bx) * slope || p == Piece.Head || p == Piece.Arm, right);
             float sc = Scale050;
             Vector2 pivot = Pivot050;
+            Transform legs = null;
             if (bottom.sprite != null)
-                BodyParts.Throw(bottom.sprite, pivot + bottom.offset * sc, new Vector2((right ? -1f : 1f) * Random.Range(0.5f, 1.5f), 2f), Random.Range(-120f, 120f), 3f, sc);
+                legs = BodyParts.Throw(bottom.sprite, pivot + bottom.offset * sc, new Vector2((right ? -1f : 1f) * Random.Range(0.5f, 1.5f), 2f), Random.Range(-120f, 120f), 3f, sc);
             if (top.sprite == null) return;
             var go = new GameObject("MediaRata");
             go.AddComponent<CrawlingHalf>().Init(top.sprite, pivot + top.offset * sc, sc, right ? 1f : -1f);
             Fx.Blood(pivot + new Vector2(0f, (cut - PivotY) / PPU) * sc, Vector2.up, 50f);
+            GutRope.Tie(go.transform, legs);   // 0.99.3: se arrastra tirando de sus tripas
+            Fx.BloodRun(pivot, 8);
         }
 
         // ==============================================================

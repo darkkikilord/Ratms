@@ -103,7 +103,7 @@ namespace Ratms.Networking
             var h = no.GetComponent<NetworkHealth>();
             if (h == null || h.IsDead.Value) return;
             float speed = Mathf.Min(Mathf.Abs(vel.x), 12f);
-            h.ApplyDamageServer(Mathf.RoundToInt(10f + speed * 2.5f), h.BodyCenter, DamageType.Melee, h.BodyCenter - new Vector2(Mathf.Sign(vel.x), 0f));
+            h.ApplyDamageServer(Mathf.RoundToInt(10f + speed * 2.5f), h.BodyCenter, DamageType.Melee, h.BodyCenter - new Vector2(Mathf.Sign(vel.x), 0f), DamageCause.Carro);
             h.ApplyKnockbackClientRpc(new Vector2(Mathf.Sign(vel.x) * (4f + speed * 0.7f), 5.5f), 0.5f);
             HitFxClientRpc(h.BodyCenter, 2);
         }

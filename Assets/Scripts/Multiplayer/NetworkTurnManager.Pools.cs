@@ -120,6 +120,7 @@ namespace Ratms.Networking
             var to = new ClientRpcParams { Send = new ClientRpcSendParams { TargetClientIds = new[] { rpc.Receive.SenderClientId } } };
             PoolCopyClientRpc(WaterPools.Snapshot(), to);
             LavaCopyClientRpc(LavaPools.Snapshot(), to);
+            SendLimbsServer(to);   // 1.0: y las partes sueltas
         }
 
         private bool lavaSent;

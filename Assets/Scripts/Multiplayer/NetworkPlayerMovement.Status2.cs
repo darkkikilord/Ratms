@@ -72,7 +72,7 @@ namespace Ratms.Networking
                 var h = m.GetComponent<NetworkHealth>();
                 if (h == null || h.IsDead.Value) continue;
                 if (Vector2.Distance(h.BodyCenter, feet) > 0.55f * size) continue;
-                h.ApplyDamageServer(Mathf.RoundToInt(3f * size), h.BodyCenter, DamageType.Melee, feet);
+                h.ApplyDamageServer(Mathf.RoundToInt(3f * size), h.BodyCenter, DamageType.Melee, feet, DamageCause.Aplastada);
                 h.ApplyKnockbackClientRpc(new Vector2(Mathf.Sign(h.BodyCenter.x - feet.x) * 3f, 4f), 0.3f);
             }
             StompClientRpc(feet, size);

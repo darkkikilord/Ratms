@@ -84,7 +84,7 @@ namespace Ratms.Networking
                     hitRat = true;
                     float t = Mathf.Clamp01(hit.distance / range);
                     int dmg = Mathf.RoundToInt(Mathf.Lerp(damageNear, damageFar, t));
-                    nh.ApplyDamageServer(dmg, nh.BodyCenter, DamageType.Generic);
+                    nh.ApplyDamageServer(dmg, nh.BodyCenter, DamageType.Generic, origin, DamageCause.Escopeta);
                     nh.ApplyKnockbackClientRpc((dir + Vector2.up * 0.25f).normalized * knockback, 0.4f);
                 }
                 else if (NetworkDestructibleTerrain.Instance != null)

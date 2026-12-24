@@ -55,14 +55,14 @@ namespace Ratms.Networking
         private const float PivotY = 1f;       // fila de los pies (debajo queda el contorno)
 
         private enum Frame { Idle0, Idle1, Blink, Walk0, Walk1, Walk2, Walk3, Air, Hurt, Idle2, Idle3, Idle4, Idle5, Air1, Count }   // los cinco últimos, solo para las que llevan algo que se mueve
-        private static readonly Dictionary<(ulong, int, int, long), Sprite[]> cache = new();
+        private static readonly Dictionary<(ulong, int, int, long, ulong, ulong), FrameSet> cache = new();
 
         private NetworkPlayerMovement movement;
         private SpriteRenderer originalBody;
         private SpriteRenderer sr;
         private Collider2D col;
         private BoxCollider2D box;
-        private Sprite[] frames;
+        private FrameSet frames;   // 1.0: se dibujan cuando hacen falta
 
         private Vector3 lastPos;
         private float vx, vy, airTime, animTime, nextBlink, blinkUntil;
@@ -87,7 +87,7 @@ namespace Ratms.Networking
 
         // MUTILACIONES (NetworkHealth.Injuries): patas/brazos arrancados,
         // ojo vendado, prótesis. Cambian el dibujo (y sin patas, se arrastra).
-        private byte inj;
+        private RatMarks inj;   // 1.0: y las partes de otras cosidas y lo que lleva clavado
         private float nextCrawlDrip;
 
         private int artVersion = -1;
@@ -357,9 +357,9 @@ namespace Ratms.Networking
         }
 
         /// <summary>Muestra con LESIONES (galería de la prueba). <paramref name="walkFrame"/> 0-3 = andando, -1 = quieta.</summary>
-        public static Sprite PreviewInjured(ulong lookCode, Color32 team, byte injuries, int walkFrame = -1)
+        public static Sprite PreviewInjured(ulong lookCode, Color32 team, RatMarks injuries, int walkFrame = -1, RatStyle? style = null)
         {
-            var f = GetFrames(lookCode, team, 0, 0, injuries);
+            var f = GetFrames(lookCode, team, 0, 0, injuries, style);
             return f[walkFrame >= 0 ? (int)Frame.Walk0 + (walkFrame % 4) : (int)Frame.Idle0];
         }
 
@@ -439,7 +439,7 @@ namespace Ratms.Networking
                 float hp = health.CurrentHealth.Value / (float)health.MaxHealth;
                 int w = hp > 0.66f ? 0 : hp > 0.33f ? 1 : 2;
                 if (w != wound) { wound = w; Redraw(); }
-                if (health.Injuries.Value != inj) { inj = health.Injuries.Value; Redraw(); }
+                if (!health.Marks.Equals(inj)) { inj = health.Marks; Redraw(); }
                 // A rastras: deja un reguero de sangre al avanzar.
                 if (health.Crawling && Mathf.Abs(vx) > 0.3f && Time.time > nextCrawlDrip)
                 {
@@ -753,27 +753,27 @@ namespace Ratms.Networking
         // ============================================================
         //  DIBUJO
         // ============================================================
-        private static Sprite[] GetFrames(ulong lookCode, Color32 team, int wound = 0, int splat = 0, byte inj = 0, RatStyle? style = null)
+        private static FrameSet GetFrames(ulong lookCode, Color32 team, int wound = 0, int splat = 0, RatMarks inj = default, RatStyle? style = null)
         {
             // 0.50: rata dibujada a mano (editor de píxeles)
             var lk = RatLook.Unpack(lookCode);
             if (lk.art != 0)
             {
                 var custom = CustomRatArt.Frames(lk.art, team, (int)Frame.Count, new Vector2(PivotX, PivotY));
-                if (custom != null) return custom;
+                if (custom != null) return new FrameSet(custom);
             }
             var st = style ?? RatStyle.None;
-            var key = (lookCode, (team.r << 16) | (team.g << 8) | team.b, wound + splat * 4 + inj * 16, st.Hash);
+            var key = (lookCode, (team.r << 16) | (team.g << 8) | team.b, wound + splat * 4 + inj * 16, st.Hash, inj.sewn, inj.stuck);
             if (cache.TryGetValue(key, out var cached)) return cached;
             var look = RatLook.Unpack(lookCode);
-            var result = new Sprite[(int)Frame.Count];
             bool lively = Lively(st);
-            for (int i = 0; i < result.Length; i++)
+            FrameSet result = null;
+            result = new FrameSet((int)Frame.Count, i =>
             {
                 var f = (Frame)i;
-                result[i] = lively || f <= Frame.Hurt ? Draw(f, look, team, wound, splat, inj, st)
+                return lively || f <= Frame.Hurt ? Draw(f, look, team, wound, splat, inj, st)
                     : result[(int)(f == Frame.Air1 ? Frame.Air : f == Frame.Idle2 || f == Frame.Idle3 ? Frame.Idle0 : Frame.Idle1)];
-            }
+            });
             cache[key] = result;
             return result;
         }
@@ -786,14 +786,14 @@ namespace Ratms.Networking
                            // 0.24
                            Spot = 28, Bone = 29, Lamp = 30, Red = 31, Hide = 32, Felt = 33, Metal = 34;
 
-        private static Sprite Draw(Frame frame, RatLook look, Color32 team, int wound = 0, int splat = 0, byte inj = 0, RatStyle? style = null)
+        private static Sprite Draw(Frame frame, RatLook look, Color32 team, int wound = 0, int splat = 0, RatMarks inj = default, RatStyle? style = null)
         {
             var (mat, shade) = DrawMat(frame, look, wound, splat, inj, style);
             return ToSprite(mat, shade, look, team, null, style);
         }
 
         /// <summary>El dibujo en "materiales" (antes de pasarlo a color). 0.42: también lo usa el despiece.</summary>
-        private static (byte[] mat, sbyte[] shade) DrawMat(Frame frame, RatLook look, int wound = 0, int splat = 0, byte inj = 0, RatStyle? style0 = null)
+        private static (byte[] mat, sbyte[] shade) DrawMat(Frame frame, RatLook look, int wound = 0, int splat = 0, RatMarks inj = default, RatStyle? style0 = null)
         {
             var style = style0 ?? RatStyle.None;   // 0.99
             // --- Mutilaciones (ver NetworkHealth.Injuries) ---
@@ -808,12 +808,16 @@ namespace Ratms.Networking
             bool frontArmGone = armsLost >= 1 || look.oneArm;
             bool backArmGone = armsLost >= 2 || (armsLost == 1 && look.oneArm);
             bool hookShown = hook && armsLost >= 1;
+            // 1.0: partes de otras ratas (0 = la suya) y la cola perdida
+            int sFront = inj.Sewn(RatMarks.FrontLeg), sBack = inj.Sewn(RatMarks.BackLeg), sArm = inj.Sewn(RatMarks.FrontArm), sArm2 = inj.Sewn(RatMarks.BackArm),
+                sEye = inj.Sewn(RatMarks.EyeSlot), sTail = inj.Sewn(RatMarks.TailSlot);
+            bool tailGone = (inj & 128) != 0;
 
             var mat = new byte[S * S];
             var shade = new sbyte[S * S];     // -1 sombra, 0 medio, +1 luz
             var a = BodyOf(look, style);   // 0.99: cabeza, barriga, patas y cola a tu gusto · 1.0: y las piezas
             var b = style.build; bool weird = !b.IsNone;
-            wide = weird || AnyGarment(style);
+            wide = weird || AnyGarment(style) || inj.stuck != 0 || inj.sewn != 0;
             float w = Swing(frame);
             var pen = new Pen { m = mat, s = shade };
             var rng = new System.Random(look.variant * 31 + 7);
@@ -846,13 +850,19 @@ namespace Ratms.Networking
             {
                 RatLook.TailType.Larga => 1.35f, RatLook.TailType.Munon => 0.28f, RatLook.TailType.SinCola => 0f, _ => 1f,
             } * a.tailLen;
-            bool newTail = weird && (b.tails != 0 || b.tailLen != 0 || b.tailThick != 0 || b.tailTip != 0);
+            if (tailGone) tailLen = 0f; else if (sTail > 0) tailLen = 1f;
+            bool newTail = !tailGone && sTail == 0 && weird && (b.tails != 0 || b.tailLen != 0 || b.tailThick != 0 || b.tailTip != 0);
             if (newTail)
             {
                 int tails = b.tails + 1; Vector2 end = new(a.tailX, a.tailY + bob);
                 for (int k = tails - 1; k >= 0; k--) end = TailB(pen, a, b, tailLen, bob, tailUp * 0.55f + k * (tails > 3 ? 0.8f : 1.1f) * (k % 2 == 1 ? 1f : 0.75f), b.ownParts ? 0 : k, tailSway + (k > 0 ? Mathf.Sin(w + k) * 0.6f : 0f));
                 if (tails == 0) pen.punto(a.tailX - 0.5f, a.tailY + bob, 0.8f, Scar);
                 z.tip = new Vector2Int(Hi(end.x), Hi(end.y));
+            }
+            else if (sTail > 0)   // 1.0: la cola de otra, cosida
+            {
+                TailB(pen, a, default, tailLen, bob, tailUp * 0.55f, DonorK + sTail, tailSway);
+                pen.punto(a.tailX - 1.4f, a.tailY + bob + 0.1f, 1.3f, Donor(sTail, 0)); pen.costura(Hi(a.tailX - 0.6f), Hi(a.tailY + bob) - 2, 6, true);
             }
             else if (tailLen > 0f)
             {
@@ -872,7 +882,8 @@ namespace Ratms.Networking
                 }
             }
             else Dot(mat, shade, a.tailX - 0.5f, a.tailY + bob, 0.8f, Scar);   // sin cola: cicatriz
-            if (!newTail && tailLen > 0f && (look.tail == RatLook.TailType.Rizada || look.tail == RatLook.TailType.Bifurcada))
+            if (tailGone) { pen.caja(Hi(a.tailX) - 3, Hi(a.tailY + bob) - 1, 3, 3, "carne"); pen.px(Hi(a.tailX) - 4, Hi(a.tailY + bob), "hueso", 1); pen.chorro(Hi(a.tailX) - 3, Hi(a.tailY + bob) - 2, 5, ' '); }
+            if (!newTail && sTail == 0 && tailLen > 0f && (look.tail == RatLook.TailType.Rizada || look.tail == RatLook.TailType.Bifurcada))
             {
                 float tex2 = a.tailX - 9f * tailLen, tey = a.tailY + bob + (4f + 5f * tailUp) * tailLen + (tailLen > 0.6f ? 1.2f : 0f);
                 if (look.tail == RatLook.TailType.Rizada)   // tirabuzón en la punta
@@ -926,12 +937,14 @@ namespace Ratms.Networking
                     float q = i / (float)(legN - 1), x = a.backLegX + (a.frontLegX - a.backLegX) * q - (legN > 2 ? (0.8f + legN * 0.7f) * (1f - q) : 0f);
                     if (i == 0 && backLegGone) { if (!crawl) LegStump(mat, shade, a.backLegX, a.legH, footLift); continue; }
                     if (crawl) continue;
+                    if (i == 0 && sBack > 0) { LegB(pen, x, backFoot, footLift, a, RatBuild.LegRat, DonorK + sBack, 0, 0f); pen.costura(Hi(x) - 1, Hi(1.6f + footLift + a.legH), 6); continue; }
                     int step = i % 2 == 1 ? frontFoot : backFoot;
                     LegB(pen, x, step, footLift, a, b.legType, i > 0 && legN > 2 && !b.ownParts ? (i - 1) % 5 + 1 : 0, -1, q);
                     if (b.legType == RatBuild.LegRat || b.legType == RatBuild.LegGoat) Shoe(i, x + 1.5f + step, true);
                 }
             }
             else if (backLegGone) LegStump(mat, shade, a.backLegX, a.legH, footLift);
+            else if (sBack > 0) { LegB(pen, a.backLegX, backFoot, footLift, a, RatBuild.LegRat, DonorK + sBack, 0, 0f); pen.costura(Hi(a.backLegX + backFoot / 2) - 1, Hi(1.6f + footLift + a.legH), 6); }   // 1.0
             else
             {
                 Rect(mat, shade, a.backLegX + backFoot / 2, 2 + footLift, 2, a.legH, Fur, -1);
@@ -1002,6 +1015,7 @@ namespace Ratms.Networking
 
             // --- Pata de delante (o pata de palo) ---
             if (frontLegGone && !frontPeg) LegStump(mat, shade, a.frontLegX, a.legH, footLift);
+            else if (sFront > 0 && !frontLegGone) { LegB(pen, a.frontLegX, frontFoot, footLift, a, RatBuild.LegRat, DonorK + sFront, 0, 1f); pen.costura(Hi(a.frontLegX + frontFoot / 2) - 1, Hi(1.6f + footLift + a.legH), 6); }   // 1.0
             else if (newLegs && !(frontLegGone && peg)) LegB(pen, a.frontLegX, frontFoot, footLift, a, b.legType, 0, 0, 1f);
             else if (frontPeg)
             {
@@ -1047,7 +1061,9 @@ namespace Ratms.Networking
                 Dot(mat, shade, armX - 3.4f, ay + 1.2f, 1.1f, Bandage);
                 Set(mat, shade, Mathf.RoundToInt(armX - 3.4f), Mathf.RoundToInt(ay), Blood, 0);
             }
-            if (noArm) { if (b.arms < 0 && !iOut.noArm) { pen.punto(armX - 1f, ay + 0.4f, 1.3f, Scar); pen.costura(Hi(armX - 1f), Hi(ay) - 2, 5, true); } }
+            if (sArm2 > 0 && !backArmGone) { ArmB(pen, armX - 2.6f, ay - 2.2f, a.armR * 0.9f, 0, DonorK + sArm2, -0.4f); pen.costura(Hi(armX - 2.6f - a.armR * 0.6f), Hi(ay - 2.2f) - 2, 5, true); }   // 1.0
+            if (sArm > 0 && !frontArmGone) { ArmB(pen, armX, ay, a.armR, 0, DonorK + sArm, b.armLen); pen.costura(Hi(armX - a.armR * 0.55f), Hi(ay) - 3, 6, true); }
+            else if (noArm) { if (b.arms < 0 && !iOut.noArm) { pen.punto(armX - 1f, ay + 0.4f, 1.3f, Scar); pen.costura(Hi(armX - 1f), Hi(ay) - 2, 5, true); } }
             else if (frontArmGone)
             {
                 ArmStump(mat, shade, armX, ay, fresh: !hookShown && armsLost >= 1);
@@ -1295,6 +1311,8 @@ namespace Ratms.Networking
                 }
             }
 
+            if (sEye > 0 && !headHurt && !masked && !b.Has(RatBuild.OddStalks)) SewnEye(pen, Hi(exx), Hi(ey), sEye, blink || hurt);   // 1.0
+
             // --- 0.24: más ojos (sobre lo anterior) ---
             if (!masked && !a.naked)
             {
@@ -1349,6 +1367,8 @@ namespace Ratms.Networking
             // --- HERIDAS y SALPICADURAS (0.99.9: ver RatAppearance.Wounds.cs) ---
             if (wound > 0) DrawWounds(mat, shade, look, a, bob, snx, hy, wound);
             if (splat > 0) DrawSplatter(mat, shade, look, splat);
+
+            if (inj.stuck != 0) DrawStuck(pen, a, hx, hy, a.by + bob, inj.stuck);   // 1.0: lo que lleva clavado
 
             // --- A RASTRAS: sin patas, la panza va pegada al suelo ---
             if (crawl)

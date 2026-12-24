@@ -22,6 +22,9 @@ namespace Ratms.Networking
     public partial class NetworkHealth
     {
         public const byte DeathNormal = 0, DeathDecap = 1, DeathSplit = 2, DeathBurned = 3, DeathDrowned = 4, DeathFried = 5;
+        // 1.0: cada arma mata a su manera (ver RatAppearance.Deaths100.cs)
+        public const byte DeathAsh = 6, DeathIce = 7, DeathMelt = 8, DeathFlat = 9, DeathHoles = 10, DeathSkewer = 11, DeathHomeRun = 12,
+                          DeathBalloon = 13, DeathSlices = 14, DeathCheese = 15, DeathRocket = 16;
         private byte pendingDeathStyle;
 
         /// <summary>Cómo murió (lo sabe cada PC).</summary>
@@ -31,9 +34,12 @@ namespace Ratms.Networking
         /// <summary>SOLO PRUEBAS: fuerza la próxima muerte (255 = sin forzar).</summary>
         public static byte TestForceDeathStyle = 255;
 
-        private byte DecideDeathStyle(DamageType type, int amount, Vector3 hitPoint, Vector2? source)
+        private byte DecideDeathStyle(DamageType type, int amount, Vector3 hitPoint, Vector2? source, DamageCause cause)
         {
             if (TestForceDeathStyle != 255) return TestForceDeathStyle;
+            byte by = StyleOf(cause, type);   // 1.0: el arma manda
+            if (by != DeathNormal) return by;
+            if (Frosty(type)) return DeathIce;
             switch (type)
             {
                 case DamageType.Fire: return DeathBurned;
@@ -52,7 +58,7 @@ namespace Ratms.Networking
         }
 
         [ClientRpc]
-        private void DeathStyleClientRpc(byte style, byte comic) { pendingDeathStyle = style; pendingComic = comic; }
+        private void DeathStyleClientRpc(byte style, byte comic, float from) { killedFrom = from; pendingDeathStyle = style; pendingComic = comic; }
         private byte pendingComic = ComicHit.None;   // 1.0: el golpe de cómic que toca (ver NetworkTurnManager.Comic.cs)
 
         /// <summary>(Todos) Dibuja la muerte especial. false = que haga la de siempre.</summary>
@@ -71,7 +77,7 @@ namespace Ratms.Networking
                 case DeathBurned: look.GoreCharred(b, xray: false); Sfx.Play(Sfx.Id.Burn, 1f); break;
                 case DeathFried: look.GoreCharred(b, xray: true); Sfx.Play(Sfx.Id.Thunder, 0.6f, 0.2f); break;
                 case DeathDrowned: look.GoreDrowned(b, sea); break;
-                default: return false;
+                default: if (!look.WeaponDeath(b, st, sea, killedFrom)) return false; DropCorpseLimbs(b, st == DeathBalloon || st == DeathRocket ? 1.05f : st == DeathSlices ? 0.8f : -1f); break;   // 1.0
             }
             DeathExtras050(b, st, sea);
             return true;
@@ -82,8 +88,8 @@ namespace Ratms.Networking
         {
             var mv = GetComponent<NetworkPlayerMovement>();
             string victim = mv != null ? mv.RatName.Value.ToString() : "";
-            if (!sea) Fx.Gravestone(b, victim, (int)(NetworkObjectId % 3), Epitaph());
-            if (st == DeathDecap || st == DeathSplit || st == DeathFried) SlowMotion.Trigger(b);
+            if (!sea) Fx.Gravestone(st >= DeathAsh ? b + Vector2.right * (NetworkObjectId % 2 == 0 ? 0.75f : -0.75f) : b, victim, (int)(NetworkObjectId % 3), Epitaph());
+            if (st == DeathDecap || st == DeathSplit || st == DeathFried || st >= DeathAsh) SlowMotion.Trigger(b);
             if (PlayerPrefs.GetInt("opt_laughs", 1) == 1 && st != DeathDrowned)
                 WorldDamagePopup.SpawnImpact(b + Vector2.up * 1.3f, RatLines.Mix(DeathQuips, RatLines.MemeDeath), new Color(0.95f, 0.25f, 0.2f));
             if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.25f, 0.35f);
@@ -99,6 +105,17 @@ namespace Ratms.Networking
                 DeathBurned => new[] { "Muy hecha, como le gustaba", "Ahora huele a barbacoa", "Le gustaba jugar con fuego" },
                 DeathFried => new[] { "Tenía una chispa especial", "Le cayó un rayo... de esperanza", "Murió electrizante" },
                 DeathDrowned => new[] { "Nunca aprendió a nadar", "Se la llevó la corriente", "Bebió más de la cuenta" },
+                DeathAsh => new[] { "Polvo eres, y en polvo te han dejado", "Si sopla viento, cierren la boca", "Cabe en un cenicero" },
+                DeathIce => new[] { "Se quedó fría con la noticia", "Conservar entre 2 y 5 grados", "Rompía corazones; ahora, todo lo demás" },
+                DeathMelt => new[] { "Se deshacía por los demás", "Fregona en el cuarto de atrás", "Era un encanto: se te metía en la ropa" },
+                DeathFlat => new[] { "Pasó por debajo de la puerta", "Siempre fue muy llana", "Archivada en la letra R" },
+                DeathHoles => new[] { "Tenía más agujeros que el queso", "Ahora corre el aire", "Servía de colador" },
+                DeathSkewer => new[] { "En su punto: poco hecha", "Se clavó en nuestros corazones", "Con pimiento y cebolla mejora" },
+                DeathHomeRun => new[] { "Vista por última vez sobre el mar", "Llegó más lejos que nadie de su familia", "Tumba vacía: aún no ha bajado" },
+                DeathBalloon => new[] { "Se hinchó a trabajar", "No le cabía ni una más", "Siempre fue una exagerada" },
+                DeathSlices => new[] { "En lonchas finas, por favor", "Hubo que repartirse el entierro", "Cortada por el mismo patrón" },
+                DeathCheese => new[] { "Murió como soñaba", "Curada durante doce meses", "Marida bien con un tinto" },
+                DeathRocket => new[] { "Se fue por todo lo alto", "La alegría de la verbena", "Ooooh... aaaah... puaj" },
                 _ => lastDamageType switch
                 {
                     DamageType.Fall => new[] { "Pensaba que volaba", "Se tiró a la piscina... sin agua" },

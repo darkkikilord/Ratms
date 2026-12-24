@@ -92,6 +92,7 @@ namespace Ratms.Networking
         /// <summary>Una explosión cerca: los trozos tirados salen volando otra vez.</summary>
         public static void Blast(Vector2 at, float radius)
         {
+            NetworkTurnManager.BlastLimbs(at, radius);   // 1.0: y las que se pueden coser
             if (instance == null) return;
             foreach (var b in instance.bits)
             {
@@ -315,7 +316,7 @@ namespace Ratms.Networking
         private static WaterDeathZone sea;
         private static float nextSeaLook;
 
-        private static float? WaterLevel()
+        internal static float? WaterLevel()
         {
             if (sea == null && Time.time >= nextSeaLook)
             {

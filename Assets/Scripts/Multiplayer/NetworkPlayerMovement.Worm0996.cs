@@ -176,7 +176,7 @@ namespace Ratms.Networking
                 if (wormHits.TryGetValue(m.NetworkObjectId, out float when) && Time.time < when + 1.2f) continue;
                 bool first = !wormHits.ContainsKey(m.NetworkObjectId);
                 wormHits[m.NetworkObjectId] = Time.time;
-                h.ApplyDamageServer(first ? WormDamage : 10, h.BodyCenter, DamageType.Melee, head);
+                h.ApplyDamageServer(first ? WormDamage : 10, h.BodyCenter, DamageType.Melee, head, DamageCause.Gusano);
                 h.ApplyKnockbackClientRpc((wormDir + Vector2.up * 0.7f).normalized * 10.5f, 0.6f);
                 WormHitClientRpc(h.BodyCenter);
             }

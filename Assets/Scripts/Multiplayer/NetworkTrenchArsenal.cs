@@ -597,7 +597,7 @@ namespace Ratms.Networking
                 if (nh != null && !nh.IsDead.Value)
                 {
                     hitRat = true;
-                    nh.ApplyDamageServer(sniperDamage, nh.BodyCenter, DamageType.Bullet, o);
+                    nh.ApplyDamageServer(sniperDamage, nh.BodyCenter, DamageType.Bullet, o, DamageCause.Franco);
                     nh.ApplyKnockbackClientRpc((dir + Vector2.up * 0.25f).normalized * 4.5f, 0.2f);
                 }
                 else NetworkDestructibleTerrain.Instance?.ServerCarveAt(h.point, 0.35f);
@@ -619,7 +619,7 @@ namespace Ratms.Networking
                 if (nh == null || nh == ownHealth || nh.IsDead.Value || done.Contains(nh)) continue;
                 done.Add(nh);
                 var meMv = GetComponent<NetworkPlayerMovement>();
-                nh.ApplyDamageServer(Mathf.RoundToInt(bayonetDamage * (meMv != null ? meMv.Body.melee : 1f)), nh.BodyCenter, DamageType.Melee, body);
+                nh.ApplyDamageServer(Mathf.RoundToInt(bayonetDamage * (meMv != null ? meMv.Body.melee : 1f)), nh.BodyCenter, DamageType.Melee, body, DamageCause.Bayoneta);
                 // La bayoneta SIEMPRE arranca algo (si las mutilaciones están activadas).
                 if (!nh.IsDead.Value && MatchRules.EffectiveMutilations)
                 {
@@ -722,13 +722,13 @@ namespace Ratms.Networking
                         float side = Mathf.Sign(nh.BodyCenter.x - body.x);
                         if (punch)
                         {
-                            nh.ApplyDamageServer(Mathf.RoundToInt(30 * melee), nh.BodyCenter, DamageType.Melee, body);
+                            nh.ApplyDamageServer(Mathf.RoundToInt(30 * melee), nh.BodyCenter, DamageType.Melee, body, DamageCause.Puno);
                             nh.ApplyKnockbackClientRpc(new Vector2(side * 2.5f, 12f), 0.6f);
                             FireSystem.ServerIgnite(nh.BodyCenter, Vector2.up, 0.6f, 3, 2f, 3f);
                         }
                         else
                         {
-                            nh.ApplyDamageServer(Mathf.Max(1, Mathf.RoundToInt(3 * melee)), nh.BodyCenter, DamageType.Melee, body);
+                            nh.ApplyDamageServer(Mathf.Max(1, Mathf.RoundToInt(3 * melee)), nh.BodyCenter, DamageType.Melee, body, DamageCause.Picana);
                             nh.ApplyKnockbackClientRpc(new Vector2(side * 8f, 2.5f), 0.5f);
                         }
                     }
@@ -809,7 +809,7 @@ namespace Ratms.Networking
                     if (nh != null && !nh.IsDead.Value)
                     {
                         hitRat = true;
-                        nh.ApplyDamageServer(12, nh.BodyCenter, DamageType.Bullet, o);
+                        nh.ApplyDamageServer(12, nh.BodyCenter, DamageType.Bullet, o, DamageCause.Bala);
                         nh.ApplyKnockbackClientRpc((d + Vector2.up * 0.2f).normalized * 2f, 0.15f);
                     }
                     else NetworkDestructibleTerrain.Instance?.ServerCarveAt(h.point, 0.25f);
@@ -832,7 +832,7 @@ namespace Ratms.Networking
                     {
                         var nh = c != null ? c.GetComponentInParent<NetworkHealth>() : null;
                         if (nh == null || nh == ownHealth || nh.IsDead.Value || !hurt.Add(nh)) continue;
-                        nh.ApplyDamageServer(15, nh.BodyCenter, DamageType.Fire, p);
+                        nh.ApplyDamageServer(15, nh.BodyCenter, DamageType.Fire, p, DamageCause.Soplete);
                     }
                 FxClientRpc(burns ? (byte)11 : (byte)2, p, dir);
                 yield return new WaitForSeconds(0.1f);

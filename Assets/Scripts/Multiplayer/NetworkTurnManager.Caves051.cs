@@ -42,7 +42,7 @@ namespace Ratms.Networking
                 if (IsBuried(bounds))
                 {
                     BuriedClientRpc(id);
-                    h.ApplyDamageServer(BuriedDamage, h.BodyCenter, DamageType.Generic, h.BodyCenter + Vector2.up);
+                    h.ApplyDamageServer(BuriedDamage, h.BodyCenter, DamageType.Generic, h.BodyCenter + Vector2.up, DamageCause.Aplastada);
                     continue;
                 }
 
@@ -73,7 +73,7 @@ namespace Ratms.Networking
         {
             yield return new WaitForSeconds(NetworkDestructibleTerrain.CaveInDelay + NetworkDestructibleTerrain.CaveFallTime + 0.05f);
             if (h == null || !h.IsSpawned || h.IsDead.Value) yield break;
-            h.ApplyDamageServer(CaveInDamage, h.BodyCenter, DamageType.Generic, h.BodyCenter + Vector2.up);
+            h.ApplyDamageServer(CaveInDamage, h.BodyCenter, DamageType.Generic, h.BodyCenter + Vector2.up, DamageCause.Aplastada);
         }
 
         private static Bounds RatBounds(NetworkPlayerMovement m, NetworkHealth h)

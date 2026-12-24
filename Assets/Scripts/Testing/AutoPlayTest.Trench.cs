@@ -122,6 +122,14 @@ namespace Ratms.Testing
                 yield break;
             }
 
+            // 1.0: "-Role marcas": lo clavado, lo cosido y las muertes de cada arma
+            if (GetArg("-autoTestRole") == "marcas")
+            {
+                yield return RunMarks(rat, tm, (l, d) => Prepare(l, d), () => dh);
+                Finish(problems.Count == 0 ? null : $"{problems.Count} comprobaciones de marcas fallan");
+                yield break;
+            }
+
             // 0.99.9: "-Role define" enseña la rata a la definición nueva y su sangre
             if (GetArg("-autoTestRole") == "define")
             {

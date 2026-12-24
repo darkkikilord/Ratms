@@ -298,7 +298,7 @@ namespace Ratms.Networking
                 PoolsServerUpdate();     // 0.99.3: lluvia que encharca y ahogos
                 ChaosServerUpdate();     // 0.84: modo Caos
             }
-            if (IsSpawned) { PoolsClientUpdate(); DrawLeashes(); TerrainAmbience.Ensure(); }
+            if (IsSpawned) { LimbsUpdate(); PoolsClientUpdate(); DrawLeashes(); TerrainAmbience.Ensure(); }
         }
 
         partial void LimpetOnTurnEnd();
@@ -310,6 +310,7 @@ namespace Ratms.Networking
         {
             foreach (var l in leashLines) if (l != null) Destroy(l.gameObject);
             foreach (var c in leashCups) if (c != null) Destroy(c.gameObject);
+            LimbsClear();   // 1.0
             base.OnDestroy();
         }
     }

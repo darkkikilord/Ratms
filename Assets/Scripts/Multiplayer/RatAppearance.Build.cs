@@ -49,6 +49,7 @@ namespace Ratms.Networking
         private static byte Graft(int k, int what)
         {
             if (k <= 0) return what == 0 ? Fur : what == 1 ? Belly : Pink;
+            if (k >= DonorK) return Donor(k - DonorK, what);   // 1.0: la parte cosida de otra rata
             string n = "g" + k % GraftFurs.Length + what;
             if (matNames.TryGetValue(n, out byte b)) return b;
             var p = PaletteOf(new RatLook { fur = GraftFurs[k % GraftFurs.Length] });

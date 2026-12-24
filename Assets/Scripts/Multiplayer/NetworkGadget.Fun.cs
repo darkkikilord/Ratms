@@ -320,7 +320,7 @@ namespace Ratms.Networking
             if (swarmTarget != null && Vector2.Distance(swarmTarget.BodyCenter, next) < 0.9f && Time.time >= nextSting)
             {
                 nextSting = Time.time + 0.45f;
-                swarmTarget.ApplyDamageServer(3, swarmTarget.BodyCenter, DamageType.Generic, next);
+                swarmTarget.ApplyDamageServer(3, swarmTarget.BodyCenter, DamageType.Generic, next, DamageCause.Avispas);
                 swarmTarget.PushClientRpc(new Vector2(Random.Range(-0.6f, 0.6f), 0.4f), 0.2f);
                 if (Random.value < 0.35f) FunFxClientRpc(10, swarmTarget.BodyCenter, Vector2.up);
             }
@@ -381,14 +381,15 @@ namespace Ratms.Networking
                         Despawn();
                         return;
                     }
-                    nh.ApplyDamageServer(14, nh.BodyCenter, DamageType.Melee, next);
+                    nh.ApplyDamageServer(14, nh.BodyCenter, DamageType.Melee, next, DamageCause.Bumeran);
+                    nh.StickServer(StuckKind.Bumeran, next);   // 1.0: se lo queda puesto
                     nh.ApplyKnockbackClientRpc((boomVel.normalized + Vector2.up * 0.6f).normalized * 5f, 0.35f);
                     FunFxClientRpc(4, nh.BodyCenter, Vector2.up);
                     Shorten(1.5f);
                     Despawn();
                     return;
                 }
-                nh.ApplyDamageServer(22, nh.BodyCenter, DamageType.Melee, next);
+                nh.ApplyDamageServer(22, nh.BodyCenter, DamageType.Melee, next, DamageCause.Bumeran);
                 nh.ApplyKnockbackClientRpc((boomVel.normalized + Vector2.up * 0.5f).normalized * 6.5f, 0.4f);
                 FunFxClientRpc(5, nh.BodyCenter, boomVel.normalized);
             }
@@ -508,7 +509,7 @@ namespace Ratms.Networking
                 if (nh == null || !done.Add(nh) || nh.IsDead.Value) continue;
                 float t = Mathf.Clamp01(1f - nh.BlastDistance(at) / radius);
                 if (t <= 0f) continue;
-                nh.ApplyDamageServer(Mathf.Max(1, Mathf.CeilToInt(maxDamage * t)), nh.BodyCenter, DamageType.Explosion, at);
+                nh.ApplyDamageServer(Mathf.Max(1, Mathf.CeilToInt(maxDamage * t)), nh.BodyCenter, DamageType.Explosion, at, CauseOf(Type));
                 Vector2 away = nh.BodyCenter - at;
                 if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
                 nh.ApplyKnockbackClientRpc((away.normalized + Vector2.up * 0.6f).normalized * knockback * Mathf.Max(0.4f, t), 0.35f);

@@ -540,7 +540,7 @@ namespace Ratms.Networking
         ///  (Servidor) Explosión genérica (barriles, cajas trampa): daño con
         ///  caída lineal, empujón, agujero en el terreno y efectos.
         /// </summary>
-        public void ServerBlast(Vector2 at, float radius, int maxDamage, float knockback, bool big = false)
+        public void ServerBlast(Vector2 at, float radius, int maxDamage, float knockback, bool big = false, DamageCause cause = DamageCause.Ninguna)
         {
             using var perfScope = Ratms.World.PerfProbe.Time("Servidor: explosión (daño)");   // 0.83: prueba de rendimiento
             if (!IsServer) return;
@@ -554,7 +554,7 @@ namespace Ratms.Networking
                 float t = Mathf.Clamp01(1f - nh.BlastDistance(at) / radius);
                 int dmg = Mathf.CeilToInt(maxDamage * t);
                 if (dmg <= 0) continue;
-                nh.ApplyDamageServer(dmg, body, DamageType.Explosion, at);
+                nh.ApplyDamageServer(dmg, body, DamageType.Explosion, at, cause);
                 Vector2 away = body - at;
                 if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
                 nh.ApplyKnockbackClientRpc((away.normalized + Vector2.up * 0.8f).normalized * knockback * Mathf.Sqrt(t), 0.6f);

@@ -561,7 +561,7 @@ namespace Ratms.Networking
                     {
                         var h = col != null ? col.GetComponentInParent<NetworkHealth>() : null;
                         if (h == null || h.IsDead.Value) continue;
-                        h.ApplyDamageServer(anvilHits == 1 ? 40 : 20, h.BodyCenter, DamageType.Explosion, at + Vector2.up);
+                        h.ApplyDamageServer(anvilHits == 1 ? 40 : 20, h.BodyCenter, DamageType.Explosion, at + Vector2.up, DamageCause.Aplastada);
                         h.ApplyKnockbackClientRpc(new Vector2(Mathf.Sign(h.BodyCenter.x - at.x) * 2f, 1.5f), 0.2f);
                     }
                     NetworkDestructibleTerrain.Instance?.ServerCarveAt(at, 0.9f);
@@ -586,7 +586,7 @@ namespace Ratms.Networking
         {
             exploded = true;
             Vector2 v = rb != null ? rb.linearVelocity : Vector2.right;
-            nh.ApplyDamageServer(16, nh.BodyCenter, DamageType.Bullet, at);
+            nh.ApplyDamageServer(16, nh.BodyCenter, DamageType.Bullet, at, DamageCause.Flecha);
             nh.ApplyKnockbackClientRpc(v.normalized * 2.5f + Vector2.up * 1.5f, 0.15f);
             int effect = Random.Range(0, 4);
             bool mutil = MatchRules.EffectiveMutilations;
@@ -600,13 +600,13 @@ namespace Ratms.Networking
                     nh.PoisonServer(3);
                     break;
                 case 2:   // ceguera (un ojo)
-                    if (!mutil || !nh.InjureServer(NetworkHealth.ZoneHead)) nh.ApplyDamageServer(8, nh.BodyCenter, DamageType.Bullet);
+                    if (!mutil || !nh.InjureServer(NetworkHealth.ZoneHead)) nh.ApplyDamageServer(8, nh.BodyCenter, DamageType.Bullet, DamageCause.Flecha);
                     nh.StatusClientRpc(2);
                     break;
                 default:  // amputación
                     bool done = mutil && (nh.InjureServer(Random.value < 0.5f ? NetworkHealth.ZoneArms : NetworkHealth.ZoneLegs)
                                           || nh.InjureServer(NetworkHealth.ZoneArms) || nh.InjureServer(NetworkHealth.ZoneLegs));
-                    if (!done) nh.ApplyDamageServer(10, nh.BodyCenter, DamageType.Bullet);
+                    if (!done) nh.ApplyDamageServer(10, nh.BodyCenter, DamageType.Bullet, DamageCause.Flecha);
                     nh.StatusClientRpc(3);
                     break;
             }
@@ -665,6 +665,14 @@ namespace Ratms.Networking
             if (triggerAt < 0f) triggerAt = Time.time + 0.25f;
         }
 
+        /// <summary>1.0: qué arma es (para la muerte y lo que se queda clavado).</summary>
+        private static DamageCause CauseOf(Kind k) => k switch
+        {
+            Kind.Cheese => DamageCause.Queso, Kind.HolyCheese => DamageCause.QuesoSanto, Kind.Banana or Kind.BananaShard => DamageCause.Platano,
+            Kind.Molotov => DamageCause.Cristal, Kind.Fireball or Kind.Meteor => DamageCause.Meteoro, Kind.GasCan => DamageCause.Napalm, Kind.Firework or Kind.FireworkStar => DamageCause.Fuegos,
+            _ => DamageCause.Ninguna,
+        };
+
         private void Explode(Vector2 at, float radius, int maxDamage, float knockback, bool big = false, bool quiet = false, float minFrac = 0f)
         {
             if (!IsServer || exploded) return;
@@ -681,7 +689,7 @@ namespace Ratms.Networking
                 if (t <= 0f) continue;
                 int dmg = Mathf.CeilToInt(maxDamage * Mathf.Lerp(minFrac, 1f, t));
                 if (dmg <= 0) continue;
-                nh.ApplyDamageServer(dmg, body, DamageType.Explosion, at);
+                nh.ApplyDamageServer(dmg, body, DamageType.Explosion, at, CauseOf(Type));
                 Vector2 away = body - at;
                 if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
                 float scale = Mathf.Sqrt(Mathf.Max(1, dmg) / 25f);

@@ -114,7 +114,7 @@ namespace Ratms.Networking
                 kind = ComicHit.ForThisPc(kind), type = type, seed = (int)(h.NetworkObjectId * 7 + kind),
                 victimName = mv != null ? mv.RatName.Value.ToString() : "", victimRight = mv == null || mv.FacingRight,
             };
-            RatLook vl = look.Look; RatStyle vs = look.Style; Color32 vt = look.Team; int wound = look.WoundLevel; byte inj = h.Injuries.Value;
+            RatLook vl = look.Look; RatStyle vs = look.Style; Color32 vt = look.Team; int wound = look.WoundLevel; RatMarks inj = h.Marks;
             var kl = by != null ? by.GetComponent<RatAppearance>() : null;
             RatLook al = default; RatStyle ast = RatStyle.None; Color32 at = default;
             if (kl != null)

@@ -169,7 +169,7 @@ namespace Ratms.Networking
                     rat = true;
                     heliHurt.TryGetValue(nh, out int had);
                     int dmg = Mathf.Min(4, HeliGunCap - had);
-                    if (dmg > 0) { heliHurt[nh] = had + dmg; nh.ApplyDamageServer(dmg, nh.BodyCenter, DamageType.Bullet, at); }
+                    if (dmg > 0) { heliHurt[nh] = had + dmg; nh.ApplyDamageServer(dmg, nh.BodyCenter, DamageType.Bullet, at, DamageCause.Bala); }
                     nh.PushClientRpc((dir + Vector2.up * 0.7f).normalized * 1.1f, 0.12f);
                 }
                 else if (heliShots % 3 == 0) NetworkDestructibleTerrain.Instance?.ServerCarveAt(hit.point, 0.3f);

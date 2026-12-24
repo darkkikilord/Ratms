@@ -99,7 +99,7 @@ namespace Ratms.Networking
             }
         }
 
-        public const int ZoneLegs = 0, ZoneArms = 1, ZoneHead = 2;
+        public const int ZoneLegs = 0, ZoneArms = 1, ZoneHead = 2, ZoneTail = 3;   // 1.0: la cola, bit 7
 
         public int LegsLost => Injuries.Value & 3;
         public int ArmsLost => (Injuries.Value >> 2) & 3;
@@ -117,7 +117,8 @@ namespace Ratms.Networking
         public float SpeedFactor => LegsLost == 0 ? 1f : LegsLost == 1 ? (HasPegLeg ? 0.9f : 0.6f) : (HasPegLeg ? 0.55f : 0.35f);
 
         /// <summary>Multiplicador del salto (0 = no puede saltar).</summary>
-        public float JumpFactor => LegsLost == 0 ? 1f : LegsLost == 1 ? (HasPegLeg ? 0.92f : 0.72f) : (HasPegLeg ? 0.6f : 0f);
+        public float JumpFactor => (LegsLost == 0 ? 1f : LegsLost == 1 ? (HasPegLeg ? 0.92f : 0.72f) : (HasPegLeg ? 0.6f : 0f))
+                                    * (TailLost ? 0.94f : 1f);   // 1.0: sin cola pierde el equilibrio
 
         /// <summary>Grados que TIEMBLA la puntería (manca sin garfio, o tuerta).</summary>
         public float AimWobbleDeg =>
@@ -137,6 +138,7 @@ namespace Ratms.Networking
                 if (ArmsLost == 1) parts.Add(HasHook ? "garfio" : "manca");
                 else if (ArmsLost >= 2) parts.Add(HasHook ? "sin brazos (garfio)" : "SIN BRAZOS");
                 if (HeadHurt) parts.Add("tuerta");
+                if (TailLost) parts.Add("sin cola");
                 for (int i = 0; i < parts.Count; i++) parts[i] = Ratms.UI.Loc.T(parts[i]);
                 return string.Join(" · ", parts);
             }
@@ -151,8 +153,10 @@ namespace Ratms.Networking
             {
                 case ZoneLegs: if (LegsLost >= 2) return false; v = (v & ~3) | (LegsLost + 1); break;
                 case ZoneArms: if (ArmsLost >= 2) return false; v = (v & ~12) | ((ArmsLost + 1) << 2); break;
+                case ZoneTail: if (TailLost || !HasOwnTail) return false; v |= 128; break;
                 default: if (HeadHurt) return false; v |= 16; break;
             }
+            LoseLimbServer(zone);   // 1.0: se queda suelta en el mapa y cualquiera se la puede coser
             Injuries.Value = (byte)v;
             InjuryClientRpc((byte)zone, (byte)(zone == ZoneLegs ? (v & 3) : zone == ZoneArms ? ((v >> 2) & 3) : 1));
 
@@ -164,6 +168,7 @@ namespace Ratms.Networking
                 string n = m.RatName.Value.ToString();
                 string fmt = zone == ZoneLegs ? (LegsLost >= 2 ? "¡{0} SE QUEDA SIN PATAS!\nA rastras por la trinchera" : "¡{0} pierde una pata!")
                            : zone == ZoneArms ? (ArmsLost >= 2 ? "¡{0} SIN BRAZOS!\nAhora pelea a MORDISCOS" : "¡{0} pierde un brazo!")
+                           : zone == ZoneTail ? "¡{0} se queda sin cola!"
                            : "¡A {0} LE HAN SALTADO UN OJO!";
                 string text = Ratms.UI.Loc.Pack(fmt, n);   // cada PC lo traduce al mostrarlo
                 tm.AnnounceServer(text, new Color(1f, 0.35f, 0.25f));
@@ -208,6 +213,8 @@ namespace Ratms.Networking
             }
             else zone = Random.value < 0.65f ? ZoneArms : ZoneHead;
 
+            if (zone != ZoneHead && Random.value < 0.18f && InjureServer(ZoneTail)) return;   // 1.0: a veces, la cola
+
             // Si esa parte ya no tiene nada que romper, pasa a la siguiente.
             for (int k = 0; k < 3; k++)
             {
@@ -220,7 +227,7 @@ namespace Ratms.Networking
         private void InjuryClientRpc(byte zone, byte lostNow)
         {
             Vector2 b = BodyCenter;
-            Vector2 at = zone == ZoneLegs ? b + Vector2.down * 0.2f : zone == ZoneHead ? b + Vector2.up * 0.25f : b;
+            Vector2 at = zone == ZoneLegs || zone == ZoneTail ? b + Vector2.down * 0.2f : zone == ZoneHead ? b + Vector2.up * 0.25f : b;
             Fx.LimbOff(at, zone);
             // 0.42: la pata o el brazo DE VERDAD sale volando y se queda en el suelo
             var lookL = GetComponent<RatAppearance>();
@@ -231,7 +238,7 @@ namespace Ratms.Networking
             if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.15f, 0.25f);
             string t = zone == ZoneLegs ? (LegsLost >= 2 ? "¡MIS PATAS!" : "¡MI PATA!")
                      : zone == ZoneArms ? (ArmsLost >= 2 ? "¡MIS BRAZOS!" : "¡MI BRAZO!")
-                     : "¡MI OJO!";
+                     : zone == ZoneTail ? "¡MI COLA!" : "¡MI OJO!";
             WorldDamagePopup.SpawnImpact(b + Vector2.up * 1.15f, t, new Color(1f, 0.3f, 0.25f));
         }
 
@@ -364,7 +371,7 @@ namespace Ratms.Networking
         ///  Aplica daño con un tipo específico — explosión, agua, fuego...
         ///  El popup pintará el color/símbolo correspondiente.
         /// </summary>
-        public void ApplyDamageServer(int amount, Vector3 hitPoint, DamageType type) => ApplyDamageServer(amount, hitPoint, type, null);
+        public void ApplyDamageServer(int amount, Vector3 hitPoint, DamageType type, DamageCause cause = DamageCause.Ninguna) => ApplyDamageServer(amount, hitPoint, type, null, cause);
 
         /// <summary>
         ///  Igual, sabiendo DE DÓNDE viene el golpe (<paramref name="source"/>,
@@ -374,7 +381,7 @@ namespace Ratms.Networking
         /// <summary>(Servidor) Una rata ha perdido vida: (rata, vida perdida). Lo usan las estadísticas.</summary>
         public static event System.Action<NetworkHealth, int> OnDamagedServer;
 
-        public void ApplyDamageServer(int amount, Vector3 hitPoint, DamageType type, Vector2? source)
+        public void ApplyDamageServer(int amount, Vector3 hitPoint, DamageType type, Vector2? source, DamageCause cause = DamageCause.Ninguna)
         {
             using var perfScope = Ratms.World.PerfProbe.Time("Daño: aplicar a una rata");   // 0.83: prueba de rendimiento
             if (!IsServer) return;
@@ -385,6 +392,16 @@ namespace Ratms.Networking
             int lost = CurrentHealth.Value - newHp;
             CurrentHealth.Value = newHp;
             OnDamagedServer?.Invoke(this, lost);
+
+            // 1.0: CÓMO muere se decide y se avisa antes que nada (hay muertes sin sangre)
+            byte style = DeathNormal; bool tnt = false;
+            if (newHp <= 0)
+            {
+                var tmS = NetworkTurnManager.Instance;
+                style = DecideDeathStyle(type, amount, hitPoint, source, cause);
+                tnt = type != DamageType.Water && style == DeathNormal && tmS != null && tmS.DeathBlastNet.Value;
+                DeathStyleClientRpc(style, tmS != null ? tmS.NextComicServer(type, tnt) : ComicHit.None, source.HasValue ? source.Value.x - BodyCenter.x : 0f);
+            }
 
             // Propagamos el popup a todos los clientes (incluido el dueño).
             // Mandamos el tipo como byte para minimizar el tamaño del paquete.
@@ -399,15 +416,16 @@ namespace Ratms.Networking
                 var tmD = NetworkTurnManager.Instance;
                 // 0.50: CÓMO muere (decapitada, partida, quemada, ahogada, electrocutada...).
                 // Se avisa ANTES de IsDead (las RPC llegan antes que las variables de red).
-                byte style = DecideDeathStyle(type, amount, hitPoint, source);
-                bool tnt = type != DamageType.Water && style == DeathNormal && tmD != null && tmD.DeathBlastNet.Value;
-                DeathStyleClientRpc(style, tmD != null ? tmD.NextComicServer(type, tnt) : ComicHit.None);
                 if (tnt)
                     tmD.ScheduleDeathBlastServer(BodyCenter);
                 IsDead.Value = true;
                 OnDiedServer?.Invoke(this);
             }
-            else TryInjureServer(amount, newHp, type, source);
+            else
+            {
+                StickServer(cause, type, amount, source);   // 1.0: lo que te dan, se te queda
+                TryInjureServer(amount, newHp, type, source);
+            }
         }
 
         /// <summary>(Servidor) Cura a la rata (botiquín), sin pasar de su vida máxima.</summary>
@@ -533,7 +551,8 @@ namespace Ratms.Networking
 
             // GORE: salpicón de sangre hacia fuera del golpe (mancha el suelo).
             Vector2 away = BodyCenter - (Vector2)hitPoint;
-            Fx.Blood(BodyCenter, away.sqrMagnitude > 0.0004f ? away : Vector2.up, amount);
+            bool dry = lethal && pendingDeathStyle >= DeathAsh && pendingDeathStyle != DeathHoles && pendingDeathStyle != DeathSkewer && pendingDeathStyle != DeathSlices;   // 1.0: su muerte pone lo suyo
+            if (!dry) Fx.Blood(BodyCenter, away.sqrMagnitude > 0.0004f ? away : Vector2.up, lethal && pendingDeathStyle >= DeathAsh ? Mathf.Min(amount, 22) : amount);
             var look = GetComponent<RatAppearance>();
             if (look != null) look.HitFlash();
             // Golpe fuerte: salpica a las ratas que estén pegadas.
@@ -632,7 +651,7 @@ namespace Ratms.Networking
             {
                 Vector2 b0 = BodyCenter;
                 var tmD = NetworkTurnManager.Instance;
-                if (tmD != null && tmD.DeathBlastNet.Value)
+                if (tmD != null && tmD.DeathBlastNet.Value && pendingDeathStyle == DeathNormal)
                 {
                     // 0.41: antes de reventar, el detonador de TNT (como en Worms).
                     // DeathBomb dibuja una copia de la rata (esta se apaga ya) y,
@@ -660,6 +679,7 @@ namespace Ratms.Networking
                 Fx.Gibs(b, look != null ? look.Team : (Color32?)null);
                 // 0.42: ¡A PEDAZOS! cabeza, patas, brazo, cola y medio torso de esta rata, que se quedan tirados
                 if (look != null) look.Dismember(b + Vector2.down * 0.35f);
+                DropCorpseLimbs(b, 0f);   // 1.0
                 // Las vecinas acaban PRINGADAS de la que ha reventado.
                 RatAppearance.SplatterAround(b, 3f, gameObject, 2);
                 if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.25f, 0.35f);

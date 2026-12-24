@@ -58,7 +58,7 @@ namespace Ratms.Networking
                 if (Time.time < pendingDeathBlasts[i].at) continue;
                 var p = pendingDeathBlasts[i].pos;
                 pendingDeathBlasts.RemoveAt(i);
-                ServerBlast(p, deathBlastRadius, deathBlastDamage, deathBlastKnockback);
+                ServerBlast(p, deathBlastRadius, deathBlastDamage, deathBlastKnockback, cause: DamageCause.Huesos);   // 1.0: te puede clavar un hueso
                 any = true;
             }
 

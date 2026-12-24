@@ -216,7 +216,7 @@ namespace Ratms.Networking
                 point = h.point;
                 var m = h.collider.GetComponentInParent<NetworkPlayerMovement>();
                 var mh = m != null ? m.GetComponent<NetworkHealth>() : null;
-                if (m != null && mh != null && !mh.IsDead.Value) { rat = m.NetworkObjectId; point = mh.BodyCenter; }
+                if (m != null && mh != null && !mh.IsDead.Value) { rat = m.NetworkObjectId; point = mh.BodyCenter; mh.StickServer(StuckKind.Desatascador, o, 2); }
             }
             else
             {
@@ -337,7 +337,7 @@ namespace Ratms.Networking
                         if (nh != null && !nh.IsDead.Value)
                         {
                             hitRat = true;
-                            nh.ApplyDamageServer(w == W.Sniper ? sniperDamage : 60, nh.BodyCenter, DamageType.Bullet, o);
+                            nh.ApplyDamageServer(w == W.Sniper ? sniperDamage : 60, nh.BodyCenter, DamageType.Bullet, o, DamageCause.Franco);
                             nh.ApplyKnockbackClientRpc((straight + Vector2.up * 0.3f).normalized * 7f, 0.4f);
                         }
                         else NetworkDestructibleTerrain.Instance?.ServerCarveAt(h.point, 0.45f);
@@ -557,7 +557,7 @@ namespace Ratms.Networking
                 if (nh != null && !nh.IsDead.Value)
                 {
                     hitRat = true;
-                    nh.ApplyDamageServer(60, nh.BodyCenter, DamageType.Bullet, o);
+                    nh.ApplyDamageServer(60, nh.BodyCenter, DamageType.Bullet, o, DamageCause.Franco);
                     nh.ApplyKnockbackClientRpc((dir + Vector2.up * 0.3f).normalized * 9f, 0.45f);
                 }
                 else NetworkDestructibleTerrain.Instance?.ServerCarveAt(h.point, 0.6f);

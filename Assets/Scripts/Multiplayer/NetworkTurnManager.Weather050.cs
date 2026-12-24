@@ -73,7 +73,7 @@ namespace Ratms.Networking
             foreach (var h in LivingRats()) if (!Roofed(h.BodyCenter)) open.Add(h);
             if (open.Count == 0 || Random.value < 0.35f) return;
             var hit = open[Random.Range(0, open.Count)];
-            hit.ApplyDamageServer(Random.Range(1, 4), hit.BodyCenter, DamageType.Generic, hit.BodyCenter + Vector2.up);
+            hit.ApplyDamageServer(Random.Range(1, 4), hit.BodyCenter, DamageType.Generic, hit.BodyCenter + Vector2.up, DamageCause.Granizo);
             hit.PushClientRpc(new Vector2(Random.Range(-0.8f, 0.8f), -0.3f), 0.15f);
             WeatherFxClientRpc(1, hit.BodyCenter);
         }

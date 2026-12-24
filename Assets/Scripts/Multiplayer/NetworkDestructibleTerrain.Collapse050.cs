@@ -84,7 +84,7 @@ namespace Ratms.Networking
             yield return new WaitForSeconds(when);
             if (h == null || !h.IsSpawned || h.IsDead.Value) yield break;
             Vector2 b = h.BodyCenter;
-            h.ApplyDamageServer(Mathf.Clamp(8 + px / 85, 8, 45), b, DamageType.Generic, b + Vector2.up);
+            h.ApplyDamageServer(Mathf.Clamp(8 + px / 85, 8, 45), b, DamageType.Generic, b + Vector2.up, DamageCause.Aplastada);
         }
 
         [ClientRpc]

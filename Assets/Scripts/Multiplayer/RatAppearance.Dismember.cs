@@ -53,8 +53,10 @@ namespace Ratms.Networking
             Vector3 sc = sr.transform.lossyScale;
             float scale = Mathf.Max(0.3f, (Mathf.Abs(sc.x) + Mathf.Abs(sc.y)) * 0.5f);
             Transform front = null, back = null;
+            bool loose = NetworkTurnManager.LimbsOn;   // 1.0: patas, brazo y cola se quedan sueltos de verdad (NetworkTurnManager.Limbs.cs)
             foreach (var c in chunks)
             {
+                if (loose && (c.piece == Piece.FrontLeg || c.piece == Piece.BackLeg || c.piece == Piece.Arm || c.piece == Piece.Tail)) { DestroySprite(c.sprite); continue; }
                 Vector2 at = (Vector2)origin + c.offset * scale;
                 Vector2 away = at - from;
                 if (away.sqrMagnitude < 0.0004f) away = Random.insideUnitCircle;
@@ -81,7 +83,7 @@ namespace Ratms.Networking
             if (want == Piece.Count) return;   // la cabeza (ojo) ya la pinta Fx.LimbOff
             bool right = movement == null || movement.FacingRight;
             // Del dibujo SIN mutilaciones: la extremidad que se cae aún estaba entera.
-            foreach (var c in Slice(Look, Team, wound, splat, 0, right, Style))
+            foreach (var c in Slice(Look, Team, wound, splat, inj.Whole, right, Style))
             {
                 if (c.piece != want) { if (c.sprite != null) DestroySprite(c.sprite); continue; }
                 Vector3 sc = sr.transform.lossyScale;
@@ -90,7 +92,8 @@ namespace Ratms.Networking
                 Vector2 away = at - from;
                 if (away.sqrMagnitude < 0.0004f) away = Vector2.right * (right ? 1f : -1f);
                 Vector2 v = (away.normalized + Vector2.up * 1.3f + Random.insideUnitCircle * 0.3f).normalized * Random.Range(5f, 8f);
-                BodyParts.Throw(c.sprite, at, v, Random.Range(400f, 900f) * (Random.value < 0.5f ? -1f : 1f), 2.5f, scale);
+                if (NetworkTurnManager.LimbsOn) DestroySprite(c.sprite);   // 1.0: la que vuela es la que se puede recoger
+                else BodyParts.Throw(c.sprite, at, v, Random.Range(400f, 900f) * (Random.value < 0.5f ? -1f : 1f), 2.5f, scale);
                 StumpSpurt.Attach(transform, at, away.normalized + Vector2.up * 0.6f, 3.2f);   // 0.99.3: el muñón sangra a pulsos
             }
         }
@@ -108,7 +111,7 @@ namespace Ratms.Networking
         ///  cuya forma de la anatomía le queda más cerca; donde dos trozos se
         ///  tocan queda el corte: sangre, carne viva y la punta del hueso.
         /// </summary>
-        public static List<Chunk> Slice(RatLook look, Color32 team, int wound, int splat, byte inj, bool facingRight, RatStyle? style = null)
+        public static List<Chunk> Slice(RatLook look, Color32 team, int wound, int splat, RatMarks inj, bool facingRight, RatStyle? style = null)
         {
             var (mat, shade) = DrawMat(Frame.Idle0, look, wound, splat, inj, style);   // 1.0: con su ropa y sus piezas
             var a = BodyOf(look, style ?? RatStyle.None);

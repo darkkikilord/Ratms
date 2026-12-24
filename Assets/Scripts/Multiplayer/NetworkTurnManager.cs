@@ -411,6 +411,7 @@ namespace Ratms.Networking
                     TelemetryOnTurnBegin();   // 0.82: cierra la cuenta del arma del turno anterior
                     NetworkDestructibleTerrain.Instance?.BroadcastHashServer();   // 0.95: ¿todos con el mismo mapa?
                     PoolsTurnBegin();   // 0.99.3: ...y con la misma agua
+                    LimbsTurnBegin();   // 1.0
                     ItemsOnTurnBegin();
                     PoisonOnTurnBegin();
                     ModesOnTurnBegin();

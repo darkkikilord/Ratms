@@ -7,6 +7,25 @@ namespace Ratms.UI
     {
         private static IEnumerable<(string es, string en)> English096() => new (string, string)[]
         {
+            // 1.0: coserse partes, lo que se queda clavado y las muertes de cada arma
+            ("¡{0} se cose la pata de {1}!", "{0} sews on {1}'s leg!"), ("¡{0} se cose el brazo de {1}!", "{0} sews on {1}'s arm!"), ("¡{0} se cose el ojo de {1}!", "{0} sews on {1}'s eye!"),
+            ("¡{0} se cose la cola de {1}!", "{0} sews on {1}'s tail!"), ("¡{0} recupera su pata!", "{0} gets her leg back!"), ("¡{0} recupera su brazo!", "{0} gets her arm back!"),
+            ("¡{0} recupera su ojo!", "{0} gets her eye back!"), ("¡{0} recupera su cola!", "{0} gets her tail back!"), ("¡{0} se queda sin cola!", "{0} loses her tail!"), ("¡MI COLA!", "MY TAIL!"), ("sin cola", "no tail"),
+            ("otra rata", "another rat"), ("Me queda un poco grande", "Bit big on me"), ("Ni se nota", "You can hardly tell"), ("Huele a otra", "Smells like someone else"), ("¡Como nueva!", "Good as new!"), ("¿Y si la devuelvo?", "Can I return it?"),
+            ("Dos por el precio de una", "Two for the price of one"), ("Creo que va al revés", "I think it's backwards"), ("Todavía se mueve sola", "It still moves on its own"),
+            ("¡Ven con mamá!", "Come to mama!"), ("Te echaba de menos", "I missed you"), ("Un poco de hilo y listo", "Bit of thread and done"),
+            ("¿Hay corriente?", "Is there a draught?"), ("Ñiiiic...", "Squeeeak..."), ("¡HOME RUN!", "HOME RUN!"), ("¡PLOP!", "POP!"), ("Curada 12 meses", "Aged 12 months"), ("¡Oooooh!", "Ooooh!"),
+            ("Polvo eres, y en polvo te han dejado", "Dust thou art, and dust they made thee"), ("Si sopla viento, cierren la boca", "If it's windy, close your mouth"), ("Cabe en un cenicero", "Fits in an ashtray"),
+            ("Se quedó fría con la noticia", "The news left her cold"), ("Conservar entre 2 y 5 grados", "Keep between 2 and 5 degrees"), ("Rompía corazones; ahora, todo lo demás", "Broke hearts; now, everything else"),
+            ("Se deshacía por los demás", "She'd melt for anyone"), ("Fregona en el cuarto de atrás", "Mop's in the back room"), ("Era un encanto: se te metía en la ropa", "A charmer: got right into your clothes"),
+            ("Pasó por debajo de la puerta", "Slid under the door"), ("Siempre fue muy llana", "Always was a bit flat"), ("Archivada en la letra R", "Filed under R"),
+            ("Tenía más agujeros que el queso", "Had more holes than the cheese"), ("Ahora corre el aire", "Nice and airy now"), ("Servía de colador", "Made a fine colander"),
+            ("En su punto: poco hecha", "Just right: rare"), ("Se clavó en nuestros corazones", "Pierced our hearts"), ("Con pimiento y cebolla mejora", "Better with peppers and onion"),
+            ("Vista por última vez sobre el mar", "Last seen over the sea"), ("Llegó más lejos que nadie de su familia", "Went further than anyone in her family"), ("Tumba vacía: aún no ha bajado", "Empty grave: hasn't come down yet"),
+            ("Se hinchó a trabajar", "Swelled with pride"), ("No le cabía ni una más", "Couldn't fit another one"), ("Siempre fue una exagerada", "Always blew things up"),
+            ("En lonchas finas, por favor", "Thinly sliced, please"), ("Hubo que repartirse el entierro", "The funeral came in portions"), ("Cortada por el mismo patrón", "Cut from the same cloth"),
+            ("Murió como soñaba", "Died as she dreamed"), ("Curada durante doce meses", "Aged for twelve months"), ("Marida bien con un tinto", "Pairs well with a red"),
+            ("Se fue por todo lo alto", "Went out with a bang"), ("La alegría de la verbena", "Life of the party"), ("Ooooh... aaaah... puaj", "Ooooh... aaaah... eww"),
             // 1.0: golpe de cómic
             ("¡CRAC!", "CRACK!"), ("¡FUS!", "WHOOSH!"), ("¡GLUP!", "GLUG!"), ("¡CHOF!", "SPLOSH!"), ("¡PUAJ!", "YUCK!"), ("¡PLAF!", "SPLAT!"), ("ñiiiiiic", "squeeeak"),
             ("Cráneo: 3 trozos", "Skull: 3 pieces"), ("Dientes: volando", "Teeth: airborne"), ("Dientes: los justos", "Teeth: barely any"), ("Columna: opcional", "Spine: optional"),

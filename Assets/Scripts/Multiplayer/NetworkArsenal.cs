@@ -270,7 +270,7 @@ namespace Ratms.Networking
                     {
                         hitRat = true;
                         int dmg = Mathf.RoundToInt(Mathf.Lerp(bulletDamageNear, bulletDamageFar, hit.distance / bulletRange));
-                        nh.ApplyDamageServer(dmg, nh.BodyCenter, DamageType.Generic, origin);
+                        nh.ApplyDamageServer(dmg, nh.BodyCenter, DamageType.Generic, origin, DamageCause.Bala);
                         nh.ApplyKnockbackClientRpc((d + Vector2.up * 0.35f).normalized * 1.8f, 0.12f);
                     }
                     else if (i % (bullets > burstBullets ? 9 : 3) == 0 && NetworkDestructibleTerrain.Instance != null)

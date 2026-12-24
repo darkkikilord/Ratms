@@ -38,7 +38,7 @@ namespace Ratms.Networking
                 Vector2 b = h.BodyCenter, away = b - at;
                 var mv = h.GetComponent<NetworkPlayerMovement>();
                 if (mv != null) mv.NoFallUntil = Time.time + 6f;
-                h.ApplyDamageServer(Mathf.CeilToInt(MoabDamage * k), b, DamageType.Explosion, at);
+                h.ApplyDamageServer(Mathf.CeilToInt(MoabDamage * k), b, DamageType.Explosion, at, DamageCause.Moab);
                 h.ApplyKnockbackClientRpc((away.normalized + Vector2.up * 0.8f).normalized * Mathf.Lerp(5f, 12f, k), 0.8f);
             }
             noComic = false;
@@ -73,7 +73,7 @@ namespace Ratms.Networking
                 z.turns--;
                 if (z.turns < RadTurns)
                     foreach (var h in new List<NetworkHealth>(LivingRats()))
-                        if (Vector2.Distance(h.BodyCenter, z.at) < RadRadius) h.ApplyDamageServer(RadDamage, h.BodyCenter, DamageType.Poison, z.at);
+                        if (Vector2.Distance(h.BodyCenter, z.at) < RadRadius) h.ApplyDamageServer(RadDamage, h.BodyCenter, DamageType.Poison, z.at, DamageCause.Radiacion);
                 RadClientRpc(z.id, z.at, z.turns);
                 if (z.turns <= 0) radZones.RemoveAt(i); else radZones[i] = z;
             }

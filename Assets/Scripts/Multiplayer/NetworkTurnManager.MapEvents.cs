@@ -105,7 +105,7 @@ namespace Ratms.Networking
                     foreach (var h in new List<NetworkHealth>(LivingRats()))
                         if (h.BodyCenter.y < wy + 2.4f)
                         {
-                            h.ApplyDamageServer(25, h.BodyCenter, DamageType.Melee);
+                            h.ApplyDamageServer(25, h.BodyCenter, DamageType.Melee, DamageCause.Carro);
                             MapEventFxClientRpc(0, h.BodyCenter, 0f);
                             bites++;
                             yield return new WaitForSeconds(0.3f);

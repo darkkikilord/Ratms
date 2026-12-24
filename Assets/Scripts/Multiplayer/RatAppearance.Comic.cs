@@ -30,7 +30,7 @@ namespace Ratms.Networking
     public partial class RatAppearance
     {
         /// <summary>Dibuja todo lo que el cómic necesita de una rata. <paramref name="parts"/>: también cortada en trozos y en radiografía (la víctima).</summary>
-        public static ComicRat ForComic(RatLook look, RatStyle style, Color32 team, int wound, byte inj, bool parts)
+        public static ComicRat ForComic(RatLook look, RatStyle style, Color32 team, int wound, RatMarks inj, bool parts)
         {
             var r = new ComicRat();
             if (look.art != 0 && CustomRatArt.Has(look.art)) return HandDrawn(r, look.art, team, parts);

@@ -116,7 +116,7 @@ namespace Ratms.Networking
             if (!IsServer && rb != null)
                 rb.simulated = false;
 
-            Sfx.Play(Variant.Value == 0 ? Sfx.Id.Launch : Sfx.Id.Whistle, Variant.Value == 0 ? 1f : 0.6f);
+            if (Variant.Value == 0) Sfx.Play(Sfx.Id.Launch);   // 1.0: lo que cae silba solo, según cae (EarSounds)
             // Obús de trinchera (o bomba de avión) que apunta a su trayectoria (local, en todos los clientes).
             ApplySkin();
 

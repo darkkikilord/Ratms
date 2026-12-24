@@ -7,6 +7,14 @@ namespace Ratms.UI
     {
         private static IEnumerable<(string es, string en)> English096() => new (string, string)[]
         {
+            // 1.0: tus gritos, los oídos y las caras
+            ("Tus gritos", "Your screams"), ("Graba y tus ratas gritarán con tu voz. Tus amigos también lo oirán. El micro solo se enciende mientras grabas.", "Record and your rats will scream with your voice. Your friends will hear it too. The mic is only on while you record."),
+            ("¡Ay!", "Ouch!"), ("Cuando le dan", "When she's hit"), ("El último grito", "The last scream"), ("Cuando revienta", "When she blows up"), ("El susto", "The fright"), ("Cuando ve venir la granada", "When she sees the grenade coming"), ("La risa", "The laugh"), ("Cuando acierta", "When she hits someone"),
+            ("De ogro", "Ogre"), ("Grave", "Deep"), ("El tuyo", "Yours"), ("Agudo", "High"), ("De ardilla", "Squirrel"), ("Micro", "Mic"), ("Micro encendido", "Mic on"),
+            ("Encendiendo…", "Turning on…"), ("¡GRITA!", "SCREAM!"), ("Sin guardar", "Not saved"), ("Guardado", "Saved"), ("Su voz de siempre", "Her usual voice"), ("Parar", "Stop"), ("Grabar", "Record"), ("Otra vez", "Again"), ("Oír", "Play"), ("Borrar", "Delete"),
+            ("Oír los gritos de los demás", "Hear other people's screams"), ("Callar gritos", "Mute screams"), ("Gritos callados", "Screams muted"), ("Pitido en los oídos", "Ringing ears"),
+            ("No encuentro ningún micro.", "I can't find any microphone."), ("El micro no se deja usar. Mira si lo tiene otro programa.", "The mic won't let me use it. Check if another program has it."), ("No se ha podido guardar.", "Couldn't save it."),
+            ("No se ha oído nada. ¿Seguro que es ese micro? Mira también en Windows: Privacidad > Micrófono.", "Nothing was heard. Are you sure it's that mic? Also check Windows: Privacy > Microphone."),
             // 0.99.13: armas poco a poco y saltar el cómic
             ("Armas poco a poco", "Weapons bit by bit"), ("Arma nueva: {0}", "New weapon: {0}"), ("¡Arma nueva: {0}!\nDe las gordas", "New weapon: {0}!\nOne of the big ones"), ("¡NUEVA!", "NEW!"),
             ("Aún no os ha llegado: cada turno trae un arma nueva. También sale en las cajas.", "You don't have it yet: every turn brings a new weapon. Crates can drop it too."),

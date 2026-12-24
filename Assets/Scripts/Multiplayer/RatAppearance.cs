@@ -453,7 +453,7 @@ namespace Ratms.Networking
                 nextSplatDrip = Time.time + Random.Range(0.12f, 0.35f);
                 Fx.Drip((Vector2)sr.bounds.center + new Vector2(Random.Range(-0.2f, 0.2f), -0.2f));
             }
-            sr.sprite = frames[(int)f];
+            sr.sprite = FaceTick(f) ?? frames[(int)f];   // 1.0: la cara de susto, si toca
             sr.flipX = !movement.FacingRight;
 
             // --- Golpe: parpadeo rojo/blanco ---
@@ -1312,6 +1312,11 @@ namespace Ratms.Networking
             }
 
             if (sEye > 0 && !headHurt && !masked && !b.Has(RatBuild.OddStalks)) SewnEye(pen, Hi(exx), Hi(ey), sEye, blink || hurt);   // 1.0
+            if (drawFace != Face.None && !masked && gFace == G.None)   // 1.0: la cara que está poniendo
+            {
+                if (!a.naked && !headHurt && !b.Has(RatBuild.OddStalks)) FaceEyes(mat, shade, Hi(exx), Hi(ey), drawFace);
+                FaceMouth(mat, shade, Hi(snx), Hi(hy - 2.2f), drawFace);
+            }
 
             // --- 0.24: más ojos (sobre lo anterior) ---
             if (!masked && !a.naked)

@@ -238,6 +238,9 @@ namespace Ratms.UI
             y += 44f;
             bool fl = TrenchGUI.Toggle(new Rect(rx, y, colW, 38f), "Destellos en los golpes", Ratms.Networking.ComicHit.Flashes, tw);
             if (fl != Ratms.Networking.ComicHit.Flashes) Ratms.Networking.ComicHit.Flashes = fl;
+            y += 44f;
+            bool ear = TrenchGUI.Toggle(new Rect(rx, y, colW, 38f), "Pitido en los oídos", Ratms.Networking.EarSounds.RingOn, tw);
+            if (ear != Ratms.Networking.EarSounds.RingOn) Ratms.Networking.EarSounds.RingOn = ear;
 
             // ---------------- Botones ----------------
             if (TrenchGUI.Button(new Rect(r.x + 40f, r.yMax - 70f, 300f, 52f), "Restablecer todo"))

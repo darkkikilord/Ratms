@@ -179,6 +179,7 @@ namespace Ratms.Testing
             if (role == "gallery") { yield return RunGallery(); yield break; }
             if (role == "items") { yield return RunItems(); yield break; }
             if (role == "mutil") { yield return RunMutilations(); yield break; }
+            if (role == "sonido") { yield return RunSound(); yield break; }   // 1.0
             if (role == "poco") { yield return RunGradual(); yield break; }   // 0.99.13
             if (role == "menus") { yield return RunMenus(); yield break; }
 

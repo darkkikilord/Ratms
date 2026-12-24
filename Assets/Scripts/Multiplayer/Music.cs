@@ -24,7 +24,7 @@ namespace Ratms.Networking
     ///  Las canciones se componen en un HILO aparte para no dar tirones.
     ///  Volumen = General × Música de Opciones (opt_master / opt_music).
     /// </summary>
-    public class Music : MonoBehaviour
+    public partial class Music : MonoBehaviour
     {
         private const int Rate = 22050;
         private static Music instance;
@@ -210,6 +210,7 @@ namespace Ratms.Networking
             fade = Mathf.MoveTowards(fade, 1f, Time.unscaledDeltaTime / FadeSeconds);
             a.volume = target * fade;
             b.volume = target * (1f - fade);
+            NervousTick(target);   // 1.0: latido y prisas (Music.Nervous.cs)
             if (fade >= 1f && b.isPlaying) b.Stop();
         }
 

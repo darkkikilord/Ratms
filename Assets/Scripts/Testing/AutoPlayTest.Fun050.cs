@@ -392,6 +392,7 @@ namespace Ratms.Testing
             yield return Charge(W.Limpet, diana().BodyCenter + Vector2.up * 0.8f, 0.4f);
             bool stuck = false;
             for (float t = 0f; t < 3f && !stuck; t += 0.1f) { stuck = lm != null && lm.HasLimpet.Value; yield return new WaitForSeconds(0.1f); }
+            if (stuck) tm.TestLimpetTurns(lm, 4);   // que no reviente antes de pasármela (son de 1 a 4 turnos al azar)
             yield return CloseupWithColliders(rat, "F19a_lapa_pegada", 2.2f, overlay: false);
             rat.TestInputX = side();   // voy a tocarla: ¡me la pasa!
             bool passed = false;

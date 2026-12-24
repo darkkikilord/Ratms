@@ -44,6 +44,12 @@ namespace Ratms.Networking
             Hey,
             /// <summary>Grito y gorgoteo al caer al agua.</summary>
             Splash,
+            /// <summary>1.0: "¡hiii!", el susto de ver que le apuntan.</summary>
+            Gasp,
+            /// <summary>1.0: "¡aaaaaah!" temblando, con la granada al lado.</summary>
+            Panic,
+            /// <summary>1.0: traga saliva.</summary>
+            Gulp,
         }
 
         private const int Rate = 22050;
@@ -86,6 +92,14 @@ namespace Ratms.Networking
             public float wobble;     // el tono se tambalea (borracha)
             public float nasal;      // tercer formante agudo (pito)
             public float monotone;   // 1 = sin entonación (robot)
+            // 1.0: lo que pone el CUERPO (creador de ratas), encima del tipo de voz
+            public float bleat, bleatRate;   // la voz tiembla a golpes: cabra, cerdo, araña...
+            public float bubble;             // burbujea (tentáculos)
+            public float hiss;               // sisea (serpiente, sin dientes, aparato)
+            public float chorus;             // hablan varias a la vez (más de una cabeza)
+            public float spring;             // rebota (muelles)
+            public float meow;               // sube y baja en cada sílaba (gata)
+            public float cluck;              // sílabas cortadas con un gallo al final (pollo)
         }
 
         /// <summary>El tipo de voz real (si es "automática", sale del aspecto: casi siempre normal).</summary>
@@ -102,6 +116,8 @@ namespace Ratms.Networking
         /// <summary>La voz de un aspecto. Determinista: el mismo código suena igual en todos los PCs.</summary>
         public static Profile ProfileOf(ulong lookCode)
         {
+            RatBuild? body = null; bool demon = false;
+            if (bodies.TryGetValue(lookCode, out var known)) { lookCode = known.look; body = known.build; demon = known.demon; }
             var look = RatLook.Unpack(lookCode);
             var rng = new System.Random((int)(lookCode ^ (lookCode >> 32)) * 31 + 7);
             float R() => (float)rng.NextDouble();
@@ -143,7 +159,69 @@ namespace Ratms.Networking
                 case RatLook.VoiceType.Mafioso: p.f0 *= 0.68f; p.throat *= 0.82f; p.rasp = 0.32f; p.drive = 1.6f; p.syllable *= 1.45f; p.vibDepth = 0.01f; break;
                 case RatLook.VoiceType.Helio: p.f0 *= 2.3f; p.throat *= 1.6f; p.syllable *= 0.62f; break;
             }
+            if (body.HasValue) BodyVoice(ref p, body.Value, look.voice == RatLook.VoiceType.Auto, demon);
             return p;
+        }
+
+        // ------------------------------------------------------------
+        //  1.0 — CADA CUERPO, SU VOZ (creador de ratas)
+        // ------------------------------------------------------------
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<ulong, (ulong look, RatBuild build, bool demon)> bodies = new();
+        private static int hornsItem = -1;
+
+        /// <summary>El código de voz de una rata: su aspecto y, si tiene un cuerpo raro, también el cuerpo.</summary>
+        public static ulong CodeOf(ulong lookCode, RatStyle style)
+        {
+            var (_, _, _, d, e) = style.Pack();
+            // Los cuernecitos de demonio también le ponen voz: un Lucifer con voz de pito no asusta a nadie
+            if (hornsItem < 0) hornsItem = 1 + System.Array.FindIndex(Cosmetics.Of(RatStyle.Slot.Hat), i => i.name == "Cuernecitos de demonio");   // las prendas cuentan desde 1
+            bool demon = hornsItem > 0 && style.Item(RatStyle.Slot.Hat) == hornsItem;
+            if (d == 0 && e == 0 && !demon || lookCode == 0) return lookCode;
+            ulong code = lookCode ^ (d * 0x9E3779B97F4A7C15UL) ^ (e * 0xC2B2AE3D27D4EB4FUL) ^ (demon ? 0x666UL << 20 : 0UL) | 1UL;
+            bodies[code] = (lookCode, style.build, demon);
+            return code;
+        }
+
+        /// <summary>Lo que le hace el cuerpo a la voz. Se acumula: una cabra con tres cabezas bala a coro.</summary>
+        private static void BodyVoice(ref Profile p, RatBuild b, bool free, bool demon)
+        {
+            // Más grande, más grave; con cuello de jirafa, además, retumba
+            float size = b.wide + b.tall + b.belly * 0.5f;
+            p.f0 *= Mathf.Clamp(1f - size * 0.028f, 0.62f, 1.3f);
+            p.throat *= Mathf.Clamp(1f - b.neck * 0.014f - b.head * 0.02f, 0.72f, 1.12f);
+            if (b.heads > 0) p.chorus = Mathf.Max(p.chorus, 0.5f + 0.25f * b.heads);
+
+            void Shake(ref Profile q, float depth, float rate) { if (depth > q.bleat) { q.bleat = depth; q.bleatRate = rate; } }
+            switch (b.legType)
+            {
+                case RatBuild.LegGoat: Shake(ref p, 0.85f, 9.5f); p.nasal = Mathf.Max(p.nasal, 0.5f); break;
+                case RatBuild.LegChicken: p.cluck = 1f; p.f0 *= 1.25f; p.nasal = Mathf.Max(p.nasal, 0.6f); break;
+                case RatBuild.LegSpider: Shake(ref p, 0.6f, 34f); p.hiss = Mathf.Max(p.hiss, 0.3f); break;
+                case RatBuild.LegSpring: p.spring = 0.3f; break;
+                case RatBuild.LegTentacle: p.bubble = 0.8f; break;
+                case RatBuild.LegWheel: Shake(ref p, 0.5f, 26f); p.buzz = 1f; break;
+            }
+            if (b.handType == RatBuild.HandTentacle) p.bubble = Mathf.Max(p.bubble, 0.8f);
+            if (b.tailTip == RatBuild.TipSnake || b.eyeType == RatBuild.EyeSnake || b.mark == RatBuild.MarkScales) p.hiss = Mathf.Max(p.hiss, 0.55f);
+            switch (b.nose)
+            {
+                case RatBuild.NosePig: Shake(ref p, 0.8f, 27f); p.rasp = Mathf.Max(p.rasp, 0.4f); p.f0 *= 0.85f; break;
+                case RatBuild.NoseClown: p.nasal = Mathf.Max(p.nasal, 1.3f); p.f0 *= 1.3f; p.spring = Mathf.Max(p.spring, 0.12f); break;
+                case RatBuild.NoseTrunk: p.f0 *= 0.75f; p.throat *= 0.75f; p.buzz = 1f; p.drive = Mathf.Max(p.drive, 3f); p.nasal = Mathf.Max(p.nasal, 0.7f); break;
+                case RatBuild.NoseSkull: Shake(ref p, 0.7f, 41f); p.rasp = Mathf.Max(p.rasp, 0.35f); break;
+            }
+            if (b.earType == RatBuild.EarCat) p.meow = 0.4f;
+            if (b.earType == RatBuild.EarRabbit) p.f0 *= 1.2f;
+            if (b.eyeType == RatBuild.EyeSleepy) { p.syllable *= 1.35f; p.wobble = Mathf.Max(p.wobble, 0.1f); }
+            if (b.teeth == RatBuild.TeethNone || b.teeth == RatBuild.TeethBraces || b.teeth == RatBuild.TeethBuck) p.hiss = Mathf.Max(p.hiss, 0.35f);
+            // Los que solo cambian la piel también suenan distinto
+            if (b.mark == RatBuild.MarkRibs || b.eyeType == RatBuild.EyeEmpty) { p.rasp = Mathf.Max(p.rasp, 0.45f); p.f0 *= 0.88f; Shake(ref p, 0.35f, 38f); }   // medio muerta: carraspera
+            if (b.mark == RatBuild.MarkPatches || b.eyeType == RatBuild.EyeButton) p.chorus = Mathf.Max(p.chorus, 0.4f);   // está hecha de varias, y se nota
+            if (b.mark == RatBuild.MarkMould) p.bubble = Mathf.Max(p.bubble, 0.35f);
+            // Cuernos: habla desde el infierno
+            if (b.Has(RatBuild.OddHorns) || demon) { p.f0 *= 0.7f; p.throat *= 0.86f; p.sub = Mathf.Max(p.sub, 0.7f); p.drive = Mathf.Max(p.drive, 2.6f); p.f0 = Mathf.Min(p.f0, free ? 135f : 190f); }
+            if (b.Has(RatBuild.OddUnicorn)) { p.vibDepth = Mathf.Max(p.vibDepth, 0.05f); p.f0 *= 1.15f; }
+            if (b.Has(RatBuild.OddFin)) p.bubble = Mathf.Max(p.bubble, 0.45f);
         }
 
         // ------------------------------------------------------------
@@ -195,6 +273,8 @@ namespace Ratms.Networking
             if (mv == null) return;
             ulong code = mv.LookCode.Value;
             if (code == 0) code = mv.NetworkObjectId * 2654435761UL + 1;
+            else code = CodeOf(code, mv.Style);
+            if (OwnScreams.TryPlay(mv, code, kind, volume)) { Said++; return; }   // 1.0: con tu propia voz, si la has grabado
             var hp = rat.GetComponent<NetworkHealth>();
             Vector3 at = hp != null ? (Vector3)hp.BodyCenter : rat.transform.position;
             Play(code, kind, at, volume);
@@ -258,7 +338,7 @@ namespace Ratms.Networking
                 data = Synth(ProfileOf(lookCode), kind, SeedOf(lookCode, kind, variant));
             c = AudioClip.Create($"voz_{lookCode:X}_{kind}_{variant}", data.Length, 1, Rate, false);
             c.SetData(data, 0);
-            if (clips.Count > 600) clips.Clear();   // tope de memoria (40 ratas × 8 tipos × 4 variantes cabe de sobra)
+            if (clips.Count > 900) clips.Clear();   // tope de memoria (40 ratas × 8 tipos × 4 variantes cabe de sobra)
             clips[key] = c;
             return c;
         }
@@ -286,7 +366,7 @@ namespace Ratms.Networking
             if (rat != null)
             {
                 var mv = rat.GetComponent<NetworkPlayerMovement>();
-                if (mv != null && mv.LookCode.Value != 0) lookCode = mv.LookCode.Value;
+                if (mv != null && mv.LookCode.Value != 0) lookCode = CodeOf(mv.LookCode.Value, mv.Style);
                 var hp = rat.GetComponent<NetworkHealth>();
                 at = hp != null ? (Vector3)hp.BodyCenter : rat.transform.position;
                 positional = true;
@@ -516,6 +596,21 @@ namespace Ratms.Networking
                     for (int i = 0; i < 4; i++)
                         syl.Add(new Syl { v0 = U, v1 = O, len = 0.06f, p0 = 0.8f + R() * 0.3f, p1 = 0.7f, gain = 0.45f, cons = 1 });
                     break;
+                case Kind.Gasp:
+                    syl.Add(new Syl { v0 = I, v1 = I, len = 0.16f + R() * 0.06f, p0 = 1.35f, p1 = 1.95f + R() * 0.3f, gain = 0.9f, cons = 2 });
+                    if (R() < 0.5f) syl.Add(new Syl { v0 = U, v1 = O, len = 0.13f, p0 = 1.3f, p1 = 1.05f, gain = 0.6f, cons = 0 });
+                    break;
+                case Kind.Panic:
+                {
+                    int n = 5 + rng.Next(4);   // un grito que tiembla
+                    for (int i = 0; i < n; i++)
+                        syl.Add(new Syl { v0 = A, v1 = R() < 0.5f ? A : I, len = 0.085f, p0 = 1.7f + (i % 2) * 0.22f + R() * 0.1f, p1 = 1.85f - (i % 2) * 0.2f, gain = 1f, cons = i == 0 ? 2 : 0 });
+                    break;
+                }
+                case Kind.Gulp:
+                    syl.Add(new Syl { v0 = U, v1 = U, len = 0.07f, p0 = 0.95f, p1 = 0.55f, gain = 1f, cons = 1, pause = 0.05f });
+                    syl.Add(new Syl { v0 = O, v1 = U, len = 0.05f, p0 = 0.6f, p1 = 1.05f, gain = 0.5f, cons = 0 });
+                    break;
             }
 
             // Duración total (+ pequeños silencios entre sílabas de la charla).
@@ -532,7 +627,7 @@ namespace Ratms.Networking
 
             float phase = 0f, vibPh = (float)rng.NextDouble() * 6.28f;
             // Estado de los dos resonadores (formantes) — continuo entre sílabas.
-            float y1a = 0, y2a = 0, y1b = 0, y2b = 0, y1c = 0, y2c = 0, subPh = 0f;
+            float y1a = 0, y2a = 0, y1b = 0, y2b = 0, y1c = 0, y2c = 0, subPh = 0f, ch1 = 0.3f, ch2 = 0.7f, prevN = 0f;
             int pos = (int)(0.01f * Rate);
             uint noise = (uint)rng.Next() | 1u;
             float Noise() { noise ^= noise << 13; noise ^= noise >> 17; noise ^= noise << 5; return (noise / (float)uint.MaxValue) * 2f - 1f; }
@@ -553,12 +648,24 @@ namespace Ratms.Networking
                     // 0.40: borracha → el tono se tambalea despacio
                     float wob = p.wobble > 0f ? 1f + p.wobble * Mathf.Sin(pos * 6.2832f * 1.3f / Rate) * Mathf.Sin(pos * 6.2832f * 0.37f / Rate) : 1f;
                     float f = p.f0 * contour * vib * wob;
+                    // 1.0: el cuerpo
+                    float sec = pos / (float)Rate;
+                    if (p.spring > 0f) f *= 1f + p.spring * Mathf.Exp(-t * 2f) * Mathf.Sin(sec * 75f);
+                    if (p.meow > 0f) f *= 1f + p.meow * Mathf.Sin(t * Mathf.PI);
+                    if (p.bubble > 0f) f *= 1f + 0.16f * p.bubble * Mathf.Sin(sec * 107f + 2.5f * Mathf.Sin(sec * 31f));
+                    if (p.cluck > 0f) { f *= t > 0.62f ? 1.45f : 1f; env *= t > 0.5f && t < 0.62f ? 0.12f : 1f; }
                     phase += f / Rate; if (phase >= 1f) phase -= 1f;
                     subPh += f * 0.5f / Rate; if (subPh >= 1f) subPh -= 1f;
                     // Fuente: mezcla de diente de sierra y pulso estrecho, más aire.
                     float saw = 2f * phase - 1f;
                     float pulse = phase < 0.18f ? 1f : -0.22f;
                     float src = p.whisper ? Noise() * 0.9f : Mathf.Lerp(pulse, saw, p.buzz) + Noise() * p.rasp;
+                    if (p.chorus > 0f)
+                    {
+                        ch1 += f * 1.06f / Rate; if (ch1 >= 1f) ch1 -= 1f;
+                        ch2 += f * 0.79f / Rate; if (ch2 >= 1f) ch2 -= 1f;
+                        src = src * 0.7f + ((ch1 < 0.2f ? 1f : -0.25f) * 0.6f + (2f * ch2 - 1f) * 0.45f) * p.chorus;
+                    }
                     if (p.sub > 0f && !p.whisper) src += (subPh < 0.5f ? 1f : -1f) * p.sub * 0.6f;   // demonio: octava grave
                     // Consonante: ráfaga de ruido al principio de la sílaba.
                     if (i < consN)
@@ -575,6 +682,9 @@ namespace Ratms.Networking
                     if (p.drive > 0f) o = (float)System.Math.Tanh(o * p.drive) / Mathf.Min(1f, p.drive * 0.5f);
                     if (p.ring > 0f) o *= 0.35f + 0.65f * Mathf.Sin(pos * 6.2832f * p.ring / Rate);   // robot: anillo
                     if (p.crush > 0) o = Mathf.Round(o * p.crush) / p.crush;                          // y "bits" gordos
+                    if (p.bleat > 0f) o *= 1f - p.bleat * (0.5f + 0.5f * Mathf.Sin(sec * 6.2832f * p.bleatRate));
+                    if (p.bubble > 0f) o *= 1f - 0.6f * p.bubble * Mathf.Max(0f, Mathf.Sin(sec * 98f));
+                    if (p.hiss > 0f) { float nz = Noise(); o += (nz - prevN) * p.hiss * 0.5f * (0.35f + Mathf.Abs(o)); prevN = nz; }
                     buf[pos] = o * env;
                 }
                 pos += (int)((gap + sy.pause) * Rate);

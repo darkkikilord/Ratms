@@ -62,7 +62,15 @@ namespace Ratms.UI
             return ghost[i];
         }
 
-        private void SetStyle(RatStyle st) { TeamProfile.SetStyle(rat, st); walkUntil = Time.unscaledTime + 1.4f; }
+        private float nextTalk;
+        /// <summary>1.0: al cambiarle el cuerpo en el creador, dice algo para que oigas la voz que se le ha quedado.</summary>
+        private void HearBody(RatStyle was, RatStyle now)
+        {
+            if (tab != CreatorTab || Time.unscaledTime < nextTalk || was.build.Pack() == now.build.Pack()) return;
+            nextTalk = Time.unscaledTime + 0.9f;
+            RatVoice.Play(RatVoice.CodeOf(LookOf(rat), now), RatVoice.Kind.Talk, Camera.main != null ? Camera.main.transform.position : Vector3.zero, 0.9f);
+        }
+        private void SetStyle(RatStyle st) { HearBody(TeamProfile.Style(rat), st); TeamProfile.SetStyle(rat, st); walkUntil = Time.unscaledTime + 1.4f; }
         private void SetLook(RatLook l) { TeamProfile.SetLook(rat, l.Pack()); walkUntil = Time.unscaledTime + 1.4f; }
 
         // ==============================================================
@@ -204,6 +212,15 @@ namespace Ratms.UI
             float tw = Mathf.Min(Wide(title, Heavy, 76) + 56f, w - m * 2f);
             Fill(new Rect(m, 40f, tw, 98f), Ink);
             Txt(new Rect(m + 28f, 40f, tw - 56f, 98f), title, Heavy, 76, Color.white, TextAnchor.MiddleLeft);
+            // 1.0: los gritos son de todo el equipo, no de una rata: por eso van aquí arriba
+            float gw = Wide(Loc.T("Tus gritos"), Body, 32) + 48f, gx = m + tw + 20f;
+            if (gx + gw <= w - 16f && Button(new Rect(gx, 54f, gw, 70f), "Tus gritos", false, 32, "tus_gritos", Tone.Red))
+            {
+                var ss = gameObject.AddComponent<ScreamStudio>();
+                ss.RatSlot = rat;
+                enabled = false;
+                ss.OnClose = () => { enabled = true; };
+            }
 
             // Equipo
             float ew = Mathf.Min(560f, w - m * 2f);
@@ -627,7 +644,7 @@ namespace Ratms.UI
                     var nl = Cycle(l, p, dir);
                     SetLook(nl);
                     // 0.40: al cambiar la voz, la rata se presenta para que la oigas
-                    if (p == 9) RatVoice.SayText(null, nl.Pack(), Loc.T("¡Hola! Soy tu rata y así hablo."));
+                    if (p == 9) RatVoice.SayText(null, RatVoice.CodeOf(nl.Pack(), st), Loc.T("¡Hola! Soy tu rata y así hablo."));
                 }
                 else
                 {

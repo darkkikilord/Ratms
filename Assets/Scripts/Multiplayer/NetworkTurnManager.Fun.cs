@@ -213,7 +213,7 @@ namespace Ratms.Networking
                 {
                     if (other == null || other == rat || !other.IsSpawned || other.HasLimpet.Value) continue;
                     var oh = other.GetComponent<NetworkHealth>();
-                    if (oh == null || oh.IsDead.Value || Vector2.Distance(oh.BodyCenter, h.BodyCenter) > 0.85f) continue;
+                    if (oh == null || oh.IsDead.Value || !Touching(h, oh)) continue;
                     // ¡Te la paso!
                     int left = limpetTurns[id];
                     limpetTurns.Remove(id);
@@ -226,6 +226,18 @@ namespace Ratms.Networking
                 }
             }
         }
+
+        /// <summary>¿Se tocan? Por el borde de los cuerpos: con los anchos del creador, los centros nunca se juntaban.</summary>
+        private static bool Touching(NetworkHealth a, NetworkHealth b)
+        {
+            if (Vector2.Distance(a.BodyCenter, b.BodyCenter) < 0.85f) return true;
+            if (!a.TryGetComponent<Collider2D>(out var ca) || !b.TryGetComponent<Collider2D>(out var cb) || !ca.enabled || !cb.enabled) return false;
+            var d = ca.Distance(cb);
+            return d.isValid && d.distance < 0.12f;
+        }
+
+        /// <summary>SOLO PRUEBAS: que a la lapa le queden tantos turnos (si no, revienta al azar).</summary>
+        public void TestLimpetTurns(NetworkPlayerMovement rat, int turns) { if (IsServer && limpetTurns.ContainsKey(rat.NetworkObjectId)) limpetTurns[rat.NetworkObjectId] = turns; }
 
         private void LimpetBoom(Vector2 at)
         {

@@ -245,6 +245,15 @@ namespace Ratms.Networking
                 Flat.Txt(new Rect(tx, plate.y + 10f, plate.xMax - 12f - tx, big ? 50f : 44f), e.name, Flat.Heavy, (int)ns, Flat.Ink, align);
                 if (big) Flat.Txt(new Rect(tx, plate.y + 58f, plate.xMax - 12f - tx, 34f), sub, Flat.Body, 24, Flat.Ink, align);
 
+                // 1.0: si ha grabado gritos, se le puede callar
+                if (!me && OwnScreams.HasAny(e.id))
+                {
+                    bool off = OwnScreams.Muted.Contains(e.id);
+                    string mt = Loc.T(off ? "Gritos callados" : "Callar gritos");
+                    float mw = Flat.Wide(mt, Flat.Body, 22) + 28f;
+                    if (Flat.Button(new Rect(cx - mw * 0.5f, y + plateH + 8f, mw, 36f), mt, off, 22, "callar" + e.id, Flat.Tone.Ink)) { if (off) OwnScreams.Muted.Remove(e.id); else OwnScreams.Muted.Add(e.id); }
+                }
+
                 bool ready = e.ready || isHost;
                 string tag = Loc.T(ready ? "¡Listo!" : "Pensando…");
                 float tw = Flat.Wide(tag, Flat.Body, big ? 32 : 24) + 36f;

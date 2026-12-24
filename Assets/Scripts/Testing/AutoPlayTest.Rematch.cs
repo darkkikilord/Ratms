@@ -32,9 +32,28 @@ namespace Ratms.Testing
             yield return Capture(name);
         }
 
+        /// <summary>1.0: ¿han llegado enteros los gritos del otro? (-1 = ese no lo ha grabado)</summary>
+        private IEnumerator CheckScreams(ulong who, int[] seeds)
+        {
+            bool ok = true; int bytes = 0;
+            for (int i = 0; i < seeds.Length; i++)
+            {
+                var got = OwnScreams.Of(who, i); bytes += got?.Length ?? 0;
+                ok &= seeds[i] < 0 ? got == null : got != null && got.SequenceEqual(FakeBlob(seeds[i]));
+            }
+            var his = NetworkPlayerMovement.All.FirstOrDefault(m => m.OwnerClientId == who && m.isActiveAndEnabled);
+            int before = OwnScreams.Played;            // los que ya han sonado solos en la partida
+            yield return new WaitForSecondsRealtime(1.6f);   // que se calle: una rata no grita dos cosas a la vez
+            int p0 = OwnScreams.Played; if (his != null) RatVoice.Say(his, RatVoice.Kind.Hurt);
+            for (int i = 0; i < 4 && OwnScreams.Played == p0 && his != null; i++) { yield return new WaitForSecondsRealtime(0.8f); p0 = OwnScreams.Played; RatVoice.Say(his, RatVoice.Kind.Hurt); }   // le pilló a medio grito
+            OwnScreams.Muted.Add(who); int p1 = OwnScreams.Played; if (his != null) RatVoice.Say(his, RatVoice.Kind.Death); int p2 = OwnScreams.Played; OwnScreams.Muted.Remove(who);
+            Check($"Gritos del otro jugador: {bytes} bytes, iguales: {ok} · en la partida: {before} · suena: {p1 - p0} (su rata: {(his != null ? his.RatName.Value.ToString() : "ninguna")}, volumen {PlayerPrefs.GetFloat("opt_master", 0.8f) * RatVoice.Volume:0.00}) · callado: {p2 - p1}", ok && p1 == p0 + 1 && p2 == p1, "Gritos online: no llegan o no se pueden callar");
+        }
+
         private IEnumerator RunRematchHost()
         {
             Log("Papel: REVANCHA ONLINE (anfitrión)");
+            OwnScreams.TestNoDisk = true; for (int i = 0; i < 4; i++) OwnScreams.Save(i, FakeBlob(i));   // 1.0: gritos inventados
             if (SlowMotion.Enabled) { StartCoroutine(WatchComic()); StartCoroutine(WatchMarks()); };
             MatchRules.OverrideRatsPerTeam = 1;
             yield return new WaitForSeconds(2f);
@@ -85,6 +104,7 @@ namespace Ratms.Testing
                     // 0.37: el cliente ha escrito y hecho un emote al empezar su turno
                     Check($"Chat y emotes en partida → mensajes nuevos {ChatSystem.Received - recv0} · emotes vistos {ChatSystem.EmotesPlayed - emo0}",
                           ChatSystem.Received > recv0 && ChatSystem.EmotesPlayed > emo0, "Chat/emotes: el anfitrión no ve lo del cliente");
+                    yield return CheckScreams(NetworkManager.Singleton.ConnectedClientsIds.First(c => c != NetworkManager.Singleton.LocalClientId), new[] { 5, 6, -1, -1 });
                     ChatSystem.SendChat("¡Ni de broma, sarnoso!");
                     ChatSystem.SendEmote(1);
                     yield return new WaitForSeconds(3f);
@@ -119,6 +139,7 @@ namespace Ratms.Testing
         private IEnumerator RunRematchClient()
         {
             Log("Papel: REVANCHA ONLINE (cliente)");
+            OwnScreams.TestNoDisk = true; OwnScreams.Save(0, FakeBlob(5)); OwnScreams.Save(1, FakeBlob(6));
             if (SlowMotion.Enabled) { StartCoroutine(WatchComic()); StartCoroutine(WatchMarks()); };
             yield return new WaitForSeconds(3f);
             var nm = NetworkManager.Singleton;
@@ -184,6 +205,7 @@ namespace Ratms.Testing
             yield return WaitFor(() => ChatSystem.Received > before + 1 && ChatSystem.EmotesPlayed > emoBefore + 1, 15f, "la respuesta del anfitrión", fatal: false);
             Check($"Chat y emotes (cliente) → mensajes nuevos {ChatSystem.Received - before} · emotes {ChatSystem.EmotesPlayed - emoBefore}",
                   ChatSystem.Received > before + 1 && ChatSystem.EmotesPlayed > emoBefore + 1, "Chat/emotes: el cliente no recibe la respuesta");
+            yield return CheckScreams(NetworkManager.ServerClientId, new[] { 0, 1, 2, 3 });
             yield return Capture("R02_cliente_revancha");
             yield return new WaitForSeconds(5f);
             Finish(null);

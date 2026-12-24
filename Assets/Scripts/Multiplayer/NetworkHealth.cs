@@ -631,6 +631,8 @@ namespace Ratms.Networking
         // Último tipo de daño recibido (en cada cliente): para saber si la
         // muerte fue en el agua (salpicadura, sin lápida) o en tierra (lápida).
         private DamageType lastDamageType = DamageType.Generic;
+        /// <summary>1.0: ¿lo último que le ha dado ha sido una explosión? (los oídos que pitan)</summary>
+        public bool LastHitWasBlast => lastDamageType == DamageType.Explosion;
 
         // ==============================================================
         // MUERTE

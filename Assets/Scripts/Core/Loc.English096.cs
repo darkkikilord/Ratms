@@ -7,6 +7,10 @@ namespace Ratms.UI
     {
         private static IEnumerable<(string es, string en)> English096() => new (string, string)[]
         {
+            // 0.99.13: armas poco a poco y saltar el cómic
+            ("Armas poco a poco", "Weapons bit by bit"), ("Arma nueva: {0}", "New weapon: {0}"), ("¡Arma nueva: {0}!\nDe las gordas", "New weapon: {0}!\nOne of the big ones"), ("¡NUEVA!", "NEW!"),
+            ("Aún no os ha llegado: cada turno trae un arma nueva. También sale en las cajas.", "You don't have it yet: every turn brings a new weapon. Crates can drop it too."),
+            ("G: guardar GIF  ·  mantén ESPACIO: saltar", "G: save GIF  ·  hold SPACE: skip"), ("Mantén ESPACIO: saltar", "Hold SPACE: skip"),
             // 1.0: coserse partes, lo que se queda clavado y las muertes de cada arma
             ("¡{0} se cose la pata de {1}!", "{0} sews on {1}'s leg!"), ("¡{0} se cose el brazo de {1}!", "{0} sews on {1}'s arm!"), ("¡{0} se cose el ojo de {1}!", "{0} sews on {1}'s eye!"),
             ("¡{0} se cose la cola de {1}!", "{0} sews on {1}'s tail!"), ("¡{0} recupera su pata!", "{0} gets her leg back!"), ("¡{0} recupera su brazo!", "{0} gets her arm back!"),

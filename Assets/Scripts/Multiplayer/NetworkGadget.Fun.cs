@@ -166,7 +166,7 @@ namespace Ratms.Networking
             {
                 if (g == null || !g.IsSpawned || g.Type != Kind.Limpet || !g.limpetStuck || g.exploded) continue;
                 if (--g.limpetTurnsLeft > 0) continue;
-                g.Explode(g.rb.position, 2.6f, 55, 11f, big: true);
+                g.Explode(g.rb.position, 2.6f, 55, Push.Budget, big: true);
             }
         }
 

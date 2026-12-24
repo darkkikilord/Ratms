@@ -109,7 +109,7 @@ namespace Ratms.Networking
 
         public static void Trigger(Vector2 at)
         {
-            if (!Enabled || Time.unscaledTime - lastAt < 5f) return;
+            if (!Enabled || DeathReplay.OwnsCamera || FinalCut.Active || Time.unscaledTime - lastAt < 5f) return;
             lastAt = Time.unscaledTime;
             if (instance == null) instance = new GameObject("CamaraLenta").AddComponent<SlowMotion>();
             instance.StartCoroutine(instance.Run(at));
@@ -151,6 +151,7 @@ namespace Ratms.Networking
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Spectacle.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            if (FinalCut.Active) return;   // 0.99.13: el golpe final, limpio
             if (bubbles.Count == 0) return;
             var cam = Camera.main;
             if (cam == null) return;
@@ -443,6 +444,7 @@ namespace Ratms.Networking
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Spectacle.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            if (FinalCut.Active) return;   // 0.99.13: el golpe final, limpio
             var cam = Camera.main;
             if (cam == null || string.IsNullOrEmpty(ratName) || cam.orthographicSize > 9f) return;
             Vector3 sp = cam.WorldToScreenPoint(transform.position + Vector3.up * 0.62f);

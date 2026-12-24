@@ -690,10 +690,7 @@ namespace Ratms.Networking
                 int dmg = Mathf.CeilToInt(maxDamage * Mathf.Lerp(minFrac, 1f, t));
                 if (dmg <= 0) continue;
                 nh.ApplyDamageServer(dmg, body, DamageType.Explosion, at, CauseOf(Type));
-                Vector2 away = body - at;
-                if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
-                float scale = Mathf.Sqrt(Mathf.Max(1, dmg) / 25f);
-                nh.ApplyKnockbackClientRpc((away.normalized + Vector2.up * 0.8f).normalized * knockback * Mathf.Max(0.35f, t) * scale, 0.5f);
+                nh.ApplyKnockbackClientRpc(Push.From(at, body, Push.Of(Type, knockback), t), 0.5f);
             }
             if (NetworkDestructibleTerrain.Instance != null)
                 NetworkDestructibleTerrain.Instance.ServerCarveAt(at, radius);

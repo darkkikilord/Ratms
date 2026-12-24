@@ -131,12 +131,7 @@ namespace Ratms.Networking
                  "Un salto normal es ~3 unidades, así que 5 es un margen seguro para no dañar por saltar.")]
         [SerializeField] private float fallDamageThreshold = 5f;
 
-        [Tooltip("Puntos de daño por unidad de caída por encima del threshold. " +
-                 "Ej: threshold=5, damagePerUnit=6 → caer desde 10u = (10-5)*6 = 30 daño.")]
-        [SerializeField] private float fallDamagePerUnit = 6f;
 
-        [Tooltip("Daño MÁXIMO por caída de una sola vez. Sin límite = caídas letales instantáneas al vacío.")]
-        [SerializeField] private int fallDamageMax = 80;
 
         [Tooltip("Si está en KNOCKBACK activo (explosión te tira volando), el peakY solo se cuenta " +
                  "desde el peak REAL alcanzado — así explosión + gran caída = mucho daño.")]
@@ -1272,6 +1267,10 @@ namespace Ratms.Networking
         ///  server-authoritative para esto. Si en el futuro hay problemas de
         ///  cheating, se podría mover al servidor observando transform.position.
         /// </summary>
+        /// <summary>0.99.13: la mitad de antes (6 y 80): caerse duele, pero ya no mata a una rata sana.</summary>
+        public const float FallPerUnit = 3f;
+        public const int FallMax = 35;
+
         private void TrackFallDamage(bool grounded)
         {
             if (InPool) peakYSinceLastGround = transform.position.y;   // 0.99.3: el agua amortigua
@@ -1286,8 +1285,8 @@ namespace Ratms.Networking
 
                     if (fallHeight > fallDamageThreshold && !Chaos.On(ChaosMod.RubberRats))   // 0.84: las de goma no se hacen daño
                     {
-                        float rawDmg = (fallHeight - fallDamageThreshold) * fallDamagePerUnit;
-                        int dmg = Mathf.Clamp(Mathf.RoundToInt(rawDmg * Body.fall * WeatherRules.FallDamage), 1, fallDamageMax);   // 0.30: la nieve amortigua
+                        float rawDmg = (fallHeight - fallDamageThreshold) * FallPerUnit;
+                        int dmg = Mathf.Clamp(Mathf.RoundToInt(rawDmg * Body.fall * WeatherRules.FallDamage), 1, FallMax);   // 0.30: la nieve amortigua
                         RequestFallDamageServerRpc(dmg);
                     }
                 }

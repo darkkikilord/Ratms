@@ -247,7 +247,7 @@ namespace Ratms.Networking
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Music.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(shownName)) return;
+            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(shownName) || FinalCut.Active) return;
             float t = Time.unscaledTime - shownAt;
             if (t > 5f) return;
             if (PlayerPrefs.GetFloat("opt_music", 0.8f) <= 0.01f) return;

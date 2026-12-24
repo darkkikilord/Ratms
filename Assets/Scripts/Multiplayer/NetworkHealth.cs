@@ -272,6 +272,7 @@ namespace Ratms.Networking
         {
             get
             {
+                if (!gameObject.activeInHierarchy && deadCenter != Vector2.zero) return deadCenter;
                 if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
                 return bodyCollider != null && bodyCollider.enabled
                     ? (Vector2)bodyCollider.bounds.center
@@ -289,6 +290,7 @@ namespace Ratms.Networking
         {
             get
             {
+                if (!gameObject.activeInHierarchy && deadCenter != Vector2.zero) return deadFeet;
                 if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
                 return bodyCollider != null && bodyCollider.enabled
                     ? bodyCollider.bounds.min.y
@@ -394,13 +396,15 @@ namespace Ratms.Networking
             OnDamagedServer?.Invoke(this, lost);
 
             // 1.0: CÓMO muere se decide y se avisa antes que nada (hay muertes sin sangre)
-            byte style = DeathNormal; bool tnt = false;
+            byte style = DeathNormal; bool tnt = false; float fuse = DeathBomb.Fuse;
             if (newHp <= 0)
             {
                 var tmS = NetworkTurnManager.Instance;
                 style = DecideDeathStyle(type, amount, hitPoint, source, cause);
                 tnt = type != DamageType.Water && style == DeathNormal && tmS != null && tmS.DeathBlastNet.Value;
-                DeathStyleClientRpc(style, tmS != null ? tmS.NextComicServer(type, tnt) : ComicHit.None, source.HasValue ? source.Value.x - BodyCenter.x : 0f);
+                byte comic = tmS != null ? tmS.NextComicServer(this, type) : ComicHit.None;
+                fuse = tnt ? tmS.DeathFuseServer(comic) : DeathBomb.Fuse;
+                DeathStyleClientRpc(style, comic, source.HasValue ? source.Value.x - BodyCenter.x : 0f, fuse);
             }
 
             // Propagamos el popup a todos los clientes (incluido el dueño).
@@ -417,7 +421,7 @@ namespace Ratms.Networking
                 // 0.50: CÓMO muere (decapitada, partida, quemada, ahogada, electrocutada...).
                 // Se avisa ANTES de IsDead (las RPC llegan antes que las variables de red).
                 if (tnt)
-                    tmD.ScheduleDeathBlastServer(BodyCenter);
+                    tmD.ScheduleDeathBlastServer(BodyCenter, fuse);
                 IsDead.Value = true;
                 OnDiedServer?.Invoke(this);
             }
@@ -489,6 +493,8 @@ namespace Ratms.Networking
             if (move != null) force *= move.Body.knock;
             if (Chaos.On(ChaosMod.Shove)) force *= 1.75f;   // 0.84: √3 de velocidad = el triple de lejos
             rb.AddForce(force, ForceMode2D.Impulse);
+            // 0.99.13: varias bombas seguidas (ataque aéreo, racimo) no se suman hasta el infinito
+            rb.linearVelocity = Vector2.ClampMagnitude(rb.linearVelocity, Push.Cap * (Chaos.On(ChaosMod.Shove) ? 1.75f : 1f));
         }
 
         /// <summary>
@@ -637,32 +643,37 @@ namespace Ratms.Networking
             OnDiedClient?.Invoke(this, CurrentTurnRat(), lastDamageType);   // 0.97: narrador, kill feed, rachas
             // 1.0: el golpe de cómic (antes de apagar la rata, que hay que dibujarla)
             {
-                var tmC = NetworkTurnManager.Instance;
-                bool tnt = lastDamageType != DamageType.Water && pendingDeathStyle == DeathNormal && tmC != null && tmC.DeathBlastNet.Value;
-                DeathReplay.NoteDeath(this, CurrentTurnRat(), lastDamageType, pendingComic, tnt);
-            }
-            // Muerte en tierra: REVIENTA (gore) + lápida + frase de humor negro.
-            // En el agua no: ya hay salpicadura.
-            if (pendingDeathStyle != DeathNormal && GoreDeath050(BodyCenter))
-            {
-                // 0.50: muerte especial (ver NetworkHealth.Gore050.cs)
-            }
-            else if (lastDamageType != DamageType.Water)
-            {
-                Vector2 b0 = BodyCenter;
-                var tmD = NetworkTurnManager.Instance;
-                if (tmD != null && tmD.DeathBlastNet.Value && pendingDeathStyle == DeathNormal)
-                {
-                    // 0.41: antes de reventar, el detonador de TNT (como en Worms).
-                    // DeathBomb dibuja una copia de la rata (esta se apaga ya) y,
-                    // al acabar la cuenta, llama a BurstGore.
-                    DeathBomb.Play(this, b0);
-                }
-                else BurstGore(b0);
+                deadCenter = BodyCenter; deadFeet = FeetY;
+                DeathReplay.NoteDeath(this, CurrentTurnRat(), lastDamageType, pendingComic);
             }
             Sfx.Play(Sfx.Id.Squeak, 0.35f);
             RatVoice.Say(this, RatVoice.Kind.Death);   // 0.33: su último grito
+            // 0.99.13: con cómic, la muerte se VE después (antes pasaba debajo). El TNT va por su mecha.
+            var tmD = NetworkTurnManager.Instance;
+            Vector2 b0 = deadCenter;
+            if (lastDamageType != DamageType.Water && pendingDeathStyle == DeathNormal && tmD != null && tmD.DeathBlastNet.Value)
+            {
+                if (pendingComic == ComicHit.Final) FinalCut.ExpectBlast();
+                DeathBomb.Play(this, b0, pendingFuse);
+            }
+            else if (!DeathReplay.Hold(() => { if (this != null) ShowDeath(b0); })) ShowDeath(b0);
             ApplyDeathVisual();
+        }
+
+        private float pendingFuse = DeathBomb.Fuse;
+        private Vector2 deadCenter;   // apagada, el collider ya no dice dónde estaba
+        private float deadFeet;
+
+        /// <summary>Lo que se ve al morir (sin TNT): muerte especial o reventón.</summary>
+        private void ShowDeath(Vector2 b0)
+        {
+            // Muerte en tierra: REVIENTA (gore) + lápida + frase de humor negro.
+            // En el agua no: ya hay salpicadura.
+            if (pendingDeathStyle != DeathNormal && GoreDeath050(b0))
+            {
+                // 0.50: muerte especial (ver NetworkHealth.Gore050.cs)
+            }
+            else if (lastDamageType != DamageType.Water) BurstGore(b0);
         }
 
         /// <summary>

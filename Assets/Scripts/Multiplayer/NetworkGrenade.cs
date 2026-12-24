@@ -45,8 +45,6 @@ namespace Ratms.Networking
         [SerializeField] private float stopDrag = 8f;
 
         [Header("Impacto — empujón y cámara")]
-        [Tooltip("Fuerza máxima del empujón en el centro de la explosión. Cae con la distancia igual que el daño.")]
-        [SerializeField] private float knockbackForce = 9.4f;
 
         [Tooltip("Amplitud del temblor de cámara (unidades de mundo).")]
         [SerializeField] private float shakeAmplitude = 0.35f;
@@ -120,7 +118,6 @@ namespace Ratms.Networking
             fuseSeconds = 2.5f;
             maxDamage = 30;
             explosionRadius = 2.2f;
-            knockbackForce = 8f;
         }
 
         /// <summary>(Servidor, ANTES de Spawn) Bombeta: pequeña, mecha corta, rebota.</summary>
@@ -130,7 +127,6 @@ namespace Ratms.Networking
             fuseSeconds = fuse;
             maxDamage = 22;
             explosionRadius = 1.5f;
-            knockbackForce = 6.5f;
             maxBounces = 2;
             shortenTurn = false;   // las bombetas no tocan el turno (ya lo hizo la grande)
             impactPauseSeconds = 0.25f;
@@ -161,7 +157,7 @@ namespace Ratms.Networking
         ///  esta granada en DINAMITA. No rebota, no la empuja el viento, la
         ///  cámara no la sigue (el jugador tiene que huir) y explota más fuerte.
         /// </summary>
-        public void PrepareAsDynamite(float fuse, int damage, float radius, float knockback)
+        public void PrepareAsDynamite(float fuse, int damage, float radius)
         {
             // La NetworkVariable NO se puede escribir antes del Spawn (NGO avisa):
             // lo apuntamos y se escribe en OnNetworkSpawn del servidor, que es
@@ -170,7 +166,6 @@ namespace Ratms.Networking
             fuseSeconds = fuse;
             maxDamage = damage;
             explosionRadius = radius;
-            knockbackForce = knockback;
             windFactor = 0f;
 
             rb = GetComponent<Rigidbody2D>();
@@ -409,16 +404,8 @@ namespace Ratms.Networking
 
                 nh.ApplyDamageServer(dmg, body, DamageType.Explosion, (Vector2)at);
 
-                // KNOCKBACK con falloff y componente vertical para "saltar".
-                // La granada empuja más que el misil — es un arma de control de zona.
-                Vector2 away = body - (Vector2)at;
-                if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
-
-                // KNOCKBACK PROPORCIONAL AL DAÑO (sqrt para que la curva sea suave):
-                //   · 25 dmg → 1.0× | · 50 dmg → 1.41× | · 100 dmg → 2.0×
-                float damageScale = Mathf.Sqrt(Mathf.Max(1, dmg) / 25f);
-                Vector2 push = (away.normalized + Vector2.up * 0.8f).normalized
-                               * (knockbackForce * t * damageScale);
+                // 0.99.13: cuánto empuja cada una, en la tabla de Push.
+                Vector2 push = Push.From(at, body, IsDynamite.Value ? Push.Dynamite : Variant.Value == 1 ? Push.Cluster : Variant.Value == 2 ? Push.Bomblet : Push.Grenade, t);
                 nh.ApplyKnockbackClientRpc(push);
             }
 

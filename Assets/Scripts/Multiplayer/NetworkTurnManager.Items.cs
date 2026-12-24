@@ -34,7 +34,7 @@ namespace Ratms.Networking
         {
             if (w == WeaponsMenuUI.WeaponId.None || team < 0) return -1;
             int i = team * WeaponCount + (int)w;
-            return Ammo != null && i < Ammo.Count ? Ammo[i] : MatchRules.DefaultAmmo(w);
+            return Ammo != null && i < Ammo.Count ? Ammo[i] : StartAmmo(w);
         }
 
         public bool HasAmmo(int team, WeaponsMenuUI.WeaponId w) => AmmoOf(team, w) != 0;
@@ -56,7 +56,7 @@ namespace Ratms.Networking
         {
             if (team < 0 || w == WeaponsMenuUI.WeaponId.None) return;
             int i = team * WeaponCount + (int)w;
-            while (Ammo.Count <= i) Ammo.Add(MatchRules.DefaultAmmo((WeaponsMenuUI.WeaponId)(Ammo.Count % WeaponCount)));
+            while (Ammo.Count <= i) Ammo.Add(StartAmmo((WeaponsMenuUI.WeaponId)(Ammo.Count % WeaponCount)));
             if (Ammo[i] < 0) return;   // infinita
             Ammo[i] = Mathf.Max(0, Ammo[i] + delta);
         }
@@ -68,7 +68,7 @@ namespace Ratms.Networking
             foreach (var t in teams) maxTeam = Mathf.Max(maxTeam, t.index + 1);
             for (int t = 0; t < maxTeam; t++)
                 for (int w = 0; w < WeaponCount; w++)
-                    Ammo.Add(MatchRules.DefaultAmmo((WeaponsMenuUI.WeaponId)w));
+                    Ammo.Add(StartAmmo((WeaponsMenuUI.WeaponId)w));
         }
 
         // =========================================================
@@ -199,6 +199,7 @@ namespace Ratms.Networking
 
         partial void ItemsOnGameStart()
         {
+            GradualStartServer();   // 0.99.13: antes de repartir la munición
             InitAmmoServer();
             if (MatchRules.Mode == MatchMode.Practice) return;
             // Barriles repartidos por el mapa, lejos de las ratas.
@@ -309,14 +310,15 @@ namespace Ratms.Networking
             float top = Mathf.Min(terrain.transform.position.y + terrain.WorldSize.y - 0.5f, p.Value.y + 7f);
             bool health = Random.value < 0.3f;
             byte content = health ? (byte)0 : Random.value < trapChance ? TrapContent : (byte)Random.Range(0, CrateLoot.Length);
+            for (int i = 0; i < 40 && !health && content != TrapContent && !CrateAllowed(CrateLoot[content].w); i++) content = (byte)Random.Range(0, CrateLoot.Length);
             // 0.98: muy de vez en cuando, legendaria
-            bool legendary = !health && (TestForceLegendary || (MatchRules.LegendaryCrates && Random.value < LegendaryChance));
+            bool legendary = !health && (TestForceLegendary || (MatchRules.LegendaryCrates && (!GradualNet.Value || Round >= BeastRound) && Random.value < LegendaryChance));
             TestForceLegendary = false;
             if (legendary) { content = (byte)(LegendaryContentBase + Random.Range(0, 40)); AnnounceClientRpc("¡CAJA LEGENDARIA!", new Color(1f, 0.82f, 0.25f)); }
             if (!legendary && !health && content != TrapContent && CurrentGame == GameMode.Escasez)
                 content = (byte)(ScarceContentBase + (int)PickScarce());
             // 0.50: a veces la caja trae una de las armas nuevas (la caja misteriosa, rara)
-            else if (!legendary && !health && content != TrapContent && Random.value < 0.35f && PickNew050() is WeaponsMenuUI.WeaponId nw)
+            else if (!legendary && !health && content != TrapContent && Random.value < 0.35f && PickNew050() is WeaponsMenuUI.WeaponId nw && CrateAllowed(nw))
                 content = (byte)(ScarceContentBase + (int)nw);
             SpawnItemServer(health ? ItemKind.HealthCrate : ItemKind.WeaponCrate, content, new Vector2(p.Value.x, top));
             if (!quiet) AnnounceClientRpc(health ? "¡Botiquín en camino!" : "¡Caja de suministros!", new Color(0.95f, 0.85f, 0.5f));
@@ -431,7 +433,7 @@ namespace Ratms.Networking
                 if (Time.time < pendingBlasts[i].at) continue;
                 var p = pendingBlasts[i].pos;
                 pendingBlasts.RemoveAt(i);
-                ServerBlast(p, 2.6f, 35, 9f, big: true);
+                ServerBlast(p, 2.6f, 35, Push.Barrel, big: true);
             }
 
             // --- Recoger cajas / caer al agua ---
@@ -555,9 +557,7 @@ namespace Ratms.Networking
                 int dmg = Mathf.CeilToInt(maxDamage * t);
                 if (dmg <= 0) continue;
                 nh.ApplyDamageServer(dmg, body, DamageType.Explosion, at, cause);
-                Vector2 away = body - at;
-                if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
-                nh.ApplyKnockbackClientRpc((away.normalized + Vector2.up * 0.8f).normalized * knockback * Mathf.Sqrt(t), 0.6f);
+                nh.ApplyKnockbackClientRpc(Push.From(at, body, knockback, t), 0.6f);
             }
             BlastFxClientRpc(at, radius, big);
             if (NetworkDestructibleTerrain.Instance != null)

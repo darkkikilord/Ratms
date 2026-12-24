@@ -41,6 +41,7 @@ namespace Ratms.Networking
             Showing = false;
             var tm = NetworkTurnManager.Instance;
             if (tm == null || !tm.IsSpawned || !tm.PunishPending) { sent = false; lastTeam = -1; return; }
+            if (FinalCut.Active || DeathReplay.OwnsCamera) return;   // 0.99.13: primero, que se vea la muerte
             if (tm.PunishTeam.Value != lastTeam) { lastTeam = tm.PunishTeam.Value; openedAt = Time.unscaledTime; sent = false; }
             GUI.depth = -40;   // por encima de la pantalla de victoria
             TrenchGUI.Begin(1140f, 510f);

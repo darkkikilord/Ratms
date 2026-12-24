@@ -15,7 +15,7 @@ namespace Ratms.Networking
     {
         public const float WormSeconds = 5f;
         private const float WormSpeed = 8.5f, WormTunnel = 1.15f, WormSeat = 0.72f;
-        private const int WormDamage = 30;
+        private const int WormDamage = 24, WormAgain = 8;   // 0.99.13: 30 y 10 (Lucy: «bajar un poco el daño del gusano»)
 
         public readonly NetworkVariable<bool> WormOn = new(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         /// <summary>Hacia dónde va la cabeza (grados).</summary>
@@ -176,8 +176,8 @@ namespace Ratms.Networking
                 if (wormHits.TryGetValue(m.NetworkObjectId, out float when) && Time.time < when + 1.2f) continue;
                 bool first = !wormHits.ContainsKey(m.NetworkObjectId);
                 wormHits[m.NetworkObjectId] = Time.time;
-                h.ApplyDamageServer(first ? WormDamage : 10, h.BodyCenter, DamageType.Melee, head, DamageCause.Gusano);
-                h.ApplyKnockbackClientRpc((wormDir + Vector2.up * 0.7f).normalized * 10.5f, 0.6f);
+                h.ApplyDamageServer(first ? WormDamage : WormAgain, h.BodyCenter, DamageType.Melee, head, DamageCause.Gusano);
+                h.ApplyKnockbackClientRpc((wormDir + Vector2.up * 0.7f).normalized * Push.Worm, 0.6f);
                 WormHitClientRpc(h.BodyCenter);
             }
         }

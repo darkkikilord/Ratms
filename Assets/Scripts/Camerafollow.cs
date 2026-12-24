@@ -145,7 +145,7 @@ public class CameraFollow : MonoBehaviour
     /// <param name="extraZoom">0.99.6: abre el plano (helicóptero, gusano, MOAB)</param>
     public void FollowTransform(Transform t, float seconds = 8f, float extraZoom = 0f)
     {
-        if (t == null) return;
+        if (t == null || closeUp > 0f) return;
         overrideZoom = extraZoom;
         if (target != null && originalTarget == null) originalTarget = target;
         overrideTarget = t;
@@ -162,6 +162,7 @@ public class CameraFollow : MonoBehaviour
     /// </summary>
     public void FocusOnImpact(Vector3 at, float pauseSeconds = 1f, float minZoom = 0f)
     {
+        if (closeUp > 0f) return;
         overrideTarget = null;
         focusPosition = at;
         focusUntil = Time.time + pauseSeconds;
@@ -170,6 +171,10 @@ public class CameraFollow : MonoBehaviour
         flyer = null;
         ExitFree();
     }
+
+    /// <summary>0.99.13: primer plano durante la pausa de impacto (0 = el zoom de siempre).</summary>
+    public void CloseUp(float zoom) => closeUp = zoom;   // mientras dura, nadie más mueve la cámara
+    private float closeUp;
 
     /// <summary>Temblor de <paramref name="seconds"/> s con amplitud en unidades de mundo.</summary>
     public void Shake(float amplitude, float seconds)
@@ -240,12 +245,12 @@ public class CameraFollow : MonoBehaviour
         // 4) Temblor encima, solo al pintar.
         Vector3 shakeOffset = Vector3.zero;
         if (Time.time < shakeUntil && shakeAmp > 0f)
-            shakeOffset = (Vector3)(Random.insideUnitCircle * shakeAmp);
+            shakeOffset = (Vector3)(Random.insideUnitCircle * shakeAmp * (Ratms.Networking.FinalCut.Active ? 0.12f : 1f));   // a cámara lenta duraría diez veces más
         else
             shakeAmp = 0f;
         // Si alguien ha tocado el zoom a mano (las pruebas), partimos de ahí
         if (orthoBase <= 0f || Mathf.Abs(cam.orthographicSize - lastOrtho) > 0.0001f) orthoBase = cam.orthographicSize;
-        orthoBase = Mathf.Lerp(orthoBase, zoom, 1f - Mathf.Exp(-zoomSpeed * Time.unscaledDeltaTime));
+        orthoBase = Mathf.Lerp(orthoBase, zoom, 1f - Mathf.Exp(-(closeUp > 0f ? Mathf.Max(zoomSpeed, 5f) : zoomSpeed) * Time.unscaledDeltaTime));
         // 0.51: golpe de cámara (zoom que entra y vuelve) y empujón en una dirección
         punch = Mathf.MoveTowards(punch, 0f, Time.unscaledDeltaTime * 3.5f);
         kick = Vector2.MoveTowards(kick, Vector2.zero, Time.unscaledDeltaTime * 2.2f);
@@ -278,8 +283,9 @@ public class CameraFollow : MonoBehaviour
         // --- 2. Pausa de impacto ---
         if (Time.time < focusUntil)
         {
-            zoom = Mathf.Max(targetZoom, focusZoom);
+            zoom = closeUp > 0f ? closeUp : Mathf.Max(targetZoom, focusZoom);
             smooth = 0.18f;
+            if (closeUp > 0f) return new Vector3(focusPosition.x, focusPosition.y + 0.35f, offset.z);   // de cerca, la rata en el centro (la escena sube la vista 2 u)
             return focusPosition + offset;
         }
 

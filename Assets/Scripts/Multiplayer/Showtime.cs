@@ -238,7 +238,7 @@ namespace Ratms.Networking
         {
             DeathCams++;
             var cam = CameraFollow.Instance;
-            if (cam == null) return;
+            if (cam == null || DeathReplay.OwnsCamera || FinalCut.Active) return;   // 0.99.13: de uno en uno
             cam.FocusOnImpact(at, 1.6f);
             cam.Punch(0.9f);
             cam.Shake(0.3f, 0.4f);
@@ -358,6 +358,7 @@ namespace Ratms.Networking
 
         private void OnGUI()
         {
+            if (FinalCut.Active) return;   // 0.99.13: el golpe final, limpio
             if (NetworkTurnManager.Instance == null || Event.current.type != EventType.Repaint) return;
             float scale = Mathf.Max(0.6f, Screen.height / 1080f) * Accessibility.HudScale;
             if (bannerStyle == null || !Mathf.Approximately(builtScale, scale))

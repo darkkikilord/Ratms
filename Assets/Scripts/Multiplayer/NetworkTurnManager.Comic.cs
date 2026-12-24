@@ -18,9 +18,11 @@ namespace Ratms.Networking
         public static byte TestForceComic = ComicHit.None;
 
         /// <summary>(Servidor) Acaba de morir una rata: ¿qué cómic toca? (None = ninguno)</summary>
-        public byte NextComicServer(DamageType type, bool bomb)
+        public byte NextComicServer(NetworkHealth who, DamageType type)
         {
-            if (!IsServer || noComic || !SlowMotion.Enabled || (comicAt >= 0f && TestForceComic == ComicHit.None)) return ComicHit.None;
+            if (!IsServer || !SlowMotion.Enabled) return ComicHit.None;
+            if (DecidesServer(who)) return ComicHit.Final;
+            if (noComic || (comicAt >= 0f && TestForceComic == ComicHit.None)) return ComicHit.None;
             byte k;
             if (TestForceComic != ComicHit.None) return TestForceComic;
             else if (type == DamageType.Water || type == DamageType.Drown) k = ComicHit.Bloodless[Random.Range(0, ComicHit.Bloodless.Length)];
@@ -32,9 +34,27 @@ namespace Ratms.Networking
                 comicBag.RemoveAt(comicBag.Count - 1);
             }
             comicAt = Time.time;
-            comicSeconds = DeathReplay.Length(k, bomb) + 0.4f;
-            if (InTransition.Value) transitionTimer = Mathf.Max(transitionTimer, comicSeconds);
+            comicSeconds = DeathReplay.Length(k) + 0.1f;
+            if (InTransition.Value) transitionTimer = Mathf.Max(transitionTimer, comicSeconds + DeathReplay.Aftermath);
             return k;
+        }
+
+        /// <summary>(Servidor) ¿Con esta muerte se queda un solo equipo en pie (o ninguno)?</summary>
+        private bool DecidesServer(NetworkHealth who)
+        {
+            if (!gameStarted || GameEnded.Value || teams.Count < 2) return false;
+            int alive = 0;
+            foreach (var t in teams)
+                if (!t.eliminated && t.rats.Exists(r => IsAlive(r) && r.gameObject != who.gameObject)) alive++;
+            return alive < 2 && !who.GetComponent<NetworkPlayerMovement>().IsTestDummy;
+        }
+
+        /// <summary>(Servidor) Mecha del TNT de quien muere ahora: si hay cómic en marcha, revienta al acabar.</summary>
+        public float DeathFuseServer(byte comic)
+        {
+            if (comic == ComicHit.Final || comicAt < 0f) return DeathBomb.Fuse;
+            float left = comicAt + comicSeconds - Time.time;
+            return DeathReplay.FuseFor(left);
         }
 
         /// <summary>(Servidor) Lo que falta de cómic al acabar el turno. Si la muerte fue hace rato, su dueño lo ve entero ahora.</summary>
@@ -42,7 +62,7 @@ namespace Ratms.Networking
         {
             if (comicAt < 0f) return 0f;
             float gone = Time.time - comicAt;
-            return gone < 2.6f ? comicSeconds - gone : comicSeconds;
+            return (gone < 2.6f ? comicSeconds - gone : comicSeconds) + DeathReplay.Aftermath;
         }
     }
 }

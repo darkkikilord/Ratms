@@ -512,6 +512,17 @@ namespace Ratms.Networking
             set => PlayerPrefs.SetInt("rule_punish", value ? 1 : 0);
         }
 
+        /// <summary>0.99.13 — ARMAS POCO A POCO: se empieza con ocho y llega una más en cada turno (NetworkTurnManager.Gradual.cs).</summary>
+        public static bool Gradual
+        {
+            get => PlayerPrefs.GetInt("rule_gradual", 1) == 1;
+            set => PlayerPrefs.SetInt("rule_gradual", value ? 1 : 0);
+        }
+        public static bool? OverrideGradual;
+        /// <summary>¿Se nota la regla en este modo? Los que reparten a su manera, no.</summary>
+        public static bool GradualFits(GameMode g) => g is GameMode.Normal or GameMode.Fuertes or GameMode.Colina or GameMode.Minas;
+        public static bool EffectiveGradual => Mode != MatchMode.Practice && GradualFits(EffectiveGame) && (OverrideGradual ?? Gradual);
+
         /// <summary>Probabilidad (0-1) de que caiga una caja al empezar un turno.</summary>
         public static float CrateChance
         {

@@ -110,7 +110,7 @@ namespace Ratms.Testing
                 float wait = Time.unscaledTime - t0;
                 bool played = DeathReplay.Playing;
                 StartCoroutine(CountStalls());
-                float want = played ? DeathReplay.Length(DeathReplay.LastShown, tm.DeathBlastNet.Value) : 0f;
+                float want = played ? DeathReplay.Length(DeathReplay.LastShown) : 0f;
                 yield return new WaitForSecondsRealtime(1.2f);
                 yield return Capture("D1_en_pantalla");
                 DeathReplay.SaveGifForTest();
@@ -122,6 +122,11 @@ namespace Ratms.Testing
                 float took = Time.unscaledTime - t0 - wait - stalls;   // los parones de las capturas no cuentan (el cómic tampoco los cuenta)
                 Check($"En su turno → empieza a los {wait:0.00} s, dura {took:0.0} s (previsto {want:0.0}, parones {stalls:0.0}) y el turno siguiente espera: {!early}",
                       played && wait < 0.5f && !early && Mathf.Abs(took - want) < 0.5f, "Cómic: no encaja con el turno");
+                var info = DeathReplay.TestInfo;
+                Check($"Al volver del cómic: foto de {info.w}×{info.h}, muertes en espera {info.held}", info.w >= Screen.width && info.held == 0, "Cómic: la foto no va a toda resolución o hay muertes sin enseñar");
+                yield return Capture("D4_de_vuelta");
+                yield return new WaitForSecondsRealtime(0.35f);
+                yield return Capture("D5_revienta");
                 t0 = Time.unscaledTime;
                 while (tm.InTransition.Value && Time.unscaledTime - t0 < 8f) yield return null;
                 Check($"Después empieza el turno siguiente a los {Time.unscaledTime - t0:0.0} s", !tm.InTransition.Value, "Cómic: el turno siguiente no empieza");

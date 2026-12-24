@@ -229,7 +229,7 @@ namespace Ratms.Networking
 
         private void LimpetBoom(Vector2 at)
         {
-            ServerBlast050(at, 2.6f, 55, 11f);
+            ServerBlast050(at, 2.6f, 55, Push.Limpet);
             LimpetFxClientRpc(at, 2);
         }
 
@@ -263,8 +263,7 @@ namespace Ratms.Networking
                 float k = Mathf.Clamp01(1f - nh.BlastDistance(at) / radius);
                 if (k <= 0f) continue;
                 nh.ApplyDamageServer(Mathf.CeilToInt(maxDamage * k), nh.BodyCenter, DamageType.Explosion, at);
-                Vector2 away = nh.BodyCenter - at; if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
-                nh.ApplyKnockbackClientRpc((away.normalized + Vector2.up * 0.8f).normalized * knockback * Mathf.Max(0.35f, k), 0.5f);
+                nh.ApplyKnockbackClientRpc(Push.From(at, nh.BodyCenter, knockback, k), 0.5f);
             }
             NetworkDestructibleTerrain.Instance?.ServerCarveAt(at, radius);
         }

@@ -172,12 +172,14 @@ namespace Ratms.Testing
             // 0.41: el TNT al morir mete daño extra cerca de las dianas: fuera de
             // su prueba ("water") va apagado para que las mediciones no cambien.
             MatchRules.OverrideDeathBlast = false;
+            MatchRules.OverrideGradual = false;   // 0.99.13: las pruebas usan armas de todas clases (la suya es "poco")
             // 0.35: la hoja de servicios de las pruebas va en memoria (no toca la del jugador).
             Career.ResetForTest();
             if (role == "local") { yield return RunLocalMatch(); yield break; }
             if (role == "gallery") { yield return RunGallery(); yield break; }
             if (role == "items") { yield return RunItems(); yield break; }
             if (role == "mutil") { yield return RunMutilations(); yield break; }
+            if (role == "poco") { yield return RunGradual(); yield break; }   // 0.99.13
             if (role == "menus") { yield return RunMenus(); yield break; }
 
             // El resto de pruebas miden UNA rata por jugador (como antes de los equipos).
@@ -886,7 +888,7 @@ namespace Ratms.Testing
             var h = rat.GetComponent<NetworkHealth>();
             var menu = rat.GetComponentInChildren<WeaponsMenuUI>();
             NetworkHealth.ForceInjuries = true;
-            yield return PlaceOnFlatSpot(rat, 0.35f, 0.65f, "mutilaciones");
+            yield return PlaceOnFlatSpot(rat, 0.35f, 0.65f, "mutilaciones", widenIfBumpy: true);
             yield return new WaitForSeconds(0.5f);
 
             // Velocidad andando (medida corta; el terreno puede frenar)
@@ -2853,7 +2855,6 @@ namespace Ratms.Testing
         private IEnumerator Capture(string name)
         {
             if (finished) yield break;
-            DeathReplay.HoldRecording(0.15f);   // 0.30: dos capturas de pantalla en el mismo frame fallan
             yield return null;
             yield return new WaitForEndOfFrame();
 

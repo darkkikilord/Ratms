@@ -43,6 +43,7 @@ namespace Ratms.Networking
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: OffscreenRatMarkers.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            if (FinalCut.Active) return;   // 0.99.13: el golpe final, limpio
             GUI.depth = 10;   // por DEBAJO de menús y paneles (más profundidad = más al fondo)
             if (Event.current.type != EventType.Repaint) return;
             if (cam == null) cam = GetComponent<Camera>() != null ? GetComponent<Camera>() : Camera.main;

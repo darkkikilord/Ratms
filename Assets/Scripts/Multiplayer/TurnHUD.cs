@@ -88,6 +88,7 @@ namespace Ratms.Networking
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: TurnHUD.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            if (FinalCut.Active) return;   // 0.99.13: el golpe final, limpio
             var nm = NetworkManager.Singleton;
             if (nm == null || !(nm.IsClient || nm.IsServer)) return;
 

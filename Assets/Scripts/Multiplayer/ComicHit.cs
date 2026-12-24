@@ -17,6 +17,8 @@ namespace Ratms.Networking
     {
         public const byte Inks = 0, Page = 1, Bones = 2, Glass = 3, Thought = 4, BloodWord = 5, Obituary = 6, Butcher = 7, Soul = 8, Shadows = 9, Jury = 10, Count = 11;
         public const byte None = 255;
+        /// <summary>0.99.13: la muerte que decide la partida: sin cómic, a cámara lenta (<see cref="FinalCut"/>).</summary>
+        public const byte Final = 254;
 
         /// <summary>Lo que dura cada una y cuánto de «después del golpe» se ve ya de fondo mientras tanto.</summary>
         private static readonly (float len, float used)[] Times =

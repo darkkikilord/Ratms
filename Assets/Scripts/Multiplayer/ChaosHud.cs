@@ -91,6 +91,7 @@ namespace Ratms.Networking
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ChaosHud.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            if (FinalCut.Active) return;   // 0.99.13: el golpe final, limpio
             if (tm == null || !tm.IsSpawned || tm.GameEnded.Value || Event.current.type != EventType.Repaint) return;
             if (shown == 0u && reveal.Count == 0) return;
             TrenchGUI.Begin();

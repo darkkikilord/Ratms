@@ -246,6 +246,9 @@ namespace Ratms.Networking
         }
         /// <summary>¿Está abierto el panel de armas?</summary>
         public bool IsOpen => visible;
+        /// <summary>SOLO PRUEBAS: abre el cajón con el cursor en un arma.</summary>
+        public void TestOpenAt(WeaponId id) { SetVisible(true); cursor = id; cursorByKeys = true; }
+        public void TestClose() => SetVisible(false);
 
         public override void OnNetworkSpawn()
         {
@@ -820,6 +823,7 @@ namespace Ratms.Networking
             private void OnGUI()
             {
                 using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: WeaponsMenuUI.OnGUI");
+            if (FinalCut.Active) return;   // 0.99.13: el golpe final, limpio
                 for (int i = 0; i < menus.Count; i++)
                 {
                     var m = menus[i];

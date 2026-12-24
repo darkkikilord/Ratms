@@ -65,8 +65,6 @@ namespace Ratms.Networking
 
         /// <summary>Radio de la explosión de la dinamita (lo usa la prueba automática).</summary>
         public float DynamiteRadius => dynamiteRadius;
-        [Tooltip("Empujón en el centro de la explosión (la granada usa 9.4).")]
-        [SerializeField] private float dynamiteKnockback = 14f;
 
         /// <summary>Segundos de mecha de la dinamita (NetworkPlayerMovement lo usa para alargar el turno).</summary>
         public float DynamiteFuse => dynamiteFuse;
@@ -339,7 +337,7 @@ namespace Ratms.Networking
             }
 
             // Configurar ANTES de Spawn → los clientes la reciben ya como dinamita.
-            grenade.PrepareAsDynamite(dynamiteFuse, dynamiteDamage, dynamiteRadius, dynamiteKnockback);
+            grenade.PrepareAsDynamite(dynamiteFuse, dynamiteDamage, dynamiteRadius);
             no.Spawn(destroyWithScene: true);
             grenade.ServerInit(NetworkObject, Vector2.zero);   // sin impulso: cae donde la dejas
         }

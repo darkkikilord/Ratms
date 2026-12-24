@@ -85,6 +85,13 @@ namespace Ratms.Networking
                 Flat.Fill(ar, ammo == 0 ? Flat.Red : Flat.Ink);
                 Flat.Txt(ar, AmmoText(ammo), Flat.Body, fs, Color.white, TextAnchor.MiddleCenter);
             }
+            // 0.99.13: la que acaba de llegar
+            if (named && IsGift(id))
+            {
+                var nr = new Rect(r.x - 6f, r.y + 44f + Mathf.Sin(Time.unscaledTime * 5f) * 2f, 92f, 32f);
+                Flat.Fill(nr, Flat.Red);
+                Flat.Txt(nr, "¡NUEVA!", Flat.Body, 22, Color.white, TextAnchor.MiddleCenter);
+            }
         }
 
         // ------------------------------------------------------------------
@@ -94,6 +101,9 @@ namespace Ratms.Networking
         private bool wasVisible;
         private WeaponId cardId = WeaponId.None;
         private float cardAt;
+
+        private static bool IsGift(WeaponId id) => id != WeaponId.None && NetworkTurnManager.Instance != null && NetworkTurnManager.Instance.GiftNet.Value == (short)id;
+        private static bool NotYet(WeaponId id) => NetworkTurnManager.Instance != null && NetworkTurnManager.Instance.GradualNet.Value && System.Array.IndexOf(NetworkTurnManager.Starters, id) < 0;
 
         private void DrawArsenalPanel()
         {
@@ -176,7 +186,7 @@ namespace Ratms.Networking
             string how = Ratms.UI.Controls.Explain(Loc.T(HowTo(id)));
             bool noHands = !none && !HandsOk && NeedsHands(id);
             if (noHands) how = Ratms.UI.Controls.Explain(Loc.T("Sin brazos no puedes usarla: con ESPACIO muerdes."));
-            else if (ammo == 0) how = Loc.T("Sin munición. Las cajas que caen del cielo traen más.") + "\n" + how;
+            else if (ammo == 0) how = Loc.T(NotYet(id) ? "Aún no os ha llegado: cada turno trae un arma nueva. También sale en las cajas." : "Sin munición. Las cajas que caen del cielo traen más.") + "\n" + how;
 
             const float pic = 230f;
             float tx = x + pic + 40f, tw = w - pic - 70f, th = Flat.ParaHeight(how, tw, 28), h = Mathf.Max(pic + 40f, 150f + th);

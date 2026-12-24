@@ -738,7 +738,7 @@ namespace Ratms.Networking
                     break;
                 }
                 case WeaponsMenuUI.WeaponId.Kamikaze:
-                    BlastServer(body, 3f, 60, 12f, ownHealth);
+                    BlastServer(body, 3f, 60, Push.Kamikaze, ownHealth);
                     if (ownHealth != null && !ownHealth.IsDead.Value) ownHealth.ApplyDamageServer(9999, body, DamageType.Explosion, body);
                     break;
                 case WeaponsMenuUI.WeaponId.Medkit:
@@ -866,8 +866,7 @@ namespace Ratms.Networking
                 float k = Mathf.Clamp01(1f - nh.BlastDistance(at) / radius);
                 if (k <= 0f) continue;
                 nh.ApplyDamageServer(Mathf.CeilToInt(maxDamage * k), b, DamageType.Explosion, at);
-                Vector2 away = b - at; if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
-                nh.ApplyKnockbackClientRpc((away.normalized + Vector2.up * 0.8f).normalized * knockback * Mathf.Max(0.35f, k), 0.5f);
+                nh.ApplyKnockbackClientRpc(Push.From(at, b, knockback, k), 0.5f);
             }
             NetworkDestructibleTerrain.Instance?.ServerCarveAt(at, radius);
             FxClientRpc(12, at, Vector2.up);

@@ -103,7 +103,15 @@ namespace Ratms.Networking
 
         private void OnGameEndedChanged(bool _, bool newValue)
         {
-            if (newValue) ShowVictoryScreen();
+            if (newValue) StartCoroutine(ShowAfterFinalCut());
+        }
+
+        /// <summary>0.99.13: primero se ve la muerte que lo decide (<see cref="FinalCut"/>) y luego el cartel.</summary>
+        private System.Collections.IEnumerator ShowAfterFinalCut()
+        {
+            float t0 = Time.unscaledTime;
+            while ((FinalCut.Active || DeathReplay.OwnsCamera) && Time.unscaledTime - t0 < 9f) yield return null;
+            ShowVictoryScreen();
         }
 
         private void ShowVictoryScreen()

@@ -58,7 +58,7 @@ namespace Ratms.Networking
         }
 
         [ClientRpc]
-        private void DeathStyleClientRpc(byte style, byte comic, float from) { killedFrom = from; pendingDeathStyle = style; pendingComic = comic; }
+        private void DeathStyleClientRpc(byte style, byte comic, float from, float fuse) { pendingFuse = fuse; killedFrom = from; pendingDeathStyle = style; pendingComic = comic; }
         private byte pendingComic = ComicHit.None;   // 1.0: el golpe de cómic que toca (ver NetworkTurnManager.Comic.cs)
 
         /// <summary>(Todos) Dibuja la muerte especial. false = que haga la de siempre.</summary>

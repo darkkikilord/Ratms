@@ -122,9 +122,13 @@ namespace Ratms.UI
                 MatchRules.Punish = TrenchGUI.Check(new Rect(r.x + (third + 10f) * 3f, y, third, rowH), "Castigos", MatchRules.Punish);
                 y += gap;
                 // 0.98: eventos de cada mapa y cajas legendarias
-                float half = (r.width - 10f) / 2f;
+                float half = (r.width - 20f) / 3f;
                 MatchRules.MapEvents = TrenchGUI.Check(new Rect(r.x, y, half, rowH), "Eventos del mapa", MatchRules.MapEvents);
                 MatchRules.LegendaryCrates = TrenchGUI.Check(new Rect(r.x + half + 10f, y, half, rowH), "Cajas legendarias", MatchRules.LegendaryCrates);
+                // 0.99.13: en los modos que reparten las armas a su manera sale sin marcar
+                bool fits = MatchRules.GradualFits(MatchRules.Game), was = fits && MatchRules.Gradual;
+                bool now = TrenchGUI.Check(new Rect(r.x + (half + 10f) * 2f, y, half, rowH), "Armas poco a poco", was);
+                if (fits && now != was) MatchRules.Gradual = now;
                 y += gap;
             }
             {

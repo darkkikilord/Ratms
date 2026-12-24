@@ -33,8 +33,6 @@ namespace Ratms.Networking
         [SerializeField] private float deathBlastRadius = 2.1f;
         [Tooltip("Daño máximo de esa explosión (en el centro).")]
         [SerializeField] private int deathBlastDamage = 22;
-        [Tooltip("Empujón de esa explosión.")]
-        [SerializeField] private float deathBlastKnockback = 7f;
 
         private readonly List<(float at, Vector2 pos)> pendingDeathBlasts = new();
 
@@ -42,10 +40,10 @@ namespace Ratms.Networking
         public bool DeathBlastsPending => pendingDeathBlasts.Count > 0;
 
         /// <summary>(Servidor) Una rata acaba de morir en <paramref name="at"/>: revienta dentro de un momento.</summary>
-        public void ScheduleDeathBlastServer(Vector2 at)
+        public void ScheduleDeathBlastServer(Vector2 at, float fuse = DeathBomb.Fuse)
         {
             if (!IsServer) return;
-            pendingDeathBlasts.Add((Time.time + DeathBomb.Fuse, at));
+            pendingDeathBlasts.Add((Time.time + fuse, at));
         }
 
         /// <summary>(Servidor) Lo llama Update: hace las explosiones que ya tocan.</summary>
@@ -58,7 +56,7 @@ namespace Ratms.Networking
                 if (Time.time < pendingDeathBlasts[i].at) continue;
                 var p = pendingDeathBlasts[i].pos;
                 pendingDeathBlasts.RemoveAt(i);
-                ServerBlast(p, deathBlastRadius, deathBlastDamage, deathBlastKnockback, cause: DamageCause.Huesos);   // 1.0: te puede clavar un hueso
+                ServerBlast(p, deathBlastRadius, deathBlastDamage, Push.DeathTnt, cause: DamageCause.Huesos);   // 1.0: te puede clavar un hueso
                 any = true;
             }
 

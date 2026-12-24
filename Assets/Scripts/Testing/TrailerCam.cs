@@ -103,7 +103,6 @@ namespace Ratms.Testing
             {
                 yield return eof;
                 if (!recording) yield break;
-                Ratms.Networking.DeathReplay.HoldRecording(1f);
                 if (WholeScreen) ScreenCapture.CaptureScreenshotIntoRenderTexture(rt);
                 var req = AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32);
                 req.WaitForCompletion();

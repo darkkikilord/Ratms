@@ -133,6 +133,7 @@ namespace Ratms.Networking
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ShootingCoach.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            if (FinalCut.Active) return;   // 0.99.13: el golpe final, limpio
             if (Event.current.type != EventType.Repaint) return;
             if (!TryContext(out var rat, out var w, out var kind) || rat.FiredThisTurn || Learned(kind)) return;
             var cam = Camera.main;

@@ -35,11 +35,11 @@ namespace Ratms.Networking
                 float d = h.BlastDistance(at);
                 if (d > MoabReach) continue;
                 float k = 1f - Mathf.InverseLerp(MoabFull, MoabReach, d);
-                Vector2 b = h.BodyCenter, away = b - at;
+                Vector2 b = h.BodyCenter;
                 var mv = h.GetComponent<NetworkPlayerMovement>();
                 if (mv != null) mv.NoFallUntil = Time.time + 6f;
                 h.ApplyDamageServer(Mathf.CeilToInt(MoabDamage * k), b, DamageType.Explosion, at, DamageCause.Moab);
-                h.ApplyKnockbackClientRpc((away.normalized + Vector2.up * 0.8f).normalized * Mathf.Lerp(5f, 12f, k), 0.8f);
+                h.ApplyKnockbackClientRpc(Push.From(at, b, Push.Moab, k), 0.8f);
             }
             noComic = false;
             MoabBoomClientRpc(at);

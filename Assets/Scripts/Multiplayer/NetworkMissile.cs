@@ -45,11 +45,7 @@ namespace Ratms.Networking
 
 
         [Header("Impacto — empujón y cámara")]
-        [Tooltip("Fuerza máxima del empujón a una rata pegada al centro de la explosión. Cae con la distancia con falloff sqrt (más 'kick' a media distancia).")]
-        [SerializeField] private float knockbackForce = 32f;
 
-        [Tooltip("Empujón MÍNIMO que recibe una rata alcanzada por la explosión, aunque esté en el borde. 0 = solo falloff. Sube esto si quieres que cualquier impacto se note.")]
-        [SerializeField] private float minKnockback = 8f;
 
         [Tooltip("Segundos durante los cuales la rata ignora su linearDamping tras un empujón, para que vuele de verdad en lugar de frenarse en medio segundo.")]
         [SerializeField] private float knockbackFreeFlight = 0.5f;
@@ -95,8 +91,8 @@ namespace Ratms.Networking
             shortenTurnOnImpact = false;
             ownerIgnoreTime = 0f;
             windFactor = 0.3f;
-            if (napalm) { maxDamage = 12; explosionRadius = 1.1f; knockbackForce = 10f; minKnockback = 4f; }
-            else { maxDamage = 32; explosionRadius = 1.9f; knockbackForce = 22f; }
+            if (napalm) { maxDamage = 12; explosionRadius = 1.1f; }
+            else { maxDamage = 32; explosionRadius = 1.9f; }
             impactPauseSeconds = 0.35f;
             shakeAmplitude *= 0.8f;
         }
@@ -255,28 +251,8 @@ namespace Ratms.Networking
                 nh.ApplyDamageServer(dmg, body, DamageType.Explosion, (Vector2)at, Variant.Value == 2 ? DamageCause.Napalm : DamageCause.Ninguna);
 
                 // KNOCKBACK: empuja a la rata alejándola del centro de la explosión.
-                // Falloff SQRT (mucho más notorio a media distancia que el lineal):
-                //   · centro: t ≈ 1        → empujón completo
-                //   · mitad:  t ≈ 0.71     → con lineal habría sido 0.5
-                //   · borde:  t ≈ 0        → solo queda minKnockback
-                // Sumamos componente hacia arriba (+0.8) para que "salga volando"
-                // en parábola en vez de raspar por el suelo — estilo Worms.
-                Vector2 away = body - (Vector2)at;
-                if (away.sqrMagnitude < 0.0001f) away = Vector2.up;
-                float kbT = Mathf.Sqrt(t);
-                float magnitude = Mathf.Max(minKnockback, knockbackForce * kbT);
-
-                // KNOCKBACK PROPORCIONAL AL DAÑO:
-                //   · 25 dmg →  multiplicador 1.0 (impulso normal)
-                //   · 50 dmg →  multiplicador ~1.41
-                //   · 100 dmg →  multiplicador 2.0 (te manda el doble de lejos)
-                //   · 9 dmg →   multiplicador 0.6
-                // Usamos sqrt para que la curva no sea brutal — un golpe de
-                // 100 no debería mandarte 4× más lejos que uno de 25.
-                float damageScale = Mathf.Sqrt(Mathf.Max(1, dmg) / 25f);
-                magnitude *= damageScale;
-
-                Vector2 push = (away.normalized + Vector2.up * 0.8f).normalized * magnitude;
+                // 0.99.13: cuánto, en la tabla de <see cref="Push"/> (igual para todas las armas).
+                Vector2 push = Push.From(at, body, Variant.Value == 2 ? Push.Napalm : Variant.Value == 1 ? Push.AirBomb : Push.Bazooka, t);
                 nh.ApplyKnockbackClientRpc(push, knockbackFreeFlight);
             }
 

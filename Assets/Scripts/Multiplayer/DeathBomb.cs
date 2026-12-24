@@ -30,10 +30,11 @@ namespace Ratms.Networking
         private bool done;
 
         /// <summary>Empieza la animación para <paramref name="h"/>, que acaba de morir con el cuerpo en <paramref name="bodyCenter"/>.</summary>
-        public static void Play(NetworkHealth h, Vector2 bodyCenter)
+        public static void Play(NetworkHealth h, Vector2 bodyCenter, float fuse = Fuse)
         {
             var go = new GameObject("DetonadorTNT");
             var d = go.AddComponent<DeathBomb>();
+            d.t = Fuse - fuse;   // 0.99.13: con cómic delante, la cuenta empieza más tarde
             d.Init(h, bodyCenter);
         }
 
@@ -108,13 +109,13 @@ namespace Ratms.Networking
 
             // El émbolo sube al principio y baja de golpe al final.
             float push0 = 0.78f, push1 = 0.9f;
-            handleUp = k < 0.2f ? k / 0.2f : k < push0 ? 1f : k < push1 ? 1f - (k - push0) / (push1 - push0) : 0f;
+            handleUp = k < 0.2f ? Mathf.Max(0f, k) / 0.2f : k < push0 ? 1f : k < push1 ? 1f - (k - push0) / (push1 - push0) : 0f;
             PlaceHandle();
 
             // La rata tiembla cada vez más y se pone roja al final.
             if (ratSr != null)
             {
-                float shake = Mathf.Lerp(0.005f, 0.05f, k * k);
+                float shake = Mathf.Lerp(0.005f, 0.05f, k > 0f ? k * k : 0f);
                 ratSr.transform.position = ratBase + new Vector3(Random.Range(-shake, shake), Random.Range(-shake, shake) * 0.5f, 0f);
                 float red = Mathf.Clamp01((k - 0.5f) * 2f) * (0.5f + 0.5f * Mathf.Sin(t * 30f));
                 ratSr.color = Color.Lerp(Color.white, new Color(1f, 0.35f, 0.3f), red);
@@ -125,7 +126,7 @@ namespace Ratms.Networking
             if (beeps > nextBeep)
             {
                 nextBeep = beeps;
-                Sfx.PlayPitched(Sfx.Id.Beep, 0.45f, 1f + beeps * 0.15f);
+                if (!DeathReplay.Playing) Sfx.PlayPitched(Sfx.Id.Beep, 0.45f, 1f + beeps * 0.15f);
             }
 
             if (t >= Fuse) Boom();
@@ -134,6 +135,7 @@ namespace Ratms.Networking
         private void Boom()
         {
             done = true;
+            FinalCut.Blast(body);
             // La explosión con daño la hace el servidor; aquí, el espectáculo.
             if (health != null) health.BurstGore(body);
             else Fx.Gibs(body);

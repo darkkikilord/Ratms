@@ -111,6 +111,7 @@ namespace Ratms.Networking
         partial void ModesOnTurnBegin()
         {
             ChaosTurnBeginServer();   // 0.84
+            GradualTurnBeginServer();   // 0.99.13
             if (CurrentGame != GameMode.Duelo || CurrentTeam.Value < 0) return;
             int team = CurrentTeam.Value;
             var pick = DuelPool[Random.Range(0, DuelPool.Length)];
@@ -129,7 +130,7 @@ namespace Ratms.Networking
         {
             if (team < 0 || w == WeaponsMenuUI.WeaponId.None) return;
             int i = team * WeaponCount + (int)w;
-            while (Ammo.Count <= i) Ammo.Add(MatchRules.DefaultAmmo((WeaponsMenuUI.WeaponId)(Ammo.Count % WeaponCount)));
+            while (Ammo.Count <= i) Ammo.Add(StartAmmo((WeaponsMenuUI.WeaponId)(Ammo.Count % WeaponCount)));
             Ammo[i] = n;
         }
 
@@ -260,6 +261,7 @@ namespace Ratms.Networking
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkTurnManager.Modes.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            if (FinalCut.Active) return;   // 0.99.13: el golpe final, limpio
             if (tm == null || !tm.IsSpawned || tm.CurrentGame == GameMode.Normal || tm.GameEnded.Value) return;
             TrenchGUI.Begin();
             if (style == null)

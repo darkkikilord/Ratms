@@ -94,11 +94,24 @@ namespace Ratms.Testing
             var saved = new RatStyle[TeamProfile.Slots];
             for (int i = 0; i < TeamProfile.Slots; i++) { saved[i] = TeamProfile.Style(i); TeamProfile.SetStyle(i, RatStyle.Random(new System.Random(900 + i), onlyUnlocked: false)); }
             var host = new GameObject("PruebaEditor");
-            var se = host.AddComponent<StyleEditor>();
-            se.Open(0);
-            yield return new WaitForSecondsRealtime(0.5f);
-            Check("Editor → se abre la ventana de vestir", StyleEditor.IsOpen, "Editor: no se abre la ventana de vestir");
+            var te = host.AddComponent<TeamEditor>();
+            yield return new WaitForSecondsRealtime(1.2f);
+            Check($"Editor → se abre con {te.ThumbsReady} miniaturas", te.ThumbsReady >= 18, "Editor: faltan miniaturas");
             yield return Capture("C20_editor_vestir");
+            te.Show(1, (int)RatStyle.Slot.Outfit);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Capture("C20b_ropa");
+            te.Show(2, (int)RatStyle.Slot.Shoes);
+            yield return new WaitForSecondsRealtime(1.2f);
+            yield return Capture("C20c_calzado");
+            te.Show(3, TeamEditor.BodyTab);
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return Capture("C20d_cuerpo");
+            Loc.Current = Loc.Lang.En;
+            te.Show(0, 0);
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Capture("C20e_ingles");
+            Loc.Current = Loc.Lang.Es;
             Destroy(host);
             yield return null;
 

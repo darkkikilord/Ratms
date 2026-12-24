@@ -18,95 +18,52 @@ namespace Ratms.Networking
         {
             var fx = I;
             WhiteFlash.Show();
-            Explosion(at, r);
+            WaterSystem.BlastPools(at, r); LavaPools.Splash(at, r); BodyParts.Blast(at, r * 1.6f);
+            NightOverlay.Flash(at, 30f, 4f);
             GameLights.Flash(at, 34f, 3.2f, new Color(1f, 0.9f, 0.7f), 5f);
+            Distortion.Shockwave(at, r * 2.6f);
             for (int i = 1; i < 4; i++) { int k = i; fx.Later(i * 0.22f, () => Distortion.Shockwave(at, r * (1.6f + k * 1.1f), 1.3f)); }
+            Color32 dirt = DestructibleTerrain.TrySampleColorAround(at + Vector2.down, r * 0.9f, out var g) ? g : new Color32(150, 120, 86, 255);
+            // 0.99.7: la bola, el sombrero, el tallo y la ola de polvo son UN dibujo (antes, cien nubes sueltas que se veían como palomitas)
+            MushroomCloud.Show(at, r, DustColor(dirt, 1.15f));
+            fx.Later(0.1f, () => CraterGlow.Ignite(at + Vector2.down * 1.8f, r));
 
-            // Ola de polvo hacia los dos lados
-            Color dust = DustColor(DestructibleTerrain.TrySampleColorAround(at + Vector2.down, r * 0.9f, out var g) ? g : new Color32(150, 120, 86, 255), 1.15f);
-            for (int i = 0; i < 46; i++)
+            // Aro de choque a ras de cielo
+            ref var ring = ref fx.New(at, Vector2.zero, 0.7f, Ring());
+            ring.s0 = r * 0.8f; ring.s1 = r * 6.5f; ring.c0 = new Color(1f, 0.97f, 0.9f, 0.7f); ring.c1 = new Color(1f, 0.9f, 0.75f, 0f);
+            // Pedruscos y tierra que llueven un rato
+            for (int i = 0; i < 70; i++)
             {
-                float side = i % 2 == 0 ? 1f : -1f;
-                ref var p = ref fx.New(at + new Vector2(side * Random.Range(0f, r * 0.7f), Random.Range(-0.4f, 1.2f)), new Vector2(side * Random.Range(6f, 21f), Random.Range(0f, 2.2f)), Random.Range(2.6f, 5f), Cloud(i));
-                p.drag = 1.7f; p.gravity = -0.1f; p.wind = 0.2f; p.s0 = r * 0.28f; p.s1 = r * Random.Range(0.6f, 0.95f);
-                p.c0 = new Color(dust.r, dust.g, dust.b, 0.75f); p.c1 = new Color(dust.r, dust.g, dust.b, 0f);
-                p.rot = Random.Range(0f, 360f); p.spin = -side * Random.Range(10f, 60f);
+                Vector2 d = (Random.insideUnitCircle * 0.8f + Vector2.up).normalized;
+                bool rock = i % 2 == 0;
+                ref var p = ref fx.New(at + d * r * Random.Range(0.2f, 0.8f), d * Random.Range(7f, 19f), Random.Range(2.4f, 4.2f), rock ? Rock(i) : square, GibOrder);
+                p.gravity = 11f; p.drag = 0.15f; p.c0 = Shade(dirt, Random.Range(0.6f, 1.1f)); p.fadeLate = true; p.spin = Random.Range(-600f, 600f);
+                if (rock) p.s0 = p.s1 = Random.Range(1f, 1.9f); else p.s0 = p.s1 = Random.Range(2f, 4f) / 32f;
+                p.collides = true; p.bounces = 1; p.restitution = 0.3f; p.sticks = true;
             }
-
-            // La seta: el tallo sube y el sombrero se abre arriba
-            const float rise = 2.6f;
-            float top = r * 2.15f;
-            for (int i = 0; i < 52; i++)
+            // Cascotes ardiendo con su estela, en arco
+            for (int i = 0; i < 18; i++)
             {
-                float k = i / 52f;
-                int n = i;
-                fx.Later(0.1f + k * rise, () => fx.NukeStem(at, r, top, k, n));
+                Vector2 d = new Vector2(Random.Range(-1f, 1f), Random.Range(0.7f, 1.4f)).normalized;
+                ref var p = ref fx.New(at + d * r * 0.5f, d * Random.Range(10f, 19f), Random.Range(1.8f, 3f), square); Shine(ref p);
+                p.gravity = 10f; p.drag = 0.2f; p.s0 = 4.5f / 32f; p.s1 = 2f / 32f; p.c0 = new Color(1f, 0.85f, 0.4f, 1f); p.c1 = new Color(0.7f, 0.15f, 0.05f, 0.6f);
+                p.collides = true; p.light = 2f; p.trailEvery = 0.03f; p.trailKind = 2;
             }
-            for (int i = 0; i < 26; i++)
+            // Ascuas que suben con el tallo
+            fx.Repeat(3.6f, 0.03f, () =>
             {
-                float k = i / 26f;
-                int n = i;
-                fx.Later(0.25f + k * rise * 0.9f, () => fx.NukeCap(at, r, top, k, n));
-            }
-            // El collar de vapor alrededor del tallo
-            fx.Later(1.1f, () =>
-            {
-                for (int i = 0; i < 18; i++)
-                {
-                    float side = i % 2 == 0 ? 1f : -1f;
-                    ref var p = ref fx.New(at + Vector2.up * top * 0.62f, new Vector2(side * Random.Range(1f, 6.5f), Random.Range(-0.2f, 0.5f)), Random.Range(2.2f, 3.6f), Cloud(i));
-                    p.drag = 1.5f; p.s0 = r * 0.12f; p.s1 = r * 0.34f; p.c0 = new Color(1f, 0.95f, 0.88f, 0.6f); p.c1 = new Color(0.85f, 0.82f, 0.8f, 0f); p.spin = side * 20f;
-                }
+                ref var p = ref fx.New(at + new Vector2(Random.Range(-0.35f, 0.35f) * r, Random.Range(-0.2f, 1f) * r), new Vector2(Random.Range(-1.2f, 1.2f), Random.Range(2.5f, 6.5f)), Random.Range(1.2f, 2.6f), square); Shine(ref p);
+                p.gravity = -0.8f; p.drag = 0.6f; p.sway = 0.8f; p.flicker = 0.5f; p.s0 = Random.Range(1.2f, 2.6f) / 32f; p.s1 = 1f / 32f;
+                p.c0 = new Color(1f, 0.8f, 0.35f, 1f); p.cm = new Color(1f, 0.35f, 0.06f, 1f); p.c1 = new Color(0.4f, 0.05f, 0f, 0f); p.midT = 0.5f;
             });
             // Ceniza que cae meciéndose un buen rato
-            fx.Repeat(4.5f, 0.09f, () =>
+            float top = r * 2.1f;
+            fx.Repeat(7f, 0.07f, () =>
             {
-                ref var p = ref fx.New(at + new Vector2(Random.Range(-2.4f, 2.4f) * r, top * Random.Range(0.8f, 1.3f)), new Vector2(0f, -0.6f), Random.Range(4f, 7f), square);
+                ref var p = ref fx.New(at + new Vector2(Random.Range(-2.4f, 2.4f) * r, top * Random.Range(0.7f, 1.2f)), new Vector2(0f, -0.6f), Random.Range(4f, 7f), square);
                 p.gravity = 0.5f; p.drag = 0.9f; p.wind = 0.3f; p.sway = 1.1f; p.s0 = p.s1 = Random.Range(1.2f, 2.6f) / 32f; p.fadeLate = true;
                 float c = Random.Range(0.35f, 0.7f); p.c0 = new Color(c, c, c * 0.98f, 0.9f); p.collides = true; p.sticks = true;
             });
-        }
-
-        private static void Smoulder(ref P p, float heat)
-        {
-            // Naranja por dentro al salir, gris al enfriarse
-            float g = Random.Range(0.24f, 0.42f);
-            p.c0 = Color.Lerp(new Color(g * 1.5f, g * 1.2f, g, 0.95f), new Color(1f, 0.62f, 0.22f, 1f), heat);
-            p.cm = new Color(g * 1.12f, g, g * 0.92f, 0.9f); p.c1 = new Color(g * 1.5f, g * 1.45f, g * 1.4f, 0f); p.midT = 0.42f;
-            p.rot = Random.Range(0f, 360f);
-        }
-
-        private void NukeStem(Vector2 at, float r, float top, float k, int i)
-        {
-            for (int j = 0; j < 2; j++)
-            {
-                float h = Random.Range(0f, 1f) * top * Mathf.Lerp(0.25f, 0.95f, k);
-                float w = r * Mathf.Lerp(0.42f, 0.2f, h / top);
-                ref var p = ref New(at + new Vector2(Random.Range(-w, w), h), new Vector2(Random.Range(-0.3f, 0.3f), Random.Range(1.4f, 3.4f)), Random.Range(3.2f, 5.2f), Cloud(i + j));
-                p.drag = 0.9f; p.gravity = -0.12f; p.wind = 0.06f; p.s0 = r * 0.26f; p.s1 = r * Random.Range(0.42f, 0.62f); p.spin = Random.Range(-30f, 30f);
-                Smoulder(ref p, 0.85f * (1f - k));
-            }
-            ref var f = ref New(at + new Vector2(Random.Range(-0.2f, 0.2f) * r, Random.Range(0f, 0.7f) * top * k), Vector2.up * Random.Range(3f, 6f), Random.Range(0.6f, 1.2f), Cloud(i)); Shine(ref f);
-            f.drag = 1.2f; f.s0 = r * 0.3f; f.s1 = r * 0.12f; f.c0 = new Color(1f, 0.8f, 0.4f, 0.8f * (1f - k)); f.cm = new Color(1f, 0.4f, 0.1f, 0.6f * (1f - k)); f.c1 = new Color(0.4f, 0.08f, 0f, 0f); f.midT = 0.4f;
-            f.light = 2.4f * (1f - k);
-        }
-
-        private void NukeCap(Vector2 at, float r, float top, float k, int i)
-        {
-            Vector2 c = at + Vector2.up * top * Mathf.Lerp(0.42f, 1f, Mathf.Sqrt(k));
-            for (int j = 0; j < 7; j++)
-            {
-                // Media vuelta de abanico: hacia arriba y a los lados, y los bordes se enroscan hacia abajo
-                float a = Mathf.Lerp(-0.08f, 1.08f, (j + Random.value) / 7f) * Mathf.PI;
-                Vector2 d = new Vector2(Mathf.Cos(a) * 1.6f, Mathf.Sin(a) * 0.8f) * Mathf.Sqrt(Random.Range(0.02f, 1f));   // macizo, no solo el borde
-                ref var p = ref New(c + d * r * 0.3f, d * r * Random.Range(0.6f, 0.8f) + Vector2.up * 0.6f, Random.Range(4.4f, 7f), Cloud(i + j));
-                p.drag = 1.1f; p.gravity = Mathf.Abs(d.x) > 1.2f ? 0.05f : -0.05f; p.wind = 0.07f;
-                p.s0 = r * 0.4f; p.s1 = r * Random.Range(0.75f, 1.05f); p.spin = -Mathf.Sign(d.x) * Random.Range(15f, 55f);
-                Smoulder(ref p, Mathf.Clamp01(1.1f - k * 1.2f));
-            }
-            ref var f = ref New(c, Random.insideUnitCircle * r * 0.5f, Random.Range(0.9f, 1.6f), Cloud(i)); Shine(ref f);
-            f.drag = 1f; f.s0 = r * 0.9f; f.s1 = r * 0.5f; f.c0 = new Color(1f, 0.75f, 0.35f, 0.75f * (1f - k)); f.cm = new Color(1f, 0.35f, 0.08f, 0.55f * (1f - k)); f.c1 = new Color(0.3f, 0.05f, 0f, 0f); f.midT = 0.4f;
-            f.light = 3.5f * (1f - k);
         }
 
         /// <summary>Motas verdes que suben de la tierra envenenada.</summary>
@@ -218,22 +175,16 @@ namespace Ratms.Networking
         public static void GeyserJet(Vector2 vent, float k)
         {
             var fx = I;
-            // Columna: chorros gruesos y opacos por dentro, espuma por fuera
+            var w = LiquidSpray.Water;
+            float up = Mathf.Sqrt(k);
+            // Columna maciza (0.99.7: líquido continuo, no nubes) y gotas que caen en paraguas
+            for (int i = 0; i < 9; i++)
+            {
+                float x = Random.Range(-0.3f, 0.3f);
+                w.Drop(vent + new Vector2(x, Random.Range(-0.1f, 0.5f)), new Vector2(x * 1.7f + Random.Range(-0.35f, 0.35f), Random.Range(12f, 15f) * up), Random.Range(0.24f, 0.40f), Random.Range(1.2f, 1.9f), Random.value < 0.25f ? 0.7f : 0.1f, 11.5f);
+            }
             for (int i = 0; i < 5; i++)
-            {
-                bool foam = i > 2;
-                float x = Random.Range(-0.3f, 0.3f) * (foam ? 1.5f : 0.7f);
-                ref var p = ref fx.New(vent + new Vector2(x, Random.Range(-0.1f, 0.5f)), new Vector2(x * 1.6f + Random.Range(-0.3f, 0.3f), Random.Range(12.5f, 15.5f) * Mathf.Sqrt(k)), Random.Range(1.1f, 1.7f), Cloud(Random.Range(0, 8)), foam ? 72 : 71);
-                p.gravity = 11.5f; p.drag = 0.12f; p.stretch = 0.05f; p.s0 = foam ? 0.34f : 0.62f; p.s1 = foam ? 0.8f : 1.15f;
-                Color w = foam ? new Color(0.9f, 0.97f, 0.94f) : Color.Lerp(new Color(0.36f, 0.6f, 0.62f), new Color(0.5f, 0.7f, 0.6f), Random.value);
-                p.c0 = new Color(w.r, w.g, w.b, foam ? 0.85f : 0.95f); p.cm = new Color(w.r, w.g, w.b, foam ? 0.6f : 0.75f); p.c1 = new Color(w.r, w.g, w.b, 0f); p.midT = 0.6f;
-            }
-            // Gotas que caen en paraguas
-            for (int i = 0; i < 4; i++)
-            {
-                ref var p = ref fx.New(vent + Vector2.up * 0.3f, new Vector2(Random.Range(-3.4f, 3.4f), Random.Range(10f, 14.5f) * Mathf.Sqrt(k)), Random.Range(1.6f, 2.8f), square, 73);
-                p.gravity = 11.5f; p.stretch = 0.09f; p.s0 = p.s1 = Random.Range(1.4f, 3f) / 32f; p.c0 = new Color(0.72f, 0.92f, 0.92f, 0.9f); p.fadeLate = true; p.collides = true;
-            }
+                w.Drop(vent + Vector2.up * 0.3f, new Vector2(Random.Range(-3.4f, 3.4f), Random.Range(10f, 14.5f) * up), Random.Range(0.08f, 0.17f), Random.Range(1.6f, 2.6f), Random.Range(0f, 0.5f), 11.5f);
             // Espuma en la boca y bruma arriba
             for (int s = -1; s <= 1; s += 2)
             {

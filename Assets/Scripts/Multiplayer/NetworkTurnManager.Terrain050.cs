@@ -75,13 +75,13 @@ namespace Ratms.Networking
                 Vector2 b = h.BodyCenter;
                 float feet = h.FeetY;
                 // ¿Toca lava? (pies o cuerpo)
-                if (DestructibleTerrain.AlphaAtWorld(new Vector2(b.x, feet + 0.04f)) == DestructibleTerrain.LavaAlpha
-                    || DestructibleTerrain.AlphaAtWorld(new Vector2(b.x, feet - 0.06f)) == DestructibleTerrain.LavaAlpha
-                    || DestructibleTerrain.AlphaAtWorld(b) == DestructibleTerrain.LavaAlpha)
+                if (LavaPools.IsLava(new Vector2(b.x, feet + 0.04f)) || LavaPools.IsLava(new Vector2(b.x, feet - 0.10f)) || LavaPools.IsLava(b))
                 {
-                    h.ApplyDamageServer(12, b, DamageType.Fire, new Vector2(b.x, feet - 0.3f));
-                    h.ApplyKnockbackClientRpc(new Vector2(Random.Range(-2f, 2f), 9f), 0.4f);
-                    FireSystem.ServerIgnite(b, Vector2.up, 0.5f, 2, 1.5f, 2.5f);
+                    // 0.99.7: ahora la lava te persigue, así que quema un poco menos, con tope por
+                    // turno, y el salto te saca hacia la orilla más cercana.
+                    int bite = LavaBudget(h, LavaBite);
+                    if (bite > 0) { h.ApplyDamageServer(bite, b, DamageType.Fire, new Vector2(b.x, feet - 0.3f)); }
+                    h.ApplyKnockbackClientRpc(new Vector2(LavaPools.WayOut(b) * Random.Range(2.5f, 4f), 8.5f), 0.4f);
                     TerrainFxClientRpc(0, b);
                     continue;
                 }
@@ -92,6 +92,17 @@ namespace Ratms.Networking
                     if (Random.value < 0.4f) TerrainFxClientRpc(1, b);
                 }
             }
+        }
+
+        public const int LavaBite = 10, LavaPerTurn = 50;
+        private readonly Dictionary<NetworkHealth, int> lavaThisTurn = new();
+        /// <summary>(Servidor) Cuánto de ese daño de lava le puede hacer aún en este turno (charca y gotas gastan del mismo tope).</summary>
+        public int LavaBudget(NetworkHealth h, int want)
+        {
+            lavaThisTurn.TryGetValue(h, out int had);
+            int n = Mathf.Clamp(want, 0, Mathf.Max(0, LavaPerTurn - had));
+            if (n > 0) lavaThisTurn[h] = had + n;
+            return n;
         }
 
         private IEnumerator NaturalGeyser(Vector2 vent)

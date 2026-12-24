@@ -88,6 +88,7 @@ namespace Ratms.Testing
             gameScene = GetArg("-autoTestScene") ?? gameScene;
             // Idioma de la prueba: español salvo "-autoTestLang en" (sin guardarlo).
             Ratms.UI.Loc.SetSessionLanguage(GetArg("-autoTestLang") == "en" ? Ratms.UI.Loc.Lang.En : Ratms.UI.Loc.Lang.Es);
+            if (HasArg("-autoTestLava")) TerrainFeatures050.TestForceAll = true;   // 0.99.7: online con lava
             if (System.Enum.TryParse(GetArg("-autoTestMode") ?? "", true, out GameMode forcedMode)) MatchRules.Game = forcedMode;   // 0.25
             else MatchRules.Game = GameMode.Normal;   // 0.50: no usar el modo guardado en este PC (con "Colina" la prueba se ganaba sola a los 5 turnos)
             MatchRules.OverrideWeather = Weather.Despejado;   // 0.29: capturas limpias (el papel "show" pone los climas a mano)
@@ -205,6 +206,9 @@ namespace Ratms.Testing
             if (role.StartsWith("particles")) { yield return RunParticles(role == "particles2"); yield break; }   // 0.99.5
             if (role == "slump") { yield return RunSlump(); yield break; }   // 0.99.6
             if (role == "lava") { yield return RunLava(); yield break; }
+            if (role == "liquids") { yield return RunLiquids(); yield break; }   // 0.99.7
+            if (role == "hongo") { yield return RunMushroom(); yield break; }   // 0.99.7
+            if (role == "soplete") { yield return RunTorch(); yield break; }   // 0.99.7
             if (role == "big" || role == "bigfx") { yield return RunBig(role == "bigfx"); yield break; }   // 0.99.6
             if (role == "menuart") { yield return RunMenuArt(); yield break; }
             if (role == "pools") { yield return RunPools(); yield break; }   // 0.99.3

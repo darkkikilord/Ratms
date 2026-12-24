@@ -1,6 +1,7 @@
 using System.Collections;
 using Ratms.Networking;
 using Ratms.World;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -193,6 +194,10 @@ namespace Ratms.Testing
                 uint h = 2166136261;
                 foreach (byte b in WaterPools.Snapshot()) h = (h ^ b) * 16777619;
                 Log($"HUELLA DEL AGUA ({who}, {when}): {WaterPools.Count} casillas · {h:X8} · corregidas {NetworkTurnManager.LastPoolFix}");
+                if (LavaPools.Count == 0) return;
+                h = 2166136261;
+                foreach (byte b in LavaPools.Snapshot()) h = (h ^ b) * 16777619;
+                Log($"HUELLA DE LA LAVA ({who}, {when}): {LavaPools.Count} casillas · {h:X8} · corregidas {NetworkTurnManager.LastLavaFix} · moviéndose {LavaPools.Moving} · terreno {DestructibleTerrain.SolidHash()}");
             }
             Print("primera calma");
             // Y otra vez al empezar cada turno, justo después de la copia del anfitrión
@@ -205,6 +210,23 @@ namespace Ratms.Testing
                 Print($"turno {k + 1}");
                 yield return new WaitForSeconds(3f);   // ya con el mapa corregido, si hacía falta
                 Print($"turno {k + 1} + 3 s");
+                if (k != 0 || !HasArg("-autoTestLava")) continue;
+                // 0.99.7: una MOAB lejos de todas las ratas: ¿la ven los dos? ¿queda el mismo mapa?
+                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
+                {
+                    var t = FindFirstObjectByType<DestructibleTerrain>();
+                    float bestX = 0f, far = -1f;
+                    for (float x = t.transform.position.x + 6f; x < t.transform.position.x + t.WorldSize.x - 6f; x += 1f)
+                    {
+                        float near = 999f;
+                        foreach (var h in FindObjectsByType<NetworkHealth>(FindObjectsSortMode.None)) near = Mathf.Min(near, Mathf.Abs(h.BodyCenter.x - x));
+                        if (near > far) { far = near; bestX = x; }
+                    }
+                    tm.ServerMoab(new Vector2(bestX, t.transform.position.y + t.WorldSize.y * 0.45f));
+                    Log($"MOAB de prueba en x={bestX:0.0}, a {far:0.0} u de la rata más cercana");
+                }
+                yield return WaitFor(() => MushroomCloud.Age > 0f, 8f, "ver el hongo de la MOAB (red)", fatal: false);
+                Log($"HONGO ({who}): {(MushroomCloud.Age > 0f ? "se ve ✓" : "⚠ no se ve")}");
             }
         }
     }

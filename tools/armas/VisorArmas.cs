@@ -18,11 +18,11 @@ public static class VisorArmas
                 g.DrawString(ids[i].ToString(), font, Brushes.Wheat, X + 3, Y);
                 var f = WeaponIcons.Draw(ids[i]);
                 if (f == null) { missing++; Console.WriteLine("Sin icono: " + ids[i]); continue; }
-                var px = f.Bake(); int n = f.N;
+                var px = f.Bake(); int n = f.Px;
                 using (var b = new Bitmap(n, n))
                 {
                     for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { var c = px[y * n + x]; b.SetPixel(x, n - 1 - y, Color.FromArgb(c.a, c.r, c.g, c.b)); }
-                    g.DrawImage(b, new Rectangle(X + 7, Y + 14, n * k, n * k));
+                    g.DrawImage(b, new Rectangle(X + 7, Y + 14, n, n));
                 }
             }
             bmp.Save(a[0], ImageFormat.Png);
@@ -35,14 +35,32 @@ public static class VisorArmas
             g.Clear(Color.FromArgb(120, 160, 190)); g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
             for (int i = 0; i < big.Length; i++)
             {
-                var px = big[i].Bake(); int n = big[i].N;
+                var px = big[i].Bake(); int n = big[i].Px;
                 using (var b = new Bitmap(n, n))
                 {
                     for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { var c = px[y * n + x]; b.SetPixel(x, n - 1 - y, Color.FromArgb(c.a, c.r, c.g, c.b)); }
-                    g.DrawImage(b, new Rectangle(i % 4 * 400 + 8, i / 4 * 400 + 8, n * 4, n * 4));
+                    g.DrawImage(b, new Rectangle(i % 4 * 400 + 8, i / 4 * 400 + 8, n, n));
                 }
             }
             bmp.Save(a[0].Replace(".png", "_partida.png"), ImageFormat.Png);
+        }
+        // 0.99.7: tercera lámina, las armas en la mano
+        using (var bmp = new Bitmap(8 * 236, 6 * 190))
+        using (var g = Graphics.FromImage(bmp))
+        using (var font = new Font("Consolas", 9))
+        {
+            g.Clear(Color.FromArgb(120, 160, 190)); int i = 0;
+            foreach (var key in WeaponIcons.Hands.Keys)
+            {
+                var pic = WeaponIcons.BakeHand(key).pic; int X = i % 8 * 236, Y = i / 8 * 190; i++;
+                g.DrawString(key, font, Brushes.Black, X + 3, Y);
+                using (var b = new Bitmap(pic.w, pic.h))
+                {
+                    for (int y = 0; y < pic.h; y++) for (int x = 0; x < pic.w; x++) { var c = pic.px[y * pic.w + x]; b.SetPixel(x, pic.h - 1 - y, Color.FromArgb(c.a, c.r, c.g, c.b)); }
+                    g.DrawImage(b, new Rectangle(X + 6, Y + 14, pic.w, pic.h));
+                }
+            }
+            bmp.Save(a[0].Replace(".png", "_mano.png"), ImageFormat.Png);
         }
         Console.WriteLine($"{ids.Length - missing} iconos, {missing} sin dibujo, {sw.ElapsedMilliseconds} ms -> {a[0]}");
     }

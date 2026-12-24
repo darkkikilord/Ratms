@@ -11,12 +11,10 @@ namespace Ratms.Networking
         /// <param name="pivot">0..1 del cuadro</param>
         private static Sprite Forged(string key, System.Func<IconForge> draw, float px, float py, float ppu = 32f)
         {
+            if (ordering) { OrderForge(key, draw); return null; }
             if (forged.TryGetValue(key, out var s) && s != null) return s;
-            var f = draw();
-            var tex = new Texture2D(f.N, f.N, TextureFormat.RGBA32, false) { name = "forja_" + key, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
-            tex.SetPixels32(f.Bake());
-            tex.Apply(false, true);
-            s = Sprite.Create(tex, new Rect(0, 0, f.N, f.N), new Vector2(px, py), ppu, 0, SpriteMeshType.FullRect);
+            var b = Collect(forging, key, () => { var f = draw(); return (f.Bake(), f.Px); });
+            s = WeaponIcons.ToSprite("forja_" + key, b.Item1, b.Item2, new Vector2(px, py), ppu * IconForge.Q);
             forged[key] = s;
             return s;
         }

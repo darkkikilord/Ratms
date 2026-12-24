@@ -29,10 +29,16 @@ namespace Ratms.World
             return false;
         }
 
-        /// <summary>Al generar el mapa: las islas que flotan de por sí quedan ancladas (no se caen).</summary>
-        private void ComputeAnchors()
+        /// <summary>
+        ///  Al generar el mapa: las islas que flotan de por sí quedan ancladas (no se caen).
+        ///  0.99.7: solo las del CIELO (por encima de <paramref name="skyline"/>, el perfil del
+        ///  suelo). Un pedrusco suelto dentro de una cueva también "flotaba" y contaba como isla:
+        ///  no se caía nunca y sujetaba el cerro entero de encima. Ahora se posa en la cueva.
+        /// </summary>
+        private void ComputeAnchors(int[] skyline = null)
         {
             if (pixels == null) return;
+            settledFrom = int.MaxValue; settledTo = -1;
             cw = (textureWidth + Cell - 1) / Cell;
             ch = (textureHeight + Cell - 1) / Cell;
             var solid = new bool[cw * ch];
@@ -58,7 +64,61 @@ namespace Ratms.World
             // Lo sólido que NO es suelo = islas flotantes de por sí → ancladas
             anchored = new bool[cw * ch];
             for (int i = 0; i < anchored.Length; i++) anchored[i] = solid[i] && !ground[i];
+            SettleCaveRocks(skyline);
             MeasureStrength();   // 0.99.6: lo que ya cuelga de nacimiento
+        }
+
+        private int settledFrom, settledTo;
+        /// <summary>Columnas que han cambiado al posar los pedruscos de las cuevas (to &lt; from = ninguna).</summary>
+        public (int from, int to) Settled => (settledFrom, settledTo);
+
+        private void SettleCaveRocks(int[] skyline)
+        {
+            if (skyline == null || skyline.Length != textureWidth) return;
+            var seen = new bool[anchored.Length];
+            var fall = new List<int>();
+            var one = new List<int>();
+            for (int s = 0; s < anchored.Length; s++)
+            {
+                if (!anchored[s] || seen[s]) continue;
+                one.Clear(); one.Add(s); seen[s] = true;
+                int above = 0;
+                for (int k = 0; k < one.Count; k++)
+                {
+                    int i = one[k], x = i % cw, y = i / cw;
+                    if (y * Cell > skyline[Mathf.Min(textureWidth - 1, x * Cell)]) above++;
+                    if (x > 0) Add(i - 1); if (x + 1 < cw) Add(i + 1); if (y > 0) Add(i - cw); if (y + 1 < ch) Add(i + cw);
+                }
+                if (above * 2 < one.Count || one.Count < 90) fall.AddRange(one);   // y las migas sueltas también caen
+            }
+            if (fall.Count == 0) return;
+            foreach (int i in fall)
+            {
+                anchored[i] = false;
+                int x = i % cw * Cell;
+                if (x < settledFrom) settledFrom = x; if (x + Cell > settledTo) settledTo = Mathf.Min(textureWidth - 1, x + Cell);
+            }
+            fall.Sort();
+            NoteAllCells();
+            var plan = PlanCollapse(Vector2.zero, 0f, fall);
+            held = null;
+            newMap = true;
+            slump = plan; plan.next = 0;
+            SettleSlump(float.MaxValue);
+            newMap = false;
+
+            void Add(int j) { if (anchored[j] && !seen[j]) { seen[j] = true; one.Add(j); } }
+        }
+        private bool newMap;
+
+        // Lo construido (sacos, espuma) ancla SOLO las celdas que rellena: antes anclaba toda su
+        // caja, tierra natural incluida, y un cerro con espuma encima no se caía nunca.
+        private readonly HashSet<int> builtCells = new();
+        private void Built(int x, int y) => builtCells.Add(y / Cell * cw + x / Cell);
+        private void AnchorBuilt()
+        {
+            if (anchored != null) foreach (int i in builtCells) if (i < anchored.Length) anchored[i] = true;
+            builtCells.Clear();
         }
 
         /// <summary>Píxeles de tierra que cae del techo (derrumbe de cueva, <see cref="FillRubble"/>).</summary>
@@ -70,9 +130,8 @@ namespace Ratms.World
         }
 
         /// <summary>
-        ///  Lo que construyen los jugadores (sacos, pasarelas, espuma) queda
-        ///  ANCLADO como una isla: un puente de sacos no se cae porque exploten
-        ///  cosas al lado. (Píxeles, caja incluida.)
+        ///  Ancla un rectángulo entero (píxeles, caja incluida). Para las plataformas
+        ///  de las pruebas; lo que construyen los jugadores va con <see cref="AnchorBuilt"/>.
         /// </summary>
         public void AnchorPixelRect(int x0, int y0, int x1, int y1)
         {

@@ -348,7 +348,7 @@ namespace Ratms.World
         ///  del Color32[] del generador al Color32[] interno de un tirón.
         ///  Reconstruye sprite+collider al instante.
         /// </summary>
-        public void ApplyPixels(Color32[] srcPixels, int srcWidth, int srcHeight)
+        public void ApplyPixels(Color32[] srcPixels, int srcWidth, int srcHeight, int[] skyline = null)
         {
             pendingIdx.Clear(); pendingCol.Clear(); pendingAt = -1f;   // 0.80: mapa nuevo, sin escombro pendiente
             held = null; SettleSlump(float.MaxValue);   // 0.99.6
@@ -374,7 +374,9 @@ namespace Ratms.World
             System.Array.Copy(srcPixels, pixels, srcPixels.Length);
 
             solidChangedAll = true;
-            ComputeAnchors();   // 0.50: qué es "suelo" y qué son islas flotantes de por sí
+            ComputeAnchors(skyline);   // 0.50: qué es "suelo" y qué son islas flotantes de por sí
+            if (settledTo >= 0) System.Array.Copy(pixels, srcPixels, pixels.Length);   // 0.99.7: el generador busca dónde salen las ratas en el mapa ya posado
+            LavaPools.Load(this, pixels, textureWidth, textureHeight);   // 0.99.7: la lava deja de ser terreno y pasa a correr
             Rebuild();
             dirty = false;
         }
@@ -816,10 +818,11 @@ namespace Ratms.World
                     Color32 c = edge ? dark : (yy >= bh - 3 ? light : mid);
                     if (!edge && ((x * 7 + y * 13) % 11 == 0)) c = dark;   // trama de arpillera
                     pixels[idx] = c;
+                    Built(x, y);
                 }
             }
             MarkSolidChanged(x0, y0, x1, y1);
-            AnchorPixelRect(x0, y0, x1, y1);   // 0.50: los sacos y pasarelas no se desploman
+            AnchorBuilt();   // 0.50: los sacos y pasarelas no se desploman
             dirty = true;
         }
 

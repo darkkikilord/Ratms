@@ -667,7 +667,10 @@ namespace Ratms.Networking
 
         private static Sprite Make(string key, Vector2 pivotPx, float ppu, params string[] rows)
         {
-            if (cache.TryGetValue(key, out var s)) return s;
+            if (ordering) { OrderRefine(key, rows); return null; }
+            if (cache.TryGetValue(key, out var s) && s != null) return s;
+            s = Fine(key, pivotPx, ppu, rows);   // 0.99.7: en alta resolución
+            if (s != null) return cache[key] = s;
             int h = rows.Length, w = 0;
             foreach (var r in rows) w = Mathf.Max(w, r.Length);
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };

@@ -333,6 +333,7 @@ namespace Ratms.World
                     int d = 0;
                     while (y + d <= maxY && d < Cargo && IsCargo(pixels[(y + d) * textureWidth + x])) { Take(x, y + d); d++; }
                     runs.Add((x, y, 0, d));
+                    s.moved += d;   // 0.99.7: cuenta como derrumbe; si no, las arenas sin fondo se quedaban en el aire
                     y += d;
                 }
             // Hasta dónde baja el aire en cada columna (se recuerda para no volver a mirarlo)
@@ -592,7 +593,7 @@ namespace Ratms.World
                 return;
             }
             slump = null;
-            if (s.fallen > 400) SlumpDone(s);
+            if (s.fallen > 400 || newMap) SlumpDone(s);
             if (s.view != null) { Destroy(s.view); Destroy(s.mesh); Destroy(s.tex); Destroy(s.mat); }
             if (until < float.MaxValue && solid > 0) SlumpLanded?.Invoke(s, new Rect(PxWorld(x0, y0), new Vector2(x1 - x0, y1 - y0) / pixelsPerUnit), solid);
         }
@@ -601,15 +602,7 @@ namespace Ratms.World
         {
             int a = textureWidth, b = -1;
             foreach (var m in s.moves) { if (m.loose || m.decor) continue; if (m.sx < a) a = m.sx; if (m.sx > b) b = m.sx; }
-            if (b >= a) TerrainCaveBackdrop.Lower(this, a, b);
-            // El resplandor va donde ha ido a parar la lava
-            var glow = TerrainFeatures050.LavaGlow;
-            for (int i = glow.Count - 1; i >= 0; i--)
-            {
-                float d = 0f;
-                while (d < 12f && AlphaAtWorld(glow[i] + Vector2.down * d) != LavaAlpha) d += 0.1f;
-                if (d >= 12f) glow.RemoveAt(i); else if (d > 0f) glow[i] += Vector2.down * d;
-            }
+            if (b >= a && !newMap) TerrainCaveBackdrop.Lower(this, a, b);
         }
 
         /// <summary>Se ha posado una tanda (zona del mundo, píxeles): polvo y ruido.</summary>

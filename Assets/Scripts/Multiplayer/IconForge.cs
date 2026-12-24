@@ -11,6 +11,9 @@ namespace Ratms.Networking
         public readonly float Spec;
         /// <summary>Brilla con luz propia: no lleva sombra, el centro es lo más claro.</summary>
         public readonly bool Emissive;
+        /// <summary>0.99.7 — Textura fina: 0 lisa · 1 vetas de madera · 2 metal cepillado · 3 rugosa (tela, roca, queso).</summary>
+        public int Grain;
+        public ForgeMat Tex(int grain) { Grain = grain; return this; }
 
         /// <summary>
         ///  Rampa a partir de UN color. Truco de pixel-art ("hue shifting"): la
@@ -37,33 +40,58 @@ namespace Ratms.Networking
     }
 
     /// <summary>
-    ///  0.99.2 — FORJA DE ICONOS: dibuja pixel-art CON RELIEVE a partir de formas
-    ///  (cajas, cápsulas, elipses, polígonos...). Cada forma sabe a qué distancia
-    ///  está su borde, y de ahí sale su inclinación y cuánta luz le da (siempre de
-    ///  arriba a la izquierda, como las ratas). Al final se le pone el contorno.
+    ///  0.99.2 — FORJA DE ICONOS: dibuja CON RELIEVE a partir de formas (cajas, cápsulas,
+    ///  elipses, polígonos...). Cada forma sabe a qué distancia está su borde, y de ahí sale su
+    ///  inclinación y cuánta luz le da (siempre de arriba a la izquierda, como las ratas). Al
+    ///  final se le pone el contorno.
     ///
-    ///  No usa nada del motor de Unity salvo Color32, así que se puede ver sin
-    ///  abrirlo: <c>tools\ver-armas.ps1</c>.
+    ///  0.99.7 — ALTA RESOLUCIÓN: las medidas de los dibujos siguen siendo las mismas, pero cada
+    ///  unidad son ahora <see cref="Q"/>×<see cref="Q"/> píxeles (y por dentro el doble, para
+    ///  que los bordes salgan suaves). Con más sitio, además: la luz pasa de un tono a otro sin
+    ///  escalones, las piezas se dan sombra, el metal brilla en el canto y la madera tiene vetas.
     ///
-    ///  Coordenadas: el centro es (0,0), X a la derecha, Y hacia ARRIBA, en píxeles.
+    ///  No usa nada del motor de Unity salvo Color32, así que se puede ver sin abrirlo
+    ///  (<c>tools\ver-armas.ps1</c>) y hornear en segundo plano.
+    ///
+    ///  Coordenadas: el centro es (0,0), X a la derecha, Y hacia ARRIBA, en píxeles de los de antes.
     /// </summary>
     public sealed class IconForge
     {
+        /// <summary>Píxeles finales por unidad de dibujo.</summary>
+        public const int Q = 4;
+        private const int K = Q * 2;          // por dentro, el doble
+
+        /// <summary>Lado del dibujo en unidades (las de antes).</summary>
         public readonly int N;
-        private readonly int[] tone;          // -1 = vacío
+        /// <summary>Lado de lo que sale de <see cref="Bake"/>.</summary>
+        public int Px => N * Q;
+        /// <summary>Para la mano: sin los adornos sueltos del icono (cartuchos, estrellitas...).</summary>
+        public bool Hand;
+        private bool muted;
+        /// <summary>Lo que viene después es un adorno del icono: en la mano no se pinta.</summary>
+        public IconForge Extra(bool on = true) { muted = on && Hand; return this; }
+
+        private readonly int S;               // lado por dentro
+        private readonly Color32[] col;       // a = 0 vacío · 255 lleno
+        private readonly bool[] glows;
         private readonly ForgeMat[] mat;
         private float cos = 1f, sin, tx, ty, sc = 1f;
+        private float bx, by, bdeg, bs = 1f;
 
         public IconForge(int n)
         {
-            N = n; tone = new int[n * n]; mat = new ForgeMat[n * n];
-            for (int i = 0; i < tone.Length; i++) tone[i] = -1;
+            N = n; S = n * K; col = new Color32[S * S]; glows = new bool[S * S]; mat = new ForgeMat[S * S];
         }
+
+        /// <summary>Mueve, gira y escala TODO lo que venga después, por encima de <see cref="At"/>.</summary>
+        public IconForge Base(float x, float y, float deg, float scale) { bx = x; by = y; bdeg = deg; bs = scale; return At(); }
 
         /// <summary>Lo que se dibuje a partir de aquí va movido, girado (grados) y escalado.</summary>
         public IconForge At(float x = 0f, float y = 0f, float deg = 0f, float scale = 1f)
         {
-            tx = x; ty = y; sc = scale;
+            float bc = (float)Math.Cos(bdeg * Math.PI / 180.0), bn = (float)Math.Sin(bdeg * Math.PI / 180.0);
+            tx = bx + (x * bc - y * bn) * bs; ty = by + (x * bn + y * bc) * bs; sc = scale * bs;
+            deg += bdeg;
             cos = (float)Math.Cos(deg * Math.PI / 180.0); sin = (float)Math.Sin(deg * Math.PI / 180.0);
             return this;
         }
@@ -127,7 +155,7 @@ namespace Ratms.Networking
                     if (a > a1) return 9f;
                 }
                 return Math.Abs(d - radius) - thick * 0.5f;
-            }, m, thick * 0.5f, line);
+            }, m, thick * 0.5f, line, a1 - a0 >= 359f);
 
         /// <summary>Polígono (puntos x,y seguidos).</summary>
         public IconForge Poly(ForgeMat m, float bevel, params float[] p) => Add((px, py) => PolyDist(p, px, py), m, bevel, true);
@@ -152,31 +180,43 @@ namespace Ratms.Networking
                 float half = hw * (t < 0.28f ? (float)Math.Sqrt(Math.Max(0f, 1f - (0.28f - t) * (0.28f - t) / 0.0784f)) * 0.55f + 0.45f * (t / 0.28f) : (float)Math.Pow(1f - (t - 0.28f) / 0.72f, 0.85f));
                 half *= 1f + 0.16f * (float)Math.Sin(t * 13f + x);
                 return Math.Abs(px - cx) - half;
-            }, m, hw, false);
+            }, m, hw, false, false);
         }
         public static readonly ForgeMat FireOuter = new ForgeMat(ForgeMat.C(190, 36, 20), ForgeMat.C(216, 52, 20), ForgeMat.C(236, 78, 22), ForgeMat.C(246, 98, 24), ForgeMat.C(250, 112, 28), true);
         public static readonly ForgeMat FireMid = new ForgeMat(ForgeMat.C(246, 110, 24), ForgeMat.C(252, 134, 28), ForgeMat.C(255, 156, 34), ForgeMat.C(255, 178, 44), ForgeMat.C(255, 196, 60), true);
         public static readonly ForgeMat FireCore = new ForgeMat(ForgeMat.C(255, 200, 60), ForgeMat.C(255, 218, 84), ForgeMat.C(255, 234, 120), ForgeMat.C(255, 246, 172), ForgeMat.C(255, 254, 226), true);
 
-        /// <summary>Un píxel suelto de un tono del material (remaches, brillos, ojos).</summary>
+        /// <summary>Un punto (remaches, brillos, ojos). <paramref name="t"/>: tono de la rampa, 0-4.</summary>
         public IconForge Dot(float x, float y, ForgeMat m, int t = 2, int size = 1)
         {
-            float wx = (x * cos - y * sin) * sc + tx, wy = (x * sin + y * cos) * sc + ty;
-            int ix = (int)Math.Floor(wx + N * 0.5f - (size - 1) * 0.5f), iy = (int)Math.Floor(wy + N * 0.5f - (size - 1) * 0.5f);
-            for (int j = 0; j < size; j++) for (int i = 0; i < size; i++)
-                {
-                    int X = ix + i, Y = iy + j;
-                    if (X < 0 || Y < 0 || X >= N || Y >= N) continue;
-                    int k = Y * N + X; tone[k] = t; mat[k] = m;
-                }
+            Blot(x * cos - y * sin, x * sin + y * cos, m, t, size * 0.56f * Math.Max(0.8f, Math.Min(1f, sc * 1.4f)));
             return this;
         }
 
-        /// <summary>Raya de 1 píxel.</summary>
+        private void Blot(float ox, float oy, ForgeMat m, int t, float r)
+        {
+            if (muted) return;
+            float wx = ox * sc + tx + N * 0.5f, wy = oy * sc + ty + N * 0.5f;
+            int x0 = Math.Max(0, (int)((wx - r) * K)), x1 = Math.Min(S - 1, (int)((wx + r) * K) + 1), y0 = Math.Max(0, (int)((wy - r) * K)), y1 = Math.Min(S - 1, (int)((wy + r) * K) + 1);
+            for (int py = y0; py <= y1; py++)
+                for (int px = x0; px <= x1; px++)
+                {
+                    float dx = (px + 0.5f) / K - wx, dy = (py + 0.5f) / K - wy;
+                    if (dx * dx + dy * dy > r * r) continue;
+                    int k = py * S + px; col[k] = m.Ramp[t]; mat[k] = m; glows[k] = m.Emissive;
+                }
+        }
+
+        /// <summary>Raya fina.</summary>
         public IconForge Line(float x1, float y1, float x2, float y2, ForgeMat m, int t = 2)
         {
-            int n = (int)Math.Ceiling(Math.Max(Math.Abs(x2 - x1), Math.Abs(y2 - y1)) * sc * 1.3f) + 1;
-            for (int i = 0; i <= n; i++) Dot(x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n, m, t);
+            float len = (float)Math.Sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) * sc;
+            int n = (int)Math.Ceiling(len * 5f) + 1;
+            for (int i = 0; i <= n; i++)
+            {
+                float x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n;
+                Blot(x * cos - y * sin, x * sin + y * cos, m, t, 0.42f);
+            }
             return this;
         }
 
@@ -184,48 +224,85 @@ namespace Ratms.Networking
         //  RELLENO CON LUZ
         // ------------------------------------------------------------------
         private const float Lx = -0.474f, Ly = 0.71f, Lz = 0.521f;   // de arriba a la izquierda y de frente
+        private const float Shadow = 1.7f;                          // hasta dónde llega la sombra de una pieza (unidades)
 
-        private IconForge Add(Func<float, float, float> sdf, ForgeMat m, float bevel, bool line)
+        /// <param name="tight">La distancia que da la forma nunca se pasa de la de verdad (permite saltarse zonas enteras)</param>
+        private IconForge Add(Func<float, float, float> sdf, ForgeMat m, float bevel, bool line, bool tight = true)
         {
+            if (muted) return this;
             float icos = cos, isin = sin, itx = tx, ity = ty, isc = sc;
             float D(float cx, float cy)
             {
                 float ax = (cx - itx) / isc, ay = (cy - ity) / isc;
                 return sdf(ax * icos + ay * isin, -ax * isin + ay * icos) * isc;
             }
-            float bv = Math.Max(0.5f, bevel * sc);
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
+            float bv = Math.Max(0.5f, bevel * sc), reach = line ? Shadow : 0f, half = N * 0.5f;
+            for (int ty0 = 0; ty0 < N; ty0++)
+                for (int tx0 = 0; tx0 < N; tx0++)
                 {
-                    float cx = x + 0.5f - N * 0.5f, cy = y + 0.5f - N * 0.5f;
-                    float d = D(cx, cy);
-                    int i = y * N + x;
-                    if (d > 0f)
-                    {
-                        // Raya de sombra de esta pieza sobre lo que tiene detrás: separa las partes
-                        if (line && d < 0.95f && tone[i] >= 0 && !mat[i].Emissive) tone[i] = 0;
-                        continue;
-                    }
-                    float gx = D(cx + 0.35f, cy) - D(cx - 0.35f, cy), gy = D(cx, cy + 0.35f) - D(cx, cy - 0.35f);
-                    float gl = (float)Math.Sqrt(gx * gx + gy * gy);
-                    if (gl > 1e-4f) { gx /= gl; gy /= gl; } else { gx = gy = 0f; }
-                    float tilt = 1f - Math.Min(1f, -d / bv);
-                    tilt *= 0.96f;
-                    float nz = (float)Math.Sqrt(Math.Max(0f, 1f - tilt * tilt));
-                    int t;
-                    if (m.Emissive)
-                    {
-                        float k = 1f - tilt;
-                        t = k > 0.8f ? 4 : k > 0.55f ? 3 : k > 0.3f ? 2 : k > 0.12f ? 1 : 0;
-                    }
-                    else
-                    {
-                        float v = gx * tilt * Lx + gy * tilt * Ly + nz * Lz;
-                        t = v > m.Spec ? 4 : v > 0.76f ? 3 : v > 0.36f ? 2 : v > 0.02f ? 1 : 0;
-                    }
-                    tone[i] = t; mat[i] = m;
+                    if (tight && D(tx0 + 0.5f - half, ty0 + 0.5f - half) > 0.75f + reach) continue;
+                    for (int y = ty0 * K; y < ty0 * K + K; y++)
+                        for (int x = tx0 * K; x < tx0 * K + K; x++)
+                            Paint(x, y);
                 }
             return this;
+
+            void Paint(int x, int y)
+            {
+                float cx = (x + 0.5f) / K - half, cy = (y + 0.5f) / K - half, d = D(cx, cy);
+                int i = y * S + x;
+                if (d > 0f)
+                {
+                    // Sombra de esta pieza sobre lo que tiene detrás: separa las partes
+                    if (!line || d >= Shadow || col[i].a == 0 || glows[i]) return;
+                    float k = 1f - d / Shadow;
+                    k = d < 0.34f ? 0.80f : 0.52f * k * k;
+                    col[i] = Dark(col[i], k);
+                    return;
+                }
+                const float e = 0.22f;
+                float gx = D(cx + e, cy) - D(cx - e, cy), gy = D(cx, cy + e) - D(cx, cy - e);
+                float gl = (float)Math.Sqrt(gx * gx + gy * gy);
+                if (gl > 1e-4f) { gx /= gl; gy /= gl; } else { gx = gy = 0f; }
+                float tilt = (1f - Math.Min(1f, -d / bv)) * 0.96f;
+                float tone;
+                if (m.Emissive) tone = Math.Min(4f, Math.Max(0f, (1f - tilt) * 4.6f - 0.2f));
+                else
+                {
+                    float nz = (float)Math.Sqrt(Math.Max(0f, 1f - tilt * tilt));
+                    float v = gx * tilt * Lx + gy * tilt * Ly + nz * Lz;
+                    // De la luz al tono, sin escalones (los mismos cortes que tenía: 0,02 · 0,36 · 0,76)
+                    tone = v < 0.19f ? Math.Max(0f, 1f + (v - 0.19f) / 0.30f) : v < 0.56f ? 1f + (v - 0.19f) / 0.37f : Math.Min(3f, 2f + (v - 0.56f) / 0.32f);
+                    if (m.Spec < 1.5f) { float s = Math.Max(0f, Math.Min(1f, (v - m.Spec + 0.07f) / 0.09f)); tone += (4f - tone) * s * s; }
+                    if (m.Grain != 0) tone = Math.Max(0f, Math.Min(4f, tone + Texture(m.Grain, (cx - itx) * icos + (cy - ity) * isin, -(cx - itx) * isin + (cy - ity) * icos)));
+                    // Canto gastado: el metal brilla justo en el borde que mira a la luz
+                    if (m.Spec < 1.5f && d > -0.42f && gx * Lx + gy * Ly > 0.35f && bv > 0.9f) tone = Math.Min(4f, tone + 0.55f);
+                }
+                int a = Math.Min(3, (int)tone);
+                col[i] = ForgeMat.Mix(m.Ramp[a], m.Ramp[a + 1], tone - a);
+                mat[i] = m; glows[i] = m.Emissive;
+            }
+        }
+
+        private static Color32 Dark(Color32 c, float k) => ForgeMat.Mix(c, new Color32(22, 12, 28, 255), k);
+
+        private static float Hash(int x, int y) { int h = unchecked(x * 374761393 + y * 668265263); h = unchecked((h ^ (h >> 13)) * 1274126177); return ((h ^ (h >> 16)) & 1023) / 1023f; }
+        private static float Noise(float x, float y)
+        {
+            int ix = (int)Math.Floor(x), iy = (int)Math.Floor(y);
+            float fx = x - ix, fy = y - iy; fx = fx * fx * (3f - 2f * fx); fy = fy * fy * (3f - 2f * fy);
+            float a = Hash(ix, iy) + (Hash(ix + 1, iy) - Hash(ix, iy)) * fx, b = Hash(ix, iy + 1) + (Hash(ix + 1, iy + 1) - Hash(ix, iy + 1)) * fx;
+            return a + (b - a) * fy;
+        }
+        private static float Texture(int kind, float x, float y)
+        {
+            if (kind == 1)   // vetas a lo largo de la pieza
+            {
+                float w = Noise(x * 0.16f, y * 0.5f) * 5f, v = (float)Math.Sin(y * 4.2f + w * 2.2f);
+                return v > 0.55f ? -0.42f : (Noise(x * 0.5f, y * 3.4f) - 0.5f) * 0.5f;
+            }
+            if (kind == 2) return (Noise(x * 0.35f, y * 5f) - 0.5f) * 0.34f;
+            return (Noise(x * 1.9f, y * 1.9f) - 0.5f) * 0.55f + (Noise(x * 4.3f, y * 4.3f) - 0.5f) * 0.25f;
         }
 
         private static float PolyDist(float[] p, float x, float y)
@@ -250,30 +327,76 @@ namespace Ratms.Networking
         // ------------------------------------------------------------------
         private static readonly Color32 Outline = new Color32(20, 13, 20, 255);
 
+        /// <summary>Lo pintado, en unidades desde el centro (sin contar el contorno): para encajar el dibujo en la mano.</summary>
+        public (float x0, float y0, float x1, float y1) Bounds()
+        {
+            int x0 = S, y0 = S, x1 = -1, y1 = -1;
+            for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) if (col[y * S + x].a != 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            float h = N * 0.5f;
+            return ((float)x0 / K - h, (float)y0 / K - h, (x1 + 1f) / K - h, (y1 + 1f) / K - h);
+        }
+
+        public struct Pic { public Color32[] px; public int w, h; }
+        /// <summary>Quita el aire de alrededor (deja 1 píxel).</summary>
+        public Pic Crop(Color32[] p)
+        {
+            int n = Px, x0 = n, y0 = n, x1 = -1, y1 = -1;
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) if (p[y * n + x].a != 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            if (x1 < 0) return new Pic { px = new Color32[1], w = 1, h = 1 };
+            x0 = Math.Max(0, x0 - 1); y0 = Math.Max(0, y0 - 1); x1 = Math.Min(n - 1, x1 + 1); y1 = Math.Min(n - 1, y1 + 1);
+            var o = new Pic { w = x1 - x0 + 1, h = y1 - y0 + 1 };
+            o.px = new Color32[o.w * o.h];
+            for (int y = 0; y < o.h; y++) Array.Copy(p, (y0 + y) * n + x0, o.px, y * o.w, o.w);
+            return o;
+        }
+
         /// <summary>
-        ///  Píxeles finales (fila 0 = abajo, como las texturas de Unity) con el
-        ///  contorno puesto. Lo que brilla con luz propia lleva el contorno de su
+        ///  Píxeles finales (<see cref="Px"/> de lado, fila 0 = abajo, como las texturas de
+        ///  Unity) con el contorno puesto. Lo que brilla con luz propia lleva el contorno de su
         ///  color más oscuro: una llama con borde negro parece una pegatina.
         /// </summary>
-        public Color32[] Bake()
+        public Color32[] Bake(float outline = 0.85f)
         {
-            var o = new Color32[N * N];
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
+            // Distancia de cada hueco a lo pintado más cercano (en dos pasadas)
+            int far = 1 << 20, reach = (int)(outline * K * 10f);
+            var dist = new int[S * S]; var near = new int[S * S];
+            for (int i = 0; i < dist.Length; i++) { dist[i] = col[i].a != 0 ? 0 : far; near[i] = i; }
+            void Try(int i, int j, int c) { if (dist[j] + c < dist[i]) { dist[i] = dist[j] + c; near[i] = near[j]; } }
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
                 {
-                    int i = y * N + x;
-                    if (tone[i] >= 0) { o[i] = mat[i].Ramp[tone[i]]; continue; }
-                    bool solid = false; ForgeMat glow = null;
-                    for (int k = 0; k < 4; k++)
-                    {
-                        int X = x + (k == 0 ? 1 : k == 1 ? -1 : 0), Y = y + (k == 2 ? 1 : k == 3 ? -1 : 0);
-                        if (X < 0 || Y < 0 || X >= N || Y >= N) continue;
-                        int j = Y * N + X;
-                        if (tone[j] < 0) continue;
-                        if (mat[j].Emissive) glow = mat[j]; else solid = true;
-                    }
-                    if (solid) o[i] = Outline;
-                    else if (glow != null) o[i] = ForgeMat.Mix(glow.Ramp[0], Outline, 0.45f);
+                    int i = y * S + x;
+                    if (x > 0) Try(i, i - 1, 10);
+                    if (y > 0) { Try(i, i - S, 10); if (x > 0) Try(i, i - S - 1, 14); if (x < S - 1) Try(i, i - S + 1, 14); }
+                }
+            for (int y = S - 1; y >= 0; y--)
+                for (int x = S - 1; x >= 0; x--)
+                {
+                    int i = y * S + x;
+                    if (x < S - 1) Try(i, i + 1, 10);
+                    if (y < S - 1) { Try(i, i + S, 10); if (x > 0) Try(i, i + S - 1, 14); if (x < S - 1) Try(i, i + S + 1, 14); }
+                }
+            Color32 At2(int i)
+            {
+                if (dist[i] == 0) return col[i];
+                if (dist[i] > reach) return default;
+                int j = near[i];
+                if (glows[j]) return ForgeMat.Mix(mat[j].Ramp[0], Outline, 0.45f);
+                return ForgeMat.Mix(Outline, col[j], 0.10f);
+            }
+            int p = Px;
+            var o = new Color32[p * p];
+            for (int y = 0; y < p; y++)
+                for (int x = 0; x < p; x++)
+                {
+                    int i = y * 2 * S + x * 2;
+                    Color32 a = At2(i), b = At2(i + 1), c = At2(i + S), d = At2(i + S + 1);
+                    int n = (a.a + b.a + c.a + d.a) / 255;
+                    if (n == 0) { o[y * p + x] = new Color32(20, 13, 20, 0); continue; }   // transparente pero oscuro: sin halo claro en el borde
+                    int R = 0, G = 0, B = 0;
+                    void Sum(Color32 q) { if (q.a != 0) { R += q.r; G += q.g; B += q.b; } }
+                    Sum(a); Sum(b); Sum(c); Sum(d);
+                    o[y * p + x] = new Color32((byte)(R / n), (byte)(G / n), (byte)(B / n), (byte)(n * 255 / 4));
                 }
             return o;
         }

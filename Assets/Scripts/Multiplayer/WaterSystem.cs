@@ -46,6 +46,7 @@ namespace Ratms.Networking
             public Vector2 pos, vel;
             public float life, age;
             public bool dirty;   // 0.50: agua de cloaca (géiser), marrón
+            public float lag, size;    // 0.99.7: solo dibujo
             public ulong skip;   // 0.99.3: la rata que dispara (su propio chorro no la moja al salir)
         }
 
@@ -67,7 +68,6 @@ namespace Ratms.Networking
                 l[i] = p;
             }
         }
-        private readonly List<SpriteRenderer> pool = new();
         private readonly List<NetworkHealth> rats = new();
         private float ratsRefreshAt, nextTick, nextSplashSound;
         private WaterDeathZone sea;
@@ -118,7 +118,7 @@ namespace Ratms.Networking
         {
             var w = I;
             if (w.drops.Count >= MaxDrops) w.drops.RemoveAt(0);
-            w.drops.Add(new Drop { pos = pos, vel = vel, life = life * Random.Range(0.85f, 1.15f) * WeatherRules.WaterLife, dirty = dirty, skip = Shooter(pos) });   // 0.50: con calor se evapora
+            w.drops.Add(new Drop { pos = pos, vel = vel, life = life * Random.Range(0.85f, 1.15f) * WeatherRules.WaterLife, dirty = dirty, lag = Random.Range(0f, 0.065f), size = Random.value, skip = Shooter(pos) });   // 0.50: con calor se evapora
         }
 
         /// <summary>
@@ -214,15 +214,22 @@ namespace Ratms.Networking
                 // Contra el terreno: salpica, apaga el fuego de alrededor y se acaba.
                 if (DestructibleTerrain.IsSolidAtWorld(next))
                 {
-                    if (Random.value < 0.25f) Fx.Sparks(d.pos, 1, new Color(0.7f, 0.88f, 1f, 0.9f), 0.6f, 1.8f);
+                    if (Random.value < 0.55f) LiquidSpray.Water.Hit(d.pos, d.vel, 1f, d.dirty ? -1f : 0f);
                     if (Random.value < 0.15f) DestructibleTerrain.StainAtWorld(next, new Color32(52, 44, 40, 255), 1, 0.25f);   // tierra mojada
                     FireSystem.Douse(d.pos, 0.45f);
                     WaterPools.Pour(d.pos);   // 0.99.3: el agua no desaparece, hace charco
                     drops.RemoveAt(i);
                     continue;
                 }
+                if (LavaPools.IsLava(next))   // 0.99.7: vapor, y la lava se va haciendo roca
+                {
+                    LavaPools.Wet(next, 0.45f);
+                    drops.RemoveAt(i);
+                    continue;
+                }
                 if (d.age > 0.08f && d.vel.y < 0f && WaterPools.IsWater(next))   // cae en un charco: lo llena
                 {
+                    if (Random.value < 0.4f) LiquidSpray.Water.Hit(d.pos, d.vel, 0.8f);
                     WaterPools.Pour(next);
                     drops.RemoveAt(i);
                     continue;
@@ -257,7 +264,7 @@ namespace Ratms.Networking
                 Vector2 c = h.BodyCenter;
                 if (Mathf.Abs(d.pos.x - c.x) > 0.3f || d.pos.y < c.y - 0.38f || d.pos.y > c.y + 0.42f) continue;
 
-                if (Random.value < 0.3f) Fx.Sparks(d.pos, 1, new Color(0.75f, 0.9f, 1f, 0.9f), 0.5f, 1.5f);
+                if (Random.value < 0.7f) LiquidSpray.Water.Hit(d.pos, -d.vel * 0.8f, 1f, d.dirty ? -1f : 0f);
                 FireSystem.Douse(c, 0.5f);   // a la rata que ardía, se le apaga el fuego de encima
                 if (Time.time >= nextSplashSound)
                 {
@@ -319,35 +326,20 @@ namespace Ratms.Networking
         // ============================================================
         //  DIBUJO
         // ============================================================
+        /// <summary>0.99.7 — Las pinta <see cref="LiquidSpray"/> todas juntas: salen en chorro y se rompen en gotas.</summary>
         private void Draw()
         {
-            while (pool.Count < drops.Count)
+            if (drops.Count == 0) return;
+            var spray = LiquidSpray.Water;
+            foreach (var d in drops)
             {
-                var go = new GameObject("Gota");
-                go.transform.SetParent(transform, false);
-                var sr = go.AddComponent<SpriteRenderer>();
-                Ratms.World.GameLights.Light(sr);
-                sr.sprite = WeaponArt.WaterDrop();
-                sr.sortingOrder = 71;
-                pool.Add(sr);
-            }
-            for (int i = 0; i < pool.Count; i++)
-            {
-                var sr = pool[i];
-                if (i >= drops.Count)
-                {
-                    if (sr.enabled) sr.enabled = false;
-                    continue;
-                }
-                var d = drops[i];
-                if (!sr.enabled) sr.enabled = true;
-                // Gota estirada en la dirección en que va (parece un chorro).
-                float sp = d.vel.magnitude;
-                float stretch = Mathf.Clamp(1f + sp * 0.08f, 1f, 2.2f);
-                sr.transform.position = new Vector3(d.pos.x, d.pos.y, 0f);
-                sr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.vel.y, d.vel.x) * Mathf.Rad2Deg - 90f);
-                sr.transform.localScale = new Vector3(1.4f, 1.4f * stretch, 1f);
-                sr.color = d.dirty ? new Color(0.78f, 0.62f, 0.38f, Mathf.Clamp01(d.life * 3f)) : new Color(1f, 1f, 1f, Mathf.Clamp01(d.life * 3f));
+                // Salen de cuatro en cuatro: cada una se pinta un poco retrasada y el chorro no tiene huecos
+                float lag = Mathf.Min(d.lag, d.age);
+                Vector2 p = d.pos - d.vel * lag;
+                // Al salir son iguales (chorro liso); al romperse, unas gordas y muchas pequeñas
+                float own = Mathf.Lerp(1f, 0.50f + 0.75f * d.size * d.size, Mathf.Clamp01(d.age * 2.2f - 0.25f));
+                float r = Mathf.Lerp(0.12f, 0.20f, d.age * 3f) * own * Mathf.Clamp01(d.life * 3f);
+                spray.Blob(p, d.vel, r, d.dirty ? -1f : Mathf.Clamp01(d.age * 0.9f - 0.15f) * 0.5f);
             }
         }
     }

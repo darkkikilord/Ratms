@@ -14,7 +14,7 @@ namespace Ratms.Networking
     /// </summary>
     public sealed class RainFx : MonoBehaviour
     {
-        private struct Drop { public Vector2 p; public float speed, len; }
+        private struct Drop { public Vector2 p; public float speed, len, fat; }
         private struct Splash { public Vector2 p; public float t; public bool onWater; }
 
         private Mesh frontMesh, backMesh;
@@ -86,7 +86,8 @@ namespace Ratms.Networking
         {
             p = new Vector2(c.x + Random.Range(-hw - 4f, hw + 4f), anywhere ? c.y + Random.Range(-hh, hh) : c.y + hh + Random.Range(0.2f, 3f)),
             speed = far ? Random.Range(9f, 12f) : Random.Range(17f, 23f),
-            len = far ? Random.Range(0.18f, 0.32f) : Random.Range(0.35f, 0.62f),
+            len = far ? Random.Range(0.18f, 0.32f) : Random.Range(0.35f, 0.75f),
+            fat = far ? 1f : Random.value < 0.22f ? Random.Range(1.6f, 2.3f) : Random.Range(0.8f, 1.2f),   // 0.99.7: unas pocas, gordas
         };
 
         private void LateUpdate()
@@ -112,7 +113,7 @@ namespace Ratms.Networking
                 if (water || DestructibleTerrain.IsSolidAtWorld(to))
                 {
                     // Las que nacen ya dentro de la tierra (al mover la cámara) no salpican
-                    if (!DestructibleTerrain.IsSolidAtWorld(d.p) && to.y > c.y - hh - 0.5f) { splash[nextSplash] = new Splash { p = new Vector2(to.x, water && to.y < seaY ? seaY : d.p.y), t = 0f, onWater = water }; nextSplash = (nextSplash + 1) % splash.Length; }
+                    if (!DestructibleTerrain.IsSolidAtWorld(d.p) && to.y > c.y - hh - 0.5f) { splash[nextSplash] = new Splash { p = new Vector2(to.x, water && to.y < seaY ? seaY : d.p.y), t = 0f, onWater = water }; nextSplash = (nextSplash + 1) % splash.Length; if (d.fat > 1.5f) Burst(splash[(nextSplash + splash.Length - 1) % splash.Length].p, water); }
                     d = New(c, hw, hh, false, false);
                 }
                 else
@@ -120,7 +121,7 @@ namespace Ratms.Networking
                     d.p = to;
                     if (to.y < c.y - hh - 1f || to.y > c.y + hh + 5f || Mathf.Abs(to.x - c.x) > hw + 7f) d = New(c, hw, hh, false, false);
                 }
-                Streak(fv, fc, q++, d.p, v, d.len, px, lit);
+                Streak(fv, fc, q++, d.p, v, d.len, px * d.fat, lit);
             }
             for (int i = 0; i < splash.Length; i++)
             {
@@ -132,7 +133,7 @@ namespace Ratms.Networking
                 else if (s.onWater)
                 {
                     // Anillo que se abre sobre el agua (dos rayitas) y la gota que salta
-                    float w = 0.05f + s.t * 0.26f;
+                    float w = 0.05f + s.t * 0.42f;
                     Quad(fv, fc, q++, s.p + new Vector2(-w, 0.02f), new Vector2(0.09f, px), col);
                     Quad(fv, fc, q++, s.p + new Vector2(w, 0.02f), new Vector2(0.09f, px), col);
                     Quad(fv, fc, q++, s.p + new Vector2(0f, 0.05f + Mathf.Sin(s.t * Mathf.PI) * 0.16f), new Vector2(px, px * 1.6f), col);
@@ -161,6 +162,14 @@ namespace Ratms.Networking
                 Streak(bv, bc, i, d.p, v, d.len, px * 0.8f, dim);
             }
             backMesh.vertices = bv; backMesh.colors = bc;
+        }
+
+        /// <summary>0.99.7: las gotas gordas salpican agua de verdad (la misma que los chorros).</summary>
+        private static void Burst(Vector2 p, bool water)
+        {
+            int n = water ? 3 : 2;
+            for (int i = 0; i < n; i++)
+                LiquidSpray.Water.Drop(p + Vector2.up * 0.04f, new Vector2(Random.Range(-1.3f, 1.3f), Random.Range(1.2f, water ? 3.2f : 2.4f)), Random.Range(0.05f, 0.08f), Random.Range(0.18f, 0.36f), Random.Range(0f, 0.5f));
         }
 
         /// <summary>Gota alargada: transparente por la cola y clara en la punta.</summary>

@@ -84,7 +84,7 @@ namespace Ratms.Networking
         /// <summary>(Servidor) Fin de turno: con lluvia, el mar sube un poquito.</summary>
         private void PoolsTurnEnd()
         {
-            drownedThisTurn.Clear();
+            drownedThisTurn.Clear(); lavaThisTurn.Clear();
             if (!RainFills || rainRisen >= RainRiseMax) return;
             if (TerrainGenerator.MatchShape == MapShape.Barco || TerrainGenerator.MatchShape == MapShape.Alcantarilla) return;   // esos ya se inundan solos
             float up = WeatherFx.Current == Weather.Tormenta ? 0.16f : 0.08f;
@@ -96,7 +96,9 @@ namespace Ratms.Networking
         private void PoolsTurnBegin()
         {
             // Aunque la del anfitrión no haya cambiado: la de otro PC sí puede haberlo hecho
-            if (NetworkManager.ConnectedClientsIds.Count < 2 || (WaterPools.Count == 0 && !poolSent)) return;
+            if (NetworkManager.ConnectedClientsIds.Count < 2) return;
+            if (LavaPools.Count > 0 || lavaSent) { lavaSent = LavaPools.Count > 0; LavaCopyClientRpc(LavaPools.Snapshot()); }   // 0.99.7
+            if (WaterPools.Count == 0 && !poolSent) return;
             poolSent = WaterPools.Count > 0;
             PoolCopyClientRpc(WaterPools.Snapshot());
         }
@@ -113,8 +115,17 @@ namespace Ratms.Networking
         }
 
         [ServerRpc(RequireOwnership = false)]
-        private void RequestPoolServerRpc(ServerRpcParams rpc = default) =>
-            PoolCopyClientRpc(WaterPools.Snapshot(), new ClientRpcParams { Send = new ClientRpcSendParams { TargetClientIds = new[] { rpc.Receive.SenderClientId } } });
+        private void RequestPoolServerRpc(ServerRpcParams rpc = default)
+        {
+            var to = new ClientRpcParams { Send = new ClientRpcSendParams { TargetClientIds = new[] { rpc.Receive.SenderClientId } } };
+            PoolCopyClientRpc(WaterPools.Snapshot(), to);
+            LavaCopyClientRpc(LavaPools.Snapshot(), to);
+        }
+
+        private bool lavaSent;
+        /// <summary>Casillas de lava corregidas en la última copia (pruebas).</summary>
+        public static int LastLavaFix { get; private set; }
+        [ClientRpc] private void LavaCopyClientRpc(byte[] cells, ClientRpcParams to = default) { if (!IsServer) LastLavaFix = LavaPools.Apply(cells); }
 
         [ClientRpc] private void RainPoolClientRpc(int seed, int drops) => WaterPools.Rain(seed, drops);
         [ClientRpc] private void DryPoolClientRpc(int seed, int tries) => WaterPools.Evaporate(seed, tries);

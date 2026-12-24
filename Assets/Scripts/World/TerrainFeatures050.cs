@@ -23,7 +23,7 @@ namespace Ratms.World
     {
         /// <summary>Bocas de géiser de este mapa (mundo), las mismas en todos los PCs.</summary>
         public static readonly List<Vector2> GeyserVents = new();
-        /// <summary>Unos cuantos puntos de lava (mundo), para las chispas y el resplandor.</summary>
+        /// <summary>Unos cuantos puntos de la superficie de la lava (mundo), para las chispas y el resplandor. Los pone LavaPools.</summary>
         public static readonly List<Vector2> LavaGlow = new();
         /// <summary>SOLO PRUEBAS: pon todos los elementos sí o sí.</summary>
         public static bool TestForceAll;
@@ -288,7 +288,7 @@ namespace Ratms.World
                 int len = rng.Next(50, 90);
                 int x0 = FlatSpot(top, w, len, rng, 14);
                 if (x0 < 0) continue;
-                int depth = rng.Next(22, 34);
+                int depth = rng.Next(30, 46);   // 0.99.7: más honda, que ahora corre
                 int surf = int.MaxValue;
                 for (int x = x0; x < x0 + len; x++) surf = Mathf.Min(surf, top[x]);
                 for (int x = x0; x < x0 + len; x++)
@@ -308,7 +308,6 @@ namespace Ratms.World
                     // y se vacía lo que había encima (la charca queda a la vista)
                     for (int y = surf - 1; y <= top[x]; y++)
                         if (y >= 0 && y < h) px[y * w + x] = new Color32(0, 0, 0, 0);
-                    if ((x - x0) % 12 == 6) LavaGlow.Add(origin + new Vector2(x + 0.5f, surf - 2f) / ppu);
                 }
             }
         }

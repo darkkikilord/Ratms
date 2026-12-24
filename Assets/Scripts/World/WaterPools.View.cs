@@ -51,6 +51,7 @@ namespace Ratms.World
         private void LateUpdate()
         {
             if (view == null || terrain == null) return;
+            Curtain();
             if (Count > 0 || shown)
             {
                 WaterLook.Tint(mat);
@@ -61,11 +62,14 @@ namespace Ratms.World
             nextUpload = Time.time + 1f / 45f;
             dirty = false;
             if (Count == 0 && !shown) return;
+            foreach (int i in falling) if (fall[i] > 0) fall[i]--;
+            falling.Clear();
             for (int x = 0; x < W; x++)
             {
                 int depth = 0;
                 for (int i = (H - 1) * W + x; i >= 0; i -= W)
                 {
+                    if (Falls(i)) { falling.Add(i); px[i] = default; continue; }
                     if (water[i] != 0) { depth = Mathf.Min(depth + 1, 31); px[i] = new Color32(255, blood[i], (byte)(depth * 8), 255); }
                     else
                     {
@@ -89,6 +93,24 @@ namespace Ratms.World
             tex.Apply(false);
             shown = Count > 0;
             view.enabled = shown;
+            if (falling.Count > 0) dirty = true;
+        }
+
+        private readonly System.Collections.Generic.List<int> falling = new();
+        private bool Falls(int i) => water[i] != 0 && fall[i] > 0 && i >= W && !solid[i - W] && (water[i - W] == 0 || fall[i - W] > 0);
+
+        /// <summary>0.99.7 — El agua que cae (un charco que se vacía por un agujero) es una cortina, con su salpicadura abajo.</summary>
+        private void Curtain()
+        {
+            int hits = 0;
+            foreach (int i in falling)
+            {
+                if (water[i] == 0) continue;
+                var p = new Vector2(ox + (i % W + 0.5f) * cell, oy + (i / W + 0.5f) * cell);
+                LiquidSpray.Water.Blob(p, Vector2.down * 7.5f, 0.17f, 0.12f);
+                int b = i - 2 * W;
+                if (hits < 5 && b >= 0 && (solid[b] || (water[b] != 0 && !Falls(b))) && Random.value < 0.22f) { hits++; LiquidSpray.Water.Hit(p + Vector2.down * cell * 1.2f, Vector2.down * 7f, 0.9f); }
+            }
         }
 
         /// <summary>La sangre se extiende por el agua y se va aclarando.</summary>

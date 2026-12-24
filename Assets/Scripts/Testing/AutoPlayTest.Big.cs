@@ -66,6 +66,21 @@ namespace Ratms.Testing
                 rat.TestInputX = null;
             }
             float worst = 0f; int frames = 0; float sum = 0f; bool meter = false;
+            // Los tirones, con culpable: qué partes medidas se llevaron el tiempo de ese fotograma
+            string lastPerf = ""; int gc0 = 0;
+            IEnumerator Hitches()
+            {
+                PerfProbe.On = true;
+                while (!finished)
+                {
+                    PerfProbe.Reset(); gc0 = System.GC.CollectionCount(0);
+                    yield return null;
+                    string now = PerfProbe.Report(false, 1, 5);
+                    if (Time.unscaledDeltaTime > 0.15f) Log($"TIRÓN de {Time.unscaledDeltaTime * 1000f:F0} ms (medido: {meter}, basura: {System.GC.CollectionCount(0) - gc0}) · este:{now}\n   · el de antes:{lastPerf}");
+                    lastPerf = now;
+                }
+            }
+            StartCoroutine(Hitches());
             IEnumerator Meter() { while (!finished) { if (meter) { float d = Time.unscaledDeltaTime; worst = Mathf.Max(worst, d); sum += d; frames++; } yield return null; } }
             StartCoroutine(Meter());
             void Begin() { worst = 0f; sum = 0f; frames = 0; meter = true; }

@@ -359,6 +359,7 @@ namespace Ratms.Networking
             using var perfScope = Ratms.World.PerfProbe.Time("Efectos: explosión");   // 0.83: prueba de rendimiento
             var fx = I;
             WaterSystem.BlastPools(at, Mathf.Max(0.5f, radius));   // 0.99.3: los charcos saltan por los aires
+            LavaPools.Splash(at, Mathf.Max(0.5f, radius));   // 0.99.7: y la lava
             BodyParts.Blast(at, Mathf.Max(0.5f, radius) * 1.5f);   // 0.42: los trozos de rata tirados salen volando
             NightOverlay.Flash(at, Mathf.Max(0.5f, radius) * 3.2f, 1.1f);   // 0.50: de noche, la explosión alumbra
             Ratms.World.GameLights.Flash(at, Mathf.Max(0.8f, radius) * 4.2f, 0.9f, Ratms.World.GameLights.Fire, 3.4f);
@@ -652,22 +653,44 @@ namespace Ratms.Networking
             }
         }
 
-        /// <summary>Salpicadura de agua (rata al agua).</summary>
-        public static void Splash(Vector2 at)
+        /// <summary>Color del agua de este ambiente, aclarado (0.99.7).</summary>
+        private static Color WaterTint(float white)
+        {
+            var bm = BiomeManager.Instance;
+            Color w = bm != null && bm.Current != null ? bm.Current.waterColor : new Color(0.35f, 0.7f, 0.95f);
+            w = Color.Lerp(w, Color.white, white); w.a = 1f;
+            return w;
+        }
+
+        /// <summary>0.99.7 — Bruma que levanta el agua al chocar (o humo, si es lava).</summary>
+        public static void Mist(Vector2 at, Vector2 vel, float size, bool lava = false)
+        {
+            Color c = lava ? new Color(0.26f, 0.22f, 0.21f) : WaterTint(0.72f);
+            ref var p = ref I.New(at, vel, Random.Range(0.5f, 1.1f), Cloud(Random.Range(0, 8)));
+            p.drag = 2.2f; p.gravity = lava ? -0.8f : 0.5f; p.wind = 0.35f; p.s0 = size * 0.45f; p.s1 = size; p.rot = Random.Range(0f, 360f);
+            p.c0 = new Color(c.r, c.g, c.b, lava ? 0.45f : 0.38f); p.c1 = new Color(c.r, c.g, c.b, 0f);
+        }
+
+        /// <summary>0.99.7 — Agua y lava: vapor blanco que sube y alguna chispa.</summary>
+        public static void Steam(Vector2 at)
         {
             var fx = I;
-            for (int i = 0; i < 30; i++)
+            for (int i = 0; i < 2; i++)
             {
-                Vector2 v = new Vector2(Random.Range(-2.2f, 2.2f), Random.Range(3f, 7.5f));
-                ref var p = ref fx.New(at, v, Random.Range(0.6f, 1.1f), square);
-                p.gravity = 12f; p.drag = 0.2f; p.s0 = p.s1 = Random.Range(1.5f, 3.5f) / 32f;
-                p.c0 = Random.value < 0.4f ? new Color(0.92f, 0.97f, 1f, 1f) : new Color(0.35f, 0.7f, 0.95f, 1f);
-                p.fadeLate = true; p.stretch = 0.15f;
+                ref var p = ref fx.New(at + Random.insideUnitCircle * 0.12f, new Vector2(Random.Range(-0.5f, 0.5f), Random.Range(0.9f, 2.2f)), Random.Range(1.1f, 2.3f), Cloud(Random.Range(0, 8)));
+                p.drag = 0.9f; p.gravity = -0.5f; p.wind = 0.45f; p.s0 = 0.18f; p.s1 = Random.Range(0.7f, 1.4f); p.rot = Random.Range(0f, 360f); p.spin = Random.Range(-40f, 40f);
+                p.c0 = new Color(0.95f, 0.94f, 0.92f, 0.65f); p.c1 = new Color(0.92f, 0.94f, 0.96f, 0f);
             }
-            ref var f = ref fx.New(at, Vector2.zero, 0.5f, soft);
-            f.s0 = 0.3f; f.s1 = 1.4f; f.c0 = new Color(0.9f, 0.97f, 1f, 0.7f); f.c1 = new Color(0.6f, 0.85f, 1f, 0f);
-            ref var ring = ref fx.New(at, Vector2.zero, 0.6f, Ring());
-            ring.s0 = 0.3f; ring.s1 = 2.2f; ring.c0 = new Color(0.85f, 0.95f, 1f, 0.7f); ring.c1 = new Color(0.6f, 0.85f, 1f, 0f);
+            if (Random.value < 0.35f) Sparks(at, 1, new Color(1f, 0.6f, 0.15f, 1f), 1f, 3f);
+        }
+
+        /// <summary>Salpicadura de agua (rata al agua): corona, columna que rebota, bruma y onda.</summary>
+        public static void Splash(Vector2 at)
+        {
+            LiquidSpray.Water.Crown(at, 1f);
+            Color w = WaterTint(0.75f);
+            ref var ring = ref I.New(at, Vector2.zero, 0.6f, Ring());
+            ring.s0 = 0.3f; ring.s1 = 2.2f; ring.c0 = new Color(w.r, w.g, w.b, 0.6f); ring.c1 = new Color(w.r, w.g, w.b, 0f);
         }
 
         /// <summary>0.99.3 — El tornado arranca polvo y tierra del suelo: sube girando hacia él.</summary>
@@ -698,22 +721,11 @@ namespace Ratms.Networking
             }
         }
 
-        /// <summary>0.99.3 — Chapoteo en un charco (1 = se tira dentro, 0,2 = anda por él). Del color del agua del ambiente.</summary>
+        /// <summary>0.99.3 — Chapoteo en un charco (1 = se tira dentro, 0,2 = anda por él).</summary>
         public static void PoolSplash(Vector2 at, float k)
         {
-            var fx = I;
-            float top = WaterPools.SurfaceAt(at) ?? at.y;
-            at.y = top;
-            var bm = BiomeManager.Instance;
-            Color w = bm != null && bm.Current != null ? bm.Current.waterColor : new Color(0.35f, 0.7f, 0.95f);
-            w = Color.Lerp(w, Color.white, 0.35f); w.a = 1f;
-            for (int i = 0; i < Mathf.RoundToInt(4 + 26 * k); i++)
-            {
-                Vector2 v = new Vector2(Random.Range(-2.4f, 2.4f) * (0.4f + k), Random.Range(1.5f, 5.5f) * (0.35f + 0.65f * k));
-                ref var p = ref fx.New(at + new Vector2(Random.Range(-0.15f, 0.15f), 0.03f), v, Random.Range(0.4f, 0.9f), square);
-                p.gravity = 12f; p.s0 = p.s1 = Random.Range(1f, 2.6f) / 32f; p.collides = true;
-                p.c0 = Random.value < 0.35f ? new Color(0.95f, 0.98f, 1f, 1f) : w; p.fadeLate = true; p.stretch = 0.15f;
-            }
+            at.y = WaterPools.SurfaceAt(at) ?? at.y;
+            LiquidSpray.Water.Crown(at, k * 0.8f);
             if (k > 0.5f) Sfx.Play(Sfx.Id.Plip, 0.8f, 0.25f);
         }
 

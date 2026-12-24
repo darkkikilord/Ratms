@@ -292,7 +292,8 @@ namespace Ratms.World
             TerrainFeatures050.Apply(pixels, width, height, seed, terrain);
 
             // --- 4) Volcar al terreno ---
-            terrain.ApplyPixels(pixels, width, height);
+            terrain.ApplyPixels(pixels, width, height, lastBackdropLine);
+            LowerBackdropLine();
 
             // --- 5) Escanear puntos válidos para spawn ---
             //     Después de que ya tenemos el terreno con superficie, cuevas,
@@ -318,6 +319,20 @@ namespace Ratms.World
         ///  su borde brillante y su banda de hierba). Así también tienen hierba
         ///  el suelo de los túneles, las islas flotantes y lo alto de los arcos.
         /// </summary>
+
+        /// <summary>0.99.7: donde el suelo se ha hundido sobre una cueva, el fondo oscuro baja con él (en cuesta a los lados).</summary>
+        private void LowerBackdropLine()
+        {
+            var (from, to) = terrain.Settled;
+            if (to < from || lastBackdropLine == null) return;
+            for (int x = from; x <= to; x++)
+            {
+                int y = height - 1; while (y > 0 && !terrain.SolidPx(x, y)) y--;
+                lastBackdropLine[x] = Mathf.Min(lastBackdropLine[x], y - 24);
+            }
+            for (int x = from + 1; x < width && x <= to + 200; x++) lastBackdropLine[x] = Mathf.Min(lastBackdropLine[x], lastBackdropLine[x - 1] + 2);
+            for (int x = to - 1; x >= 0 && x >= from - 200; x--) lastBackdropLine[x] = Mathf.Min(lastBackdropLine[x], lastBackdropLine[x + 1] + 2);
+        }
 
         private Color32[] PaintWormsShape(out int[] heightLine)
         {

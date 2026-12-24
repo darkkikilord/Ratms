@@ -35,6 +35,7 @@ namespace Ratms.World
         private float cell, ox, oy;
         private byte[] water;      // 0 / 1
         private byte[] blood;      // sangre disuelta (0-255)
+        private byte[] fall;       // 0.99.7: > 0 = va cayendo (se pinta como chorro, no como charco)
         private bool[] solid, queued;
         private Queue<int> now = new(), next = new();
         private float acc;
@@ -67,7 +68,7 @@ namespace Ratms.World
             terrain = t; W = w; H = h;
             cell = DestructibleTerrain.WaterCell / t.PixelsPerUnit;
             ox = t.transform.position.x; oy = t.transform.position.y;
-            water = new byte[W * H]; blood = new byte[W * H]; solid = new bool[W * H]; queued = new bool[W * H];
+            water = new byte[W * H]; blood = new byte[W * H]; fall = new byte[W * H]; solid = new bool[W * H]; queued = new bool[W * H];
             now.Clear(); next.Clear();
             Count = 0; Version++;
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) solid[y * W + x] = t.BlocksWater(x, y);
@@ -119,7 +120,7 @@ namespace Ratms.World
         {
             for (int k = 0; k <= up && i < water.Length; k++, i += W)
             {
-                if (solid[i] || water[i] != 0) continue;
+                if (solid[i] || water[i] != 0 || LavaPools.Has(i)) continue;
                 water[i] = 1; blood[i] = 0; Count++;
                 Wake(i); dirty = true; levelDue = true; Version++;
                 return true;
@@ -142,6 +143,7 @@ namespace Ratms.World
                 int x = rng.Next(w.W), i = (w.H - 1) * w.W + x;
                 while (i >= 0 && !w.solid[i] && w.water[i] == 0) i -= w.W;
                 if (i < 0) continue;   // columna sin tierra: al mar
+                if (i + w.W < w.water.Length && LavaPools.Has(i + w.W)) { LavaPools.Wet(new Vector2(w.ox + (x + 0.5f) * w.cell, w.oy + (i / w.W + 1.5f) * w.cell), 0.5f); continue; }
                 w.Put(i + w.W, 0);
             }
         }
@@ -239,17 +241,27 @@ namespace Ratms.World
             for (int k = x - 1; k >= 0 && k >= x - Reach && !solid[up - x + k]; k--) Wake(up - x + k);
         }
 
-        private bool Free(int x, int y) => x >= 0 && x < W && (y < 0 || (!solid[y * W + x] && water[y * W + x] == 0));
+        private bool Free(int x, int y) => x >= 0 && x < W && (y < 0 || (!solid[y * W + x] && water[y * W + x] == 0 && !LavaPools.Has(y * W + x)));
+
+        /// <summary>¿Hay agua en esa casilla? (0.99.7: misma rejilla que la lava)</summary>
+        public static bool Has(int i) => Count > 0 && i >= 0 && i < instance.water.Length && instance.water[i] != 0;
+        /// <summary>0.99.7 — La lava de esa casilla se ha hecho roca: se evapora el agua que la tocaba.</summary>
+        public static void Drink(int i)
+        {
+            var w = instance;
+            if (w == null || Count == 0) return;
+            foreach (int j in new[] { i + w.W, i - 1, i + 1, i - w.W }) if (Has(j)) { w.Take(j); return; }
+        }
 
         private void Move(int from, int x, int y)
         {
-            byte b = blood[from];
-            water[from] = 0; blood[from] = 0;
+            byte b = blood[from], f = (byte)(y < from / W && x == from % W ? 6 : 0);
+            water[from] = 0; blood[from] = 0; fall[from] = 0;
             if (y < 0) Count--;   // se sale por abajo: al mar
             else
             {
                 int to = y * W + x;
-                water[to] = 1; blood[to] = b;
+                water[to] = 1; blood[to] = b; fall[to] = f;
                 Wake(to);
             }
             WakeAround(from);

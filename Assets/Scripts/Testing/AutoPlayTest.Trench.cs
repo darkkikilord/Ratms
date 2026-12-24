@@ -402,6 +402,7 @@ namespace Ratms.Testing
             float side = rat.FacingRight ? 1f : -1f;
             float x0 = h.BodyCenter.x - side * 2f, x1 = h.BodyCenter.x + side * length;
             Vector2 a = new Vector2(Mathf.Min(x0, x1), feet - 1.6f), b = new Vector2(Mathf.Max(x0, x1), feet - 0.03f);
+            LavaPools.TestDrain(h.BodyCenter, 14f);   // la lava del mapa se colaba en el suelo de la prueba
             DestructibleTerrain.TestFillRectWorld(a, b, new Color32(120, 84, 50, 255));
             // Aire encima (sin tocar a la rata: empezamos un poco por delante)
             float cx0 = h.BodyCenter.x + side * 0.6f;

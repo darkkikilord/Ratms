@@ -22,7 +22,7 @@ namespace Ratms.Networking
     {
         public struct TerrainOp : INetworkSerializable
         {
-            public byte k;          // 1 agujero · 2 pala · 3 sacos · 4 espuma · 5 derrumbe de cueva · 8 tierra que se derrumba (0.99.6)
+            public byte k;          // 1 agujero · 2 pala · 3 sacos · 4 espuma · 5 derrumbe de cueva · 8 tierra que se derrumba (0.99.6) · 9 lava que se hace roca (0.99.7)
             public Vector2 a, b, c;
             public float r;
             public int i0, i1, i2;
@@ -119,6 +119,7 @@ namespace Ratms.Networking
                 case 4: DestructibleTerrain.FillFoamAll(op.a, op.r); break;
                 case 5: DestructibleTerrain.FillRubbleAll(op.a, op.r, op.b, op.c); break;
                 case 8: if (t != null) t.Collapse(op.a, op.r, instant: true); break;   // 0.99.6
+                case 9: Quenched(t, op.i0, op.i1, op.i2, false); break;
             }
         }
 
@@ -129,6 +130,22 @@ namespace Ratms.Networking
         private void RecordFoam(Vector2 at, float r) => Record(new TerrainOp { k = 4, a = at, r = r });
         private void RecordCaveIn(Vector2 at, float r, Vector2 k0, Vector2 k1) => Record(new TerrainOp { k = 5, a = at, r = r, b = k0, c = k1 });
         private void RecordSlump(Vector2 at, float r) => Record(new TerrainOp { k = 8, a = at, r = r });
+
+        /// <summary>0.99.7 (Servidor) Agua y lava se tocan: hasta tres casillas de lava pasan a ser roca (-1 = ninguna).</summary>
+        public void ServerQuench(int a, int b, int c)
+        {
+            if (!IsServer) return;
+            Record(new TerrainOp { k = 9, i0 = a, i1 = b, i2 = c });
+            QuenchClientRpc(a, b, c);
+        }
+        [ClientRpc] private void QuenchClientRpc(int a, int b, int c) { if (LiveOk) Quenched(DestructibleTerrain.First, a, b, c, true); }
+
+        private static void Quenched(DestructibleTerrain t, int a, int b, int c, bool live)
+        {
+            if (t == null) return;
+            t.FillLavaRock(a); t.FillLavaRock(b); t.FillLavaRock(c);
+            LavaPools.Turned(a, live); LavaPools.Turned(b, false); LavaPools.Turned(c, false);
+        }
 
         /// <summary>(Servidor) Mapa nuevo: el historial empieza de cero.</summary>
         private void ClearHistory() => history.Clear();

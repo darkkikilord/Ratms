@@ -7,6 +7,13 @@ namespace Ratms.UI
     {
         private static IEnumerable<(string es, string en)> English096() => new (string, string)[]
         {
+            // 0.99.7: personalización de Primera línea
+            ("rojo", "red"), ("granate", "maroon"), ("naranja", "orange"), ("amarillo", "yellow"), ("limón", "lemon"), ("verde hierba", "grass green"), ("verde botella", "bottle green"), ("verde militar", "army green"), ("turquesa", "turquoise"), ("azul cielo", "sky blue"), ("azul marino", "navy"), ("azul noche", "midnight blue"), ("morado", "purple"), ("berenjena", "aubergine"), ("rosa chicle", "bubblegum pink"), ("rosa palo", "pale pink"), ("blanco", "white"), ("gris claro", "light grey"), ("gris oscuro", "dark grey"), ("negro", "black"), ("marrón", "brown"), ("chocolate", "chocolate"), ("beige", "beige"), ("crema", "cream"), ("oro", "gold"), ("plata", "silver"), ("cobre", "copper"), ("caqui", "khaki"), ("burdeos", "burgundy"), ("celeste neón", "neon blue"), ("coral", "coral"), ("Icono", "Icon"),
+            ("Copiar al equipo", "Copy to team"), ("Guardar conjunto", "Save outfit"), ("¿En cuál lo guardo?", "Save to which one?"), ("Conjunto {0}", "Outfit {0}"), ("Vacío", "Empty"),
+            ("Otra rata", "Another rat"), ("Distinta cada partida", "New one every match"), ("Buscar prenda", "Search items"), ("Nombre al azar", "Random name"), ("Tu equipo", "Your team"),
+            ("Constitución", "Build"), ("Pelaje", "Fur"), ("Color del pelo", "Fur colour"), ("Gorro", "Hat"), ("Orejas", "Ears"), ("Ojos", "Eyes"), ("Boca", "Mouth"), ("Marcas", "Marks"), ("Accesorio", "Accessory"),
+            ("Manchas", "Markings"), ("Color de las manchas", "Markings colour"), ("Voz", "Voice"), ("Tamaño: cabeza", "Size: head"), ("Tamaño: barriga", "Size: belly"), ("Tamaño: patas", "Size: legs"), ("Tamaño: cola", "Size: tail"),
+            ("Natural", "Natural"), ("Tono {0}", "Shade {0}"), ("Sin resultados", "No results"), ("Primer color", "Main colour"), ("Segundo color", "Second colour"), ("Aleatoria en cada partida", "Random every match"), ("Pintar a mano", "Paint by hand"),
             // 0.99.6: helicóptero, MOAB, gusano y derrumbes
             ("Helicóptero granadero", "Grenade chopper"), ("Helicóptero ametrallador", "Gunship"), ("MOAB", "MOAB"), ("Gusano de arena", "Sandworm"),
             ("ESPACIO: pides un helicóptero por radio y lo pilotas tú. ← → vuela, W/S apunta y ESPACIO suelta la granada.", "SPACE: radio in a chopper and fly it yourself. ← → to fly, W/S to aim and SPACE to drop the grenade."),

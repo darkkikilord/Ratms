@@ -17,6 +17,7 @@ param(
     [switch]$Rematch,   # 0.36.1: prueba de la revancha online
     [string]$Biome = "",
     [switch]$Coop,
+    [switch]$Lava,      # 0.99.7: mapa con lava y una MOAB
     [string]$UnityExe = "C:\Program Files\Unity\Hub\Editor\6000.0.50f1\Editor\Unity.exe",
     [int]$TimeoutSeconds = 300
 )
@@ -49,6 +50,7 @@ function Start-Game($role, $dir, $x) {
         "-screen-fullscreen", "0", "-screen-width", "960", "-screen-height", "540",
         "-logFile", "`"$(Join-Path $dir 'player.log')`"")
     if ($Biome -and $role -eq "host") { $a += @("-autoTestBiome", $Biome) }
+    if ($Lava) { $a += @("-autoTestLava") }
     if ($Coop) { $a += @("-autoTestCoop") }   # 0.26: host y cliente en el mismo bando   # el cliente lo recibe por red
     Start-Process -FilePath $buildExe -PassThru -ArgumentList $a
 }

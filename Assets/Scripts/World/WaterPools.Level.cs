@@ -66,7 +66,7 @@ namespace Ratms.World
         private readonly List<int> run = new();
         private float[] sums;
 
-        private bool IsSurface(int x, int y) => x >= 0 && x < W && y >= 0 && y < H - 1 && water[y * W + x] != 0 && water[(y + 1) * W + x] == 0 && !solid[(y + 1) * W + x];
+        private bool IsSurface(int x, int y) => x >= 0 && x < W && y >= 0 && y < H - 1 && water[y * W + x] != 0 && !Falls(y * W + x) && water[(y + 1) * W + x] == 0 && !solid[(y + 1) * W + x];
 
         /// <summary>
         ///  El dibujo no enseña los escalones de 4 píxeles: cada tramo de superficie se

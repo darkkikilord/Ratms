@@ -525,9 +525,9 @@ namespace Ratms.Testing
                         byte a = Ratms.World.DestructibleTerrain.AlphaAtWorld(new Vector2(x, y));
                         if (a == Ratms.World.DestructibleTerrain.HardAlpha) hard++;
                         else if (a == Ratms.World.DestructibleTerrain.MudAlpha) mud++;
-                        else if (a == Ratms.World.DestructibleTerrain.LavaAlpha) lava++;
                         else if (a == Ratms.World.DestructibleTerrain.QuicksandAlpha) sand++;
                     }
+            lava = Ratms.World.LavaPools.Count;
             int vents = Ratms.World.TerrainFeatures050.GeyserVents.Count;
             if (CameraFollow.Instance != null) CameraFollow.Instance.ToggleOverview();
             yield return new WaitForSeconds(1f);

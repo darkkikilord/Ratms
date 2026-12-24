@@ -96,9 +96,30 @@ namespace Ratms.World
                     int idx = y * textureWidth + x;
                     if (IsSolidPixel(pixels[idx])) continue;
                     pixels[idx] = FoamPixel(x, y, light, mid, dark, hole);
+                    Built(x, y);
                 }
             MarkSolidChanged(x0, y0, x1, y1);
-            AnchorPixelRect(x0, y0, x1, y1);   // 0.50: la espuma no se desploma
+            AnchorBuilt();   // 0.50: la espuma no se desploma
+            dirty = true;
+        }
+
+        /// <summary>0.99.7 — Lava apagada con agua: una casilla (4×4 px) de roca negra con vetas.</summary>
+        public void FillLavaRock(int waterCell)
+        {
+            if (pixels == null || waterCell < 0) return;
+            FlushPending();
+            int cols = textureWidth / WaterCell, x0 = waterCell % cols * WaterCell, y0 = waterCell / cols * WaterCell;
+            for (int y = y0; y < y0 + WaterCell && y < textureHeight; y++)
+                for (int x = x0; x < x0 + WaterCell; x++)
+                {
+                    int i = y * textureWidth + x;
+                    if (IsSolidPixel(pixels[i])) continue;
+                    int h = ((x / 3 * 73856093) ^ (y / 2 * 19349663)) & 15, v = 38 + h * 2 + (y == y0 + WaterCell - 1 ? 16 : 0);
+                    pixels[i] = h == 3 ? new Color32(104, 44, 30, 255) : new Color32((byte)(v + 6), (byte)v, (byte)(v + 4), 255);
+                    Built(x, y);
+                }
+            MarkSolidChanged(x0, y0, Mathf.Min(textureWidth - 1, x0 + WaterCell - 1), Mathf.Min(textureHeight - 1, y0 + WaterCell - 1));
+            AnchorBuilt();
             dirty = true;
         }
 

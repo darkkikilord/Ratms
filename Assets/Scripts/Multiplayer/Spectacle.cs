@@ -94,8 +94,8 @@ namespace Ratms.Networking
     // =====================================================================
     /// <summary>
     ///  0.27 — CÁMARA LENTA al reventar una rata. Desde la 0.30 no se ralentiza
-    ///  el juego en directo: la cámara se acerca y la cámara lenta se ve en la
-    ///  REPETICIÓN. Se puede quitar en Opciones; en las pruebas está apagada.
+    ///  el juego en directo: la cámara se acerca y la cámara lenta se ve en el
+    ///  GOLPE DE CÓMIC (<see cref="DeathReplay"/>). Se puede quitar en Opciones; en las pruebas está apagada.
     /// </summary>
     public class SlowMotion : MonoBehaviour
     {
@@ -118,13 +118,11 @@ namespace Ratms.Networking
         /// <summary>
         ///  0.30: ya NO se ralentiza el juego en directo (con Time.timeScale el
         ///  anfitrión iba lento y descuadraba los turnos). Ahora la cámara se
-        ///  acerca a la explosión y la CÁMARA LENTA se ve en la REPETICIÓN
-        ///  (<see cref="DeathReplay"/>) al acabar el turno.
+        ///  acerca a la explosión y la CÁMARA LENTA se ve en <see cref="DeathReplay"/>.
         /// </summary>
         private IEnumerator Run(Vector2 at)
         {
             CameraFollow.Instance?.FocusOnImpact(at, 1.4f);
-            DeathReplay.NoteDeath(at);
             yield break;
         }
 

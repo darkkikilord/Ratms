@@ -79,7 +79,7 @@ namespace Ratms.UI
             bool nar = Showtime.NarratorOn, nar2 = Sw("Narrador", nar); if (nar2 != nar) Showtime.NarratorOn = nar2;   // 0.97
             Pref("Frases de memes y política", "opt_memes");   // 0.39
             Pref("Temblor de cámara", "opt_shake");
-            Pref("Repetición a cámara lenta", "opt_slowmo");
+            Pref("Golpe de cómic al matar", "opt_slowmo");
             // 0.82: estadísticas anónimas de armas (Unity Analytics) para equilibrar
             bool st = WeaponTelemetry.Consent == 1, st2 = Sw("Enviar estadísticas anónimas", st); if (st2 != st) WeaponTelemetry.Consent = st2 ? 1 : 0;
             bool hi = ControlHints.Enabled, hi2 = Sw("Ayudas de controles", hi); if (hi2 != hi) ControlHints.Enabled = hi2;

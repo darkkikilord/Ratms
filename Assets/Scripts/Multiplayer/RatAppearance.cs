@@ -105,6 +105,7 @@ namespace Ratms.Networking
 
         /// <summary>Cuánta sangre ajena lleva encima (0-3).</summary>
         public int Splat => splat;
+        public int WoundLevel => wound;
 
         /// <summary>
         ///  Mancha a esta rata con sangre ajena (<paramref name="levels"/>

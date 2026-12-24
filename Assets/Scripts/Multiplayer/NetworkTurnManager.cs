@@ -362,13 +362,8 @@ namespace Ratms.Networking
 
             InTransition.Value = true;
             transitionTimer = transitionDelay;
-            // 0.30: si ha reventado alguna rata, la transición dura lo que la REPETICIÓN
-            if ((deathsThisTurn > 0 || bigHitsThisTurn > 0) && SlowMotion.Enabled) transitionTimer += DeathReplay.Length;
-            // 0.41: la repetición de una muerte empieza al reventar el TNT, que llega más tarde.
-            if (deathsThisTurn > 0 && DeathBlastNet.Value && SlowMotion.Enabled) transitionTimer += DeathBomb.Fuse;
+            transitionTimer = Mathf.Max(transitionTimer, ComicLeftServer());   // 1.0: que dé tiempo a ver el golpe de cómic
             transitionTimer += TakeChaosTransition();   // 0.84: cartas, bombardeo...
-            deathsThisTurn = 0;
-            bigHitsThisTurn = 0;
             CurrentTurnClientId.Value = ulong.MaxValue;
             CurrentRatId.Value = ulong.MaxValue;
             CurrentTeam.Value = -1;
@@ -378,6 +373,7 @@ namespace Ratms.Networking
         private void BeginNextTurnServer()
         {
             if (!IsServer || GameEnded.Value) return;
+            comicAt = -1f;   // turno nuevo: puede haber otro cómic
             SyncTeamsFromScene();
             foreach (var t in teams) if (!t.eliminated && !TeamAlive(t)) EliminateTeam(t);
             if (CheckVictoryServer()) return;
@@ -518,19 +514,9 @@ namespace Ratms.Networking
         private static readonly string[] SuicideLines = { "¡SE HA SUICIDADO!", "¡AUTOGOL!", "¡ESO NO SE APUNTA ASÍ!", "¡PREMIO DARWIN!" };
         private static readonly string[] FriendlyLines = { "¡FUEGO AMIGO!", "¡TRAICIÓN EN LA TRINCHERA!", "¡ERA DE LOS TUYOS!" };
 
-        private int deathsThisTurn;
-        /// <summary>0.34: golpes de ≥ <see cref="DeathReplay.BigHit"/> que no mataron (también tienen repetición).</summary>
-        private int bigHitsThisTurn;
-
-        public void NoteBigHitServer(NetworkPlayerMovement rat)
-        {
-            if (IsServer && rat != null && !rat.IsTestDummy) bigHitsThisTurn++;
-        }
-
         public void OnRatDiedServer(NetworkPlayerMovement rat)
         {
             if (!IsServer || !gameStarted) return;
-            if (!rat.IsTestDummy) deathsThisTurn++;
 
             // --- Avisos cómicos ---
             var shooter = CurrentRat != null ? CurrentRat : LastTurnRat;

@@ -235,6 +235,9 @@ namespace Ratms.UI
             // 0.96: modo tele (todo más grande para jugar desde el sofá)
             bool tvm = TrenchGUI.Toggle(new Rect(rx, y, colW, 38f), "Modo tele (todo más grande)", Accessibility.TvMode, tw);
             if (tvm != Accessibility.TvMode) Accessibility.TvMode = tvm;
+            y += 44f;
+            bool fl = TrenchGUI.Toggle(new Rect(rx, y, colW, 38f), "Destellos en los golpes", Ratms.Networking.ComicHit.Flashes, tw);
+            if (fl != Ratms.Networking.ComicHit.Flashes) Ratms.Networking.ComicHit.Flashes = fl;
 
             // ---------------- Botones ----------------
             if (TrenchGUI.Button(new Rect(r.x + 40f, r.yMax - 70f, 300f, 52f), "Restablecer todo"))

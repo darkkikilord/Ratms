@@ -1255,6 +1255,9 @@ namespace Ratms.Networking
         /// <summary>0.99.6 (Dueño) El arma larga ha terminado: el turno acaba dentro de <paramref name="seconds"/>.</summary>
         public void EndTurnIn(float seconds) { if (IsOwner && endTurnTimer >= 0f) endTurnTimer = seconds; }
 
+        /// <summary>1.0 (Dueño) ¿Ya ha disparado y el turno acaba en menos de <paramref name="seconds"/>?</summary>
+        public bool TurnEndingWithin(float seconds) => endTurnTimer >= 0f && endTurnTimer <= seconds;
+
         private void ScheduleEndTurn(float seconds)
         {
             endTurnTimer = seconds;

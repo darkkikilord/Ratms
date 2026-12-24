@@ -29,6 +29,7 @@ namespace Ratms.Networking
         public void ServerMoab(Vector2 at)
         {
             if (!IsServer) return;
+            noComic = true;
             foreach (var h in new List<NetworkHealth>(LivingRats()))
             {
                 float d = h.BlastDistance(at);
@@ -40,6 +41,7 @@ namespace Ratms.Networking
                 h.ApplyDamageServer(Mathf.CeilToInt(MoabDamage * k), b, DamageType.Explosion, at);
                 h.ApplyKnockbackClientRpc((away.normalized + Vector2.up * 0.8f).normalized * Mathf.Lerp(5f, 12f, k), 0.8f);
             }
+            noComic = false;
             MoabBoomClientRpc(at);
             NetworkDestructibleTerrain.Instance?.ServerCarveAt(at + Vector2.down * 1.8f, MoabCrater);   // hondo: luego las paredes se desmoronan
             var z = new RadZone { id = ++nextRad, at = at + Vector2.down * 2.4f, turns = RadTurns + 1 };   // centrada en el cráter

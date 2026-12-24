@@ -114,6 +114,14 @@ namespace Ratms.Testing
                 yield break;
             }
 
+            // 1.0: "-Role comic" (con -autoTestSlowmo) enseña los once golpes de cómic
+            if (GetArg("-autoTestRole") == "comic")
+            {
+                yield return RunComic(rat, tm, (l, d) => Prepare(l, d), () => dh, Select);
+                Finish(null);
+                yield break;
+            }
+
             // 0.99.9: "-Role define" enseña la rata a la definición nueva y su sangre
             if (GetArg("-autoTestRole") == "define")
             {

@@ -622,6 +622,12 @@ namespace Ratms.Networking
 
         /// <summary>Icono grande del arma (0.99.2: los de la forja, ver <see cref="WeaponIcons"/>).</summary>
         public static Sprite IconOf(WeaponId id) => WeaponIcons.Get(id);
+        /// <summary>1.0: el nombre a secas (sin lo de los paréntesis), ya traducido.</summary>
+        public string PlainName(WeaponId id)
+        {
+            foreach (var e in weapons) if (e.id == id) { string s = e.displayName; int i = s.IndexOf(" (", System.StringComparison.Ordinal); return Ratms.UI.Loc.T(i > 0 ? s.Substring(0, i) : s); }
+            return null;
+        }
 
         // ---------- 0.20: cuadrícula por grupos + ficha de "cómo se usa" ----------
         // Orden y grupos del panel (como la caja de armas de Worms).

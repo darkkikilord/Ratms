@@ -385,9 +385,6 @@ namespace Ratms.Networking
             int lost = CurrentHealth.Value - newHp;
             CurrentHealth.Value = newHp;
             OnDamagedServer?.Invoke(this, lost);
-            // 0.34: un golpazo también alarga la transición (hay repetición).
-            if (newHp > 0 && amount >= DeathReplay.BigHit && NetworkTurnManager.Instance != null)
-                NetworkTurnManager.Instance.NoteBigHitServer(GetComponent<NetworkPlayerMovement>());
 
             // Propagamos el popup a todos los clientes (incluido el dueño).
             // Mandamos el tipo como byte para minimizar el tamaño del paquete.
@@ -403,8 +400,9 @@ namespace Ratms.Networking
                 // 0.50: CÓMO muere (decapitada, partida, quemada, ahogada, electrocutada...).
                 // Se avisa ANTES de IsDead (las RPC llegan antes que las variables de red).
                 byte style = DecideDeathStyle(type, amount, hitPoint, source);
-                DeathStyleClientRpc(style);
-                if (type != DamageType.Water && style == DeathNormal && tmD != null && tmD.DeathBlastNet.Value)
+                bool tnt = type != DamageType.Water && style == DeathNormal && tmD != null && tmD.DeathBlastNet.Value;
+                DeathStyleClientRpc(style, tmD != null ? tmD.NextComicServer(type, tnt) : ComicHit.None);
+                if (tnt)
                     tmD.ScheduleDeathBlastServer(BodyCenter);
                 IsDead.Value = true;
                 OnDiedServer?.Invoke(this);
@@ -540,11 +538,6 @@ namespace Ratms.Networking
             if (look != null) look.HitFlash();
             // Golpe fuerte: salpica a las ratas que estén pegadas.
             if (amount >= 20) RatAppearance.SplatterAround(BodyCenter, amount >= 40 ? 1.8f : 1.3f, gameObject, 1);
-            // 0.34: GOLPAZO sin matar → también tiene repetición.
-            if (!lethal && amount >= DeathReplay.BigHit)
-            {
-                DeathReplay.NoteMoment(BodyCenter, Ratms.UI.Loc.F("¡Qué golpazo! {0} de daño", amount));
-            }
             if (!lethal)
             {
                 Sfx.Play(Sfx.Id.Ouch, 0.25f, 0.15f);   // golpe sordo; el quejido es la voz de la rata
@@ -623,6 +616,12 @@ namespace Ratms.Networking
             // 0.35: hoja de servicios (bajas, muertes, logros) de este PC.
             Career.OnRatDied(GetComponent<NetworkPlayerMovement>(), CurrentTurnRat(), lastDamageType);
             OnDiedClient?.Invoke(this, CurrentTurnRat(), lastDamageType);   // 0.97: narrador, kill feed, rachas
+            // 1.0: el golpe de cómic (antes de apagar la rata, que hay que dibujarla)
+            {
+                var tmC = NetworkTurnManager.Instance;
+                bool tnt = lastDamageType != DamageType.Water && pendingDeathStyle == DeathNormal && tmC != null && tmC.DeathBlastNet.Value;
+                DeathReplay.NoteDeath(this, CurrentTurnRat(), lastDamageType, pendingComic, tnt);
+            }
             // Muerte en tierra: REVIENTA (gore) + lápida + frase de humor negro.
             // En el agua no: ya hay salpicadura.
             if (pendingDeathStyle != DeathNormal && GoreDeath050(BodyCenter))
@@ -667,13 +666,7 @@ namespace Ratms.Networking
                 Sfx.GoreDeath();   // 0.39: reventón + squelch + lluvia de gotas (¡qué gustazo!)
                 var mvD = GetComponent<NetworkPlayerMovement>();
                 Fx.Gravestone(b, mvD != null ? mvD.RatName.Value.ToString() : null, (int)(NetworkObjectId % 3), Epitaph());
-                // 0.34: rótulo de la repetición ("¡X revienta a Y!")
-                string victimName = mvD != null ? mvD.RatName.Value.ToString() : "";
-                var killer = CurrentTurnRat();
-                DeathReplay.SetNextCaption(killer != null && killer.gameObject != gameObject
-                    ? Ratms.UI.Loc.F("¡{0} revienta a {1}!", killer.RatName.Value.ToString(), victimName)
-                    : Ratms.UI.Loc.F("¡{0} revienta!", victimName));
-                SlowMotion.Trigger(b);   // 0.27: ¡cámara lenta!
+                SlowMotion.Trigger(b);   // la cámara se acerca
                 if (PlayerPrefs.GetInt("opt_laughs", 1) == 1)
                     WorldDamagePopup.SpawnImpact(b + Vector2.up * 1.3f, RatLines.Mix(DeathQuips, RatLines.MemeDeath), new Color(0.95f, 0.25f, 0.2f));
             }

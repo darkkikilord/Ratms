@@ -45,7 +45,7 @@ namespace Ratms.Networking
             // y generaría una malla con el placeholder por defecto (la "T" que
             // estabas viendo). Con el GO desactivado, TMP no arranca hasta que
             // termine la configuración y le pongamos el texto bueno.
-            labelGO = new GameObject("HealthLabel");
+            labelGO = new GameObject("HealthLabel") { layer = DeathReplay.LabelLayer };
             labelGO.SetActive(false);
             // OJO: NO lo hacemos hijo de la rata. Si lo fuésemos, cuando la
             // rata se flipea (scale.x = -1 para mirar a la izquierda) el label

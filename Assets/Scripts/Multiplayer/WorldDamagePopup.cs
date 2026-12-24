@@ -59,7 +59,7 @@ namespace Ratms.Networking
             // una Z que pasaba a estar DETRÁS de la cámara → invisible.
             float z = ZPosition;
 
-            var go = new GameObject("WorldImpactPopup");
+            var go = new GameObject("WorldImpactPopup") { layer = DeathReplay.LabelLayer };
             go.SetActive(false);
             go.transform.position = new Vector3(worldPos.x, worldPos.y + 0.4f, z);
 
@@ -119,7 +119,7 @@ namespace Ratms.Networking
             // por defecto que aparecía como "T". Cuando todo esté configurado,
             // activamos el GameObject de golpe y TMP arranca con el texto YA
             // bien puesto.
-            var go = new GameObject("WorldDamagePopup");
+            var go = new GameObject("WorldDamagePopup") { layer = DeathReplay.LabelLayer };
             go.SetActive(false);
             go.transform.position = new Vector3(worldPos.x, worldPos.y + 0.4f, z);
 

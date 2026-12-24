@@ -52,7 +52,8 @@ namespace Ratms.Networking
         }
 
         [ClientRpc]
-        private void DeathStyleClientRpc(byte style) => pendingDeathStyle = style;
+        private void DeathStyleClientRpc(byte style, byte comic) { pendingDeathStyle = style; pendingComic = comic; }
+        private byte pendingComic = ComicHit.None;   // 1.0: el golpe de cómic que toca (ver NetworkTurnManager.Comic.cs)
 
         /// <summary>(Todos) Dibuja la muerte especial. false = que haga la de siempre.</summary>
         private bool GoreDeath050(Vector2 b)
@@ -82,18 +83,6 @@ namespace Ratms.Networking
             var mv = GetComponent<NetworkPlayerMovement>();
             string victim = mv != null ? mv.RatName.Value.ToString() : "";
             if (!sea) Fx.Gravestone(b, victim, (int)(NetworkObjectId % 3), Epitaph());
-            var killer = CurrentTurnRat();
-            bool other = killer != null && killer.gameObject != gameObject;
-            string k = other ? killer.RatName.Value.ToString() : null;
-            string cap = st switch
-            {
-                DeathDecap => other ? Ratms.UI.Loc.F("¡{0} decapita a {1}!", k, victim) : Ratms.UI.Loc.F("¡{0} pierde la cabeza!", victim),
-                DeathSplit => other ? Ratms.UI.Loc.F("¡{0} parte en dos a {1}!", k, victim) : Ratms.UI.Loc.F("¡{0}, partida en dos!", victim),
-                DeathBurned => other ? Ratms.UI.Loc.F("¡{0} achicharra a {1}!", k, victim) : Ratms.UI.Loc.F("¡{0}, a la parrilla!", victim),
-                DeathFried => Ratms.UI.Loc.F("¡{0}, frita por un rayo!", victim),
-                _ => other ? Ratms.UI.Loc.F("¡{0} ahoga a {1}!", k, victim) : Ratms.UI.Loc.F("¡{0} se ahoga!", victim),
-            };
-            DeathReplay.SetNextCaption(cap);
             if (st == DeathDecap || st == DeathSplit || st == DeathFried) SlowMotion.Trigger(b);
             if (PlayerPrefs.GetInt("opt_laughs", 1) == 1 && st != DeathDrowned)
                 WorldDamagePopup.SpawnImpact(b + Vector2.up * 1.3f, RatLines.Mix(DeathQuips, RatLines.MemeDeath), new Color(0.95f, 0.25f, 0.2f));

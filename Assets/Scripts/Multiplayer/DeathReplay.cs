@@ -8,61 +8,51 @@ using UnityEngine.Rendering.Universal;
 namespace Ratms.Networking
 {
     /// <summary>
-    ///  0.30 — REPETICIÓN cuando revienta una rata (como la de Worms).
+    ///  1.0 — GOLPE DE CÓMIC cuando muere una rata (antes, la repetición de la 0.30).
     ///
-    ///  Cómo funciona (todo LOCAL, en cada PC):
-    ///   1. Grabamos SIEMPRE los últimos ~3,7 s de la pantalla: 30 fotos por
-    ///      segundo en un anillo de RenderTextures. Es lo que se vio de verdad:
-    ///      terreno, explosión, vísceras...
-    ///      0.31: la resolución ya no es 640 px fijos (se veía borroso a pantalla
-    ///      completa): es la de la pantalla si cabe en la memoria de la gráfica
-    ///      (<see cref="PickWidth"/>), y al reproducir se FUNDE cada foto con la
-    ///      siguiente, así la cámara lenta no va a saltos.
-    ///   2. Al morir una rata (<see cref="NoteDeath"/>) seguimos grabando 1,4 s
-    ///      más para pillar la explosión entera y luego CONGELAMOS el anillo.
-    ///   3. Cuando el turno acaba (transición) se reproduce: 1,6 s a velocidad
-    ///      normal y, desde un poco antes de la muerte, a CÁMARA LENTA (×0,4),
-    ///      con franjas de cine y el rótulo "REPETICIÓN".
-    ///   El servidor alarga la transición del turno lo que dura la repetición
-    ///   (<see cref="Length"/>) para que nadie se pierda el turno siguiente.
-    ///   Cualquier tecla o clic la salta; si empieza TU turno, se corta sola.
+    ///  El juego NO se frena: con Time.timeScale el anfitrión iba lento y descuadraba los
+    ///  turnos. Se frena solo lo que se VE, como la tele cuando la pausas y luego sigue:
+    ///   1. Grabamos SIEMPRE los últimos segundos de la cámara del juego en un anillo de
+    ///      RenderTextures (30 fotos por segundo, sin marcadores).
+    ///   2. Al morir una rata (<see cref="NoteDeath"/>) la imagen vuelve atrás un momento y llega
+    ///      al golpe cada vez más despacio (<see cref="SlowPlain"/>).
+    ///   3. Sale el cómic (<see cref="ComicHit"/>: once, al azar, el mismo en todos los PCs).
+    ///   4. Sigue la grabación desde el golpe (<see cref="AfterSeconds"/>) y volvemos al directo.
+    ///  Si la rata revienta con TNT, lo que se ve después del cómic es el reventón.
     ///
-    ///  Se apaga en Opciones ("Repetición a cámara lenta...", <c>opt_slowmo</c>)
-    ///  y en las pruebas automáticas (salvo <c>-autoTestSlowmo</c>).
-    ///
-    ///  0.34:
-    ///   • Graba SOLO LA CÁMARA DEL JUEGO (una segunda pasada de render a una
-    ///     textura, <c>SubmitRenderRequest</c> de URP): antes era una foto de la
-    ///     pantalla y salían el reloj, las barras... de aquel momento.
-    ///     Si la gráfica no lo admite, vuelve a la foto de pantalla.
-    ///   • Rótulo de la jugada: "¡X revienta a Y!" (<see cref="NoteDeath"/>).
-    ///   • También hay repetición de los GOLPAZOS (≥ <see cref="BigHit"/> sin matar).
-    ///   • Tecla G durante la repetición: se guarda como GIF animado en
-    ///     Documentos\Ratms Repeticiones (<see cref="GifWriter"/>, en otro hilo).
+    ///  Empieza al momento; pero si la rata del turno es tuya y sigue a lo suyo (ráfagas, el
+    ///  helicóptero, el gusano), espera a que acabe para no taparte. El servidor alarga la
+    ///  transición lo justo (NetworkTurnManager.Comic.cs). Cualquier tecla lo salta y G lo guarda
+    ///  como GIF en Documentos\Ratms Repeticiones. Se apaga en Opciones (<c>opt_slowmo</c>) y en
+    ///  las pruebas automáticas (salvo <c>-autoTestSlowmo</c>).
     /// </summary>
-    public class DeathReplay : MonoBehaviour
+    public class DeathReplay : MonoBehaviour, ComicHit.IFilm
     {
-        public const float Before = 2.0f;       // segundos antes de la muerte
-        public const float After = 1.4f;        // segundos después
-        public const float SlowFrom = 0.4f;     // empieza la cámara lenta este rato antes
-        public const float SlowSpeed = 0.4f;
-        /// <summary>Lo que dura la repetición entera (en segundos reales).</summary>
-        public const float Length = (Before - SlowFrom) + (SlowFrom + After) / SlowSpeed + 0.4f;
+        /// <summary>Lo que dura la cámara lenta (con TNT, algo más: hay que esperar a que reviente para enseñarlo).</summary>
+        public const float SlowPlain = 1.15f, SlowBomb = DeathBomb.Fuse + 0.05f;
+        /// <summary>Lo que se ve de después del golpe, sumando lo que ya haya salido de fondo.</summary>
+        public const float AfterSeconds = 1.2f;
+        private const float Before = 1f;   // lo que se vuelve atrás, como mucho
 
-        /// <summary>Daño a partir del cual un golpe que NO mata también tiene repetición.</summary>
-        public const int BigHit = 50;
+        /// <summary>Lo que dura todo (segundos reales).</summary>
+        public static float Length(byte comic, bool bomb) => comic >= ComicHit.Count ? 0f : (bomb ? SlowBomb : SlowPlain) + ComicHit.Seconds(comic) + Mathf.Max(0.3f, AfterSeconds - ComicHit.Used(comic));
+
+        /// <summary>Capa de los letreros del mundo (daño, frases, nombre y vida): se ven en el juego, pero no se graban.</summary>
+        public const int LabelLayer = 1;   // TransparentFX
 
         private const int Fps = 30;
-        private const int Frames = (int)((Before + After + 0.3f) * Fps);
+        private const int Frames = (int)((Before + AfterSeconds + 0.4f) * Fps);
         /// <summary>Ancho mínimo y máximo de la grabación (px).</summary>
         private const int MinWidth = 800, MaxWidth = 1920;
 
         private static DeathReplay instance;
         public static bool Playing => instance != null && instance.state == State.Playing;
-        /// <summary>Para las pruebas: ¿hay una repetición grabada esperando?</summary>
-        public static bool HasPending => instance != null && (instance.state == State.Waiting || instance.state == State.Ready);
+        /// <summary>Para las pruebas: ¿hay un cómic esperando a que acabe el turno?</summary>
+        public static bool HasPending => instance != null && instance.state == State.Waiting;
+        /// <summary>Para las pruebas: el último cómic que ha salido entero o a medias (o None).</summary>
+        public static byte LastShown { get; private set; } = ComicHit.None;
 
-        private enum State { Recording, Waiting, Ready, Playing }
+        private enum State { Recording, Waiting, Playing }
         private State state;
 
         private RenderTexture[] ring;
@@ -73,12 +63,17 @@ namespace Ratms.Networking
         private RenderTexture grab;
         /// <summary>Destino del render de la cámara (con profundidad); luego se copia al anillo.</summary>
         private RenderTexture camTarget;
-        /// <summary>¿La foto está boca abajo? (las fotos de pantalla en Direct3D sí; el render de cámara no).</summary>
-        private bool[] flipped;
         private bool cameraPath = true;
         private float nextCapture;
-        private string caption;
-        private static string pendingCaption;
+
+        // El golpe que se está contando
+        private ComicHit comic;
+        private float hitAt, slow, playT, lastT, lastReal;   // playT: segundos desde que empezó
+        private Vector2 where;
+        private bool bomb;
+        private ulong turnOf;   // de quién era el turno en el golpe (MaxValue: ya había acabado)
+        private System.Func<ComicHit> build;   // se dibuja al fotograma siguiente
+        private RenderTexture page;
 
         // Guardar GIF
         private bool saving;
@@ -88,8 +83,6 @@ namespace Ratms.Networking
         public static string LastGifPath { get; private set; }
         public static bool SavingGif => instance != null && instance.saving;
 
-        private float deathAt, readyAt, vt, lastReal;
-        private bool boomPlayed;
         private bool flip;
 
         private static float holdUntil;
@@ -102,33 +95,63 @@ namespace Ratms.Networking
             instance = new GameObject("Repeticion").AddComponent<DeathReplay>();
         }
 
-        /// <summary>(Todos los PCs) Una rata acaba de morir: guardar la jugada.</summary>
-        public static void NoteDeath(Vector2 at) => NoteMoment(at, pendingCaption);
-
         /// <summary>
-        ///  (Todos los PCs) Momento digno de repetición en <paramref name="at"/>
-        ///  con un rótulo opcional. Si ya hay una jugada guardada, gana la primera.
+        ///  (Todos los PCs) La rata <paramref name="h"/> acaba de morir a manos de <paramref name="by"/>.
+        ///  <paramref name="kind"/> = el cómic que ha elegido el servidor (None = sin cómic).
         /// </summary>
-        public static void NoteMoment(Vector2 at, string text)
+        public static void NoteDeath(NetworkHealth h, NetworkPlayerMovement by, DamageType type, byte kind, bool bomb)
         {
-            pendingCaption = null;
-            if (!SlowMotion.Enabled) return;
+            if (kind >= ComicHit.Count || !SlowMotion.Enabled || !ComicPen.Ready) return;
             Ensure();
-            if (instance == null || instance.state != State.Recording || instance.count < Fps) return;
-            instance.state = State.Waiting;
-            instance.deathAt = Time.unscaledTime;
-            instance.caption = text;
+            var me = instance;
+            var look = h.GetComponent<RatAppearance>();
+            if (me == null || look == null || me.state != State.Recording || me.saving || me.count < 6) return;
+            var mv = h.GetComponent<NetworkPlayerMovement>();
+            if (by == mv) by = null;
+            // Se apunta todo ya: la rata se apaga en este mismo fotograma
+            var c = new ComicHit
+            {
+                kind = ComicHit.ForThisPc(kind), type = type, seed = (int)(h.NetworkObjectId * 7 + kind),
+                victimName = mv != null ? mv.RatName.Value.ToString() : "", victimRight = mv == null || mv.FacingRight,
+            };
+            RatLook vl = look.Look; RatStyle vs = look.Style; Color32 vt = look.Team; int wound = look.WoundLevel; byte inj = h.Injuries.Value;
+            var kl = by != null ? by.GetComponent<RatAppearance>() : null;
+            RatLook al = default; RatStyle ast = RatStyle.None; Color32 at = default;
+            if (kl != null)
+            {
+                al = kl.Look; ast = kl.Style; at = kl.Team;
+                var menu = by.GetComponent<WeaponsMenuUI>();
+                var id = menu != null ? menu.SelectedWeapon : WeaponsMenuUI.WeaponId.None;
+                if (id != WeaponsMenuUI.WeaponId.None) { c.weapon = WeaponsMenuUI.IconOf(id); c.weaponName = menu.PlainName(id); }
+            }
+            bool hasKiller = kl != null;
+            me.build = () =>
+            {
+                c.victim = RatAppearance.ForComic(vl, vs, vt, wound, inj, parts: true);
+                if (hasKiller) c.killer = RatAppearance.ForComic(al, ast, at, 0, 0, parts: false);
+                if (c.kind == ComicHit.Jury)
+                {
+                    var r = new System.Random(c.seed);
+                    var tall = new[] { RatLook.BodyType.Flaca, RatLook.BodyType.Gigante, RatLook.BodyType.Musculosa, RatLook.BodyType.Flaca };   // las bajitas no asoman por la mesa
+                    c.jury = new ComicRat[3];
+                    for (int i = 0; i < 3; i++) c.jury[i] = RatAppearance.ForComic(RatLook.Random(r, (int)tall[(i + c.seed) & 3]), RatStyle.None, new Color32(245, 194, 58, 255), 0, 0, parts: false);
+                }
+                return c;
+            };
+            var tm = NetworkTurnManager.Instance;
+            me.turnOf = tm != null && !tm.InTransition.Value ? tm.CurrentRatId.Value : ulong.MaxValue;
+            me.hitAt = Time.unscaledTime;
+            me.where = h.BodyCenter;
+            me.bomb = bomb;
+            me.slow = bomb ? SlowBomb : SlowPlain;
+            me.state = State.Waiting;
         }
-
-        /// <summary>El rótulo de la PRÓXIMA muerte (lo pone NetworkHealth justo antes de la cámara lenta).</summary>
-        public static void SetNextCaption(string text) => pendingCaption = text;
 
         private void Awake()
         {
             ring = new RenderTexture[Frames];
             times = new float[Frames];
             camAt = new Vector3[Frames];
-            flipped = new bool[Frames];
             float aspect = Mathf.Max(1f, (float)Screen.width / Mathf.Max(1, Screen.height));
             int width = PickWidth(aspect);
             int h = Mathf.RoundToInt(width / aspect);
@@ -140,6 +163,8 @@ namespace Ratms.Networking
             }
             camTarget = new RenderTexture(width, h, 24, RenderTextureFormat.ARGB32);
             camTarget.Create();
+            page = new RenderTexture(Mathf.RoundToInt(1080 * aspect), 1080, 0, RenderTextureFormat.ARGB32);
+            page.Create();
             // En Direct3D la foto de la pantalla sale boca abajo.
             flip = SystemInfo.graphicsUVStartsAtTop;
             StartCoroutine(Record());
@@ -166,6 +191,8 @@ namespace Ratms.Networking
             if (ring != null) foreach (var r in ring) if (r != null) r.Release();
             if (grab != null) grab.Release();
             if (camTarget != null) camTarget.Release();
+            if (page != null) page.Release();
+            comic?.Dispose();
             if (instance == this) instance = null;
         }
 
@@ -176,25 +203,33 @@ namespace Ratms.Networking
             {
                 yield return eof;
                 if (cameraPath) continue;   // se graba en LateUpdate (render de la cámara)
-                if (state != State.Recording && state != State.Waiting) continue;
+                if (!Wanted(Time.unscaledTime)) continue;
                 if (Time.unscaledTime < nextCapture || Time.unscaledTime < holdUntil) continue;
                 var tm = NetworkTurnManager.Instance;
                 if (tm == null || !tm.IsSpawned) continue;
                 nextCapture = Time.unscaledTime + 1f / Fps;
-                flipped[head] = flip;
                 if (grab == null || grab.width != Screen.width || grab.height != Screen.height)
                 {
                     if (grab != null) grab.Release();
                     grab = new RenderTexture(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
                 }
                 ScreenCapture.CaptureScreenshotIntoRenderTexture(grab);
-                Graphics.Blit(grab, ring[head]);
+                if (flip) Graphics.Blit(grab, ring[head], new Vector2(1f, -1f), new Vector2(0f, 1f)); else Graphics.Blit(grab, ring[head]);
                 times[head] = Time.unscaledTime;
                 var cam = Camera.main;
                 camAt[head] = cam != null ? new Vector3(cam.transform.position.x, cam.transform.position.y, cam.orthographicSize) : Vector3.zero;
                 head = (head + 1) % Frames;
                 count = Mathf.Min(count + 1, Frames);
             }
+        }
+
+        /// <summary>¿Hace falta esta foto? Tras el golpe solo se guarda lo que luego se va a ver.</summary>
+        private bool Wanted(float now)
+        {
+            if (saving && state == State.Recording) return false;
+            if (state == State.Recording) return true;
+            float h = now - hitAt, from = bomb ? DeathBomb.Fuse - 0.1f : 0f;
+            return h <= 0.06f || (h >= from && h <= from + AfterSeconds + 0.2f);
         }
 
         /// <summary>
@@ -205,21 +240,24 @@ namespace Ratms.Networking
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: DeathReplay.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!cameraPath) return;
-            if (state != State.Recording && state != State.Waiting) return;
+            if (!Wanted(Time.unscaledTime)) return;
             if (Time.unscaledTime < nextCapture || Time.unscaledTime < holdUntil) return;
             var tm = NetworkTurnManager.Instance;
             if (tm == null || !tm.IsSpawned) return;
             var cam = Camera.main;
             if (cam == null) return;
             nextCapture = Time.unscaledTime + 1f / Fps;
-            if (!RenderCamera(cam))
+            int mask = cam.cullingMask;
+            cam.cullingMask = mask & ~(1 << LabelLayer);
+            bool drawn = RenderCamera(cam);
+            cam.cullingMask = mask;
+            if (!drawn)
             {
                 cameraPath = false;   // a la antigua: foto de la pantalla
                 Debug.Log("[Repetición] La cámara no admite render a textura: grabo la pantalla.");
                 return;
             }
             Graphics.Blit(camTarget, ring[head]);
-            flipped[head] = false;
             times[head] = Time.unscaledTime;
             camAt[head] = new Vector3(cam.transform.position.x, cam.transform.position.y, cam.orthographicSize);
             head = (head + 1) % Frames;
@@ -283,54 +321,106 @@ namespace Ratms.Networking
         private void Update()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: DeathReplay.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            if (state == State.Recording) return;
             var tm = NetworkTurnManager.Instance;
-            switch (state)
+            if (tm == null) { End(); return; }
+            if (build != null)
             {
-                case State.Waiting:
-                    if (Time.unscaledTime >= deathAt + After) { state = State.Ready; readyAt = Time.unscaledTime; }
-                    break;
-                case State.Ready:
-                    // Se pone al acabar el turno (o al acabar la partida); si el
-                    // turno sigue mucho rato, se descarta para no estorbar.
-                    if (tm != null && (tm.InTransition.Value || tm.GameEnded.Value)) Begin();
-                    else if (Time.unscaledTime - readyAt > 15f || tm == null) state = State.Recording;
-                    break;
-                case State.Playing:
-                {
-                    float dt = Time.unscaledTime - lastReal;
-                    lastReal = Time.unscaledTime;
-                    bool slow = vt >= deathAt - SlowFrom;
-                    vt += dt * (slow ? SlowSpeed : 1f);
-                    if (!boomPlayed && vt >= deathAt) { boomPlayed = true; Sfx.PlayPitched(Sfx.Id.BigExplosion, 0.8f, 0.55f); }
-                    bool myTurn = tm != null && !tm.InTransition.Value && tm.CurrentRat != null && tm.CurrentRat.IsOwner;
-                    if (Input.GetKeyDown(KeyCode.G) && !saving) StartCoroutine(SaveGif());
-                    bool skip = (Input.anyKeyDown || Ratms.UI.Pad.AnyDown() != Ratms.UI.Pad.Btn.None) && !Input.GetKeyDown(KeyCode.G) && vt > deathAt - Before + 0.3f;
-                    if (vt >= deathAt + After || myTurn || skip || tm == null) End();
-                    break;
-                }
+                if (Time.unscaledTime <= hitAt) return;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                comic = build(); build = null;
+                Debug.Log($"[Cómic] Dibujos listos en {sw.ElapsedMilliseconds} ms");
+                return;
             }
+            var cur = tm.CurrentRat;
+            bool mine = !tm.InTransition.Value && !tm.GameEnded.Value && cur != null && cur.IsOwner;
+            if (tm.InTransition.Value || (cur != null && cur.NetworkObjectId != turnOf)) turnOf = ulong.MaxValue;
+            if (state == State.Waiting)
+            {
+                // Tu rata sigue disparando o conduciendo algo: mejor cuando termine
+                if (mine && !cur.TurnEndingWithin(2.3f)) { if (Time.unscaledTime - hitAt > 15f) End(); return; }
+                state = State.Playing;
+                playT = 0f; lastT = -slow - 1f;
+                lastReal = Time.unscaledTime;
+                LastShown = comic.kind;
+                Debug.Log($"[Cómic] {comic.kind} para {comic.victimName} ({comic.type}, TNT={bomb}), {Time.unscaledTime - hitAt:0.00} s después del golpe");
+            }
+            playT += Mathf.Min(0.1f, Time.unscaledTime - lastReal);   // un tirón no se come el golpe
+            lastReal = Time.unscaledTime;
+            float t = playT - slow;
+            foreach (var (at, id, vol, pitch) in comic.Cues()) if (at > lastT && at <= t) Sfx.PlayPitched(id, vol, pitch);
+            if (bomb && lastT < Shown && t >= Shown) Sfx.PlayPitched(Sfx.Id.BigExplosion, 0.6f, 0.8f);
+            lastT = t;
+            if (Input.GetKeyDown(KeyCode.G) && !saving) StartCoroutine(SaveGif());
+            bool skip = playT > 1f && !Input.GetKeyDown(KeyCode.G) && (Input.anyKeyDown || Ratms.UI.Pad.AnyDown() != Ratms.UI.Pad.Btn.None);
+            bool newTurn = mine && turnOf == ulong.MaxValue;   // ya te toca: fuera
+            if (t >= Total || skip || newTurn) { End(); return; }
+            Render(page, t);
         }
 
-        private void Begin()
+        private float Shown => ComicHit.Seconds(comic.kind);
+        private float Total => Shown + Mathf.Max(0.3f, AfterSeconds - ComicHit.Used(comic.kind));
+
+        /// <summary>Dibuja el instante <paramref name="t"/> (segundos desde el golpe) en <paramref name="to"/>.</summary>
+        private void Render(RenderTexture to, float t)
         {
-            state = State.Playing;
-            vt = deathAt - Before;
-            lastReal = Time.unscaledTime;
-            boomPlayed = false;
+            ComicPen.Begin(to);
+            if (t < Shown) comic.Draw(t, slow, this);
+            else Show(ComicHit.Used(comic.kind) + t - Shown, 1f);
+            ComicPen.End();
+        }
+
+        // ---------------- la película de fondo ----------------
+        public Vector2 Victim { get; private set; }
+        public float Px { get; private set; } = 1f;
+
+        public void Show(float t, float zoom, int mode = ComicPen.Plain)
+        {
+            // Antes del golpe: se frena poco a poco hasta casi pararse. Después: a velocidad normal
+            float at = t < 0f ? hitAt - 0.01f - Before * Mathf.Pow(Mathf.Clamp01(-t / slow), 1.7f) : hitAt + (bomb ? DeathBomb.Fuse + 0.04f : 0.03f) + t;
+            var tex = FrameAt(at, out var next, out float blend, out int k);
+            if (tex == null) { ComicPen.Sheet(Color.black); return; }
+            float w = ComicPen.W, size = Mathf.Max(0.5f, camAt[k].z), u = 90f / size;   // u: unidades de viñeta por unidad del mundo
+            Vector2 v = new(160f + (where.x - camAt[k].x) * u, 90f - (where.y - camAt[k].y) * u);
+            Vector2 mid = Vector2.Lerp(new Vector2(160f, 90f), v, Mathf.Clamp01((zoom - 1f) * 1.2f));
+            float hw = w * 0.5f / zoom, hh = 90f / zoom;
+            mid.x = Mathf.Clamp(mid.x, ComicPen.L + hw, ComicPen.R - hw); mid.y = Mathf.Clamp(mid.y, hh, 180f - hh);
+            var uv = new Rect((mid.x - hw - ComicPen.L) / w, 1f - (mid.y + hh) / 180f, 1f / zoom, 1f / zoom);
+            ComicPen.Tex(tex, ComicPen.L, 0f, w, 180f, uv, mode);
+            if (next != null && blend > 0.02f) ComicPen.Tex(next, ComicPen.L, 0f, w, 180f, uv, mode, blend);
+            Victim = new Vector2(160f, 90f) + (v - mid) * zoom;
+            Px = u * zoom / 48f;
         }
 
         private void End()
         {
             state = State.Recording;
-            count = 0;   // lo grabado ya no vale (empieza otra jugada)
+            build = null;
+            if (!saving) { comic?.Dispose(); comic = null; count = 0; }   // lo grabado ya no vale
         }
+
+        /// <summary>SOLO PRUEBAS: el cómic que se está viendo, en el instante t.</summary>
+        public static Texture2D TestShot(float t)
+        {
+            var me = instance;
+            if (me == null || me.comic == null) return null;
+            var rt = RenderTexture.GetTemporary(960, 540, 0, RenderTextureFormat.ARGB32);
+            me.Render(rt, t);
+            var was = RenderTexture.active; RenderTexture.active = rt;
+            var tex = new Texture2D(960, 540, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 960, 540), 0, 0); tex.Apply();
+            RenderTexture.active = was; RenderTexture.ReleaseTemporary(rt);
+            return tex;
+        }
+        /// <summary>SOLO PRUEBAS: deja el cómic quieto (para fotografiarlo) o lo suelta.</summary>
+        public static void TestFreeze(bool on) { if (instance != null) { instance.enabled = !on; instance.lastReal = Time.unscaledTime; } }
+        public static void TestEnd() { if (instance != null) instance.End(); }
+        public static bool TestReady => instance != null && instance.comic != null && Time.unscaledTime - instance.hitAt > (instance.bomb ? DeathBomb.Fuse : 0f) + AfterSeconds + 0.1f;
 
         /// <summary>
         ///  Foto grabada más cercana (por detrás) al instante t, la SIGUIENTE y
         ///  cuánto falta para llegar a ella (0-1): se dibujan las dos fundidas.
         /// </summary>
-        private RenderTexture FrameAt(float t, out RenderTexture next, out float blend) => FrameAt(t, out next, out blend, out _);
-
         private RenderTexture FrameAt(float t, out RenderTexture next, out float blend, out int index)
         {
             RenderTexture best = null, first = null;
@@ -368,50 +458,14 @@ namespace Ratms.Networking
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: DeathReplay.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (state != State.Playing) { DrawToast(); return; }
             GUI.depth = -50;   // por encima de todo (también del cartel de victoria)
-            var tex = FrameAt(vt, out var nextTex, out float blend, out int texIdx);
-            if (tex == null || Event.current.type != EventType.Repaint) return;
-            bool flipFrame = texIdx >= 0 && flipped[texIdx];
-            var full = new Rect(0f, 0f, Screen.width, Screen.height);
+            if (Event.current.type != EventType.Repaint || playT <= 0f) return;
             var c = GUI.color;
-            GUI.color = Color.black;
-            GUI.DrawTexture(full, Texture2D.whiteTexture);
-            GUI.color = c;
-            var uv = flipFrame ? new Rect(0f, 1f, 1f, -1f) : new Rect(0f, 0f, 1f, 1f);
-            GUI.DrawTextureWithTexCoords(full, tex, uv);
-            if (nextTex != null && blend > 0.02f)
-            {
-                GUI.color = new Color(1f, 1f, 1f, blend);
-                GUI.DrawTextureWithTexCoords(full, nextTex, uv);
-                GUI.color = c;
-            }
-
-            bool slow = vt >= deathAt - SlowFrom;
-            // Tono sepia suave: se nota que es una repetición
-            GUI.color = new Color(0.45f, 0.3f, 0.12f, 0.16f);
-            GUI.DrawTexture(full, Texture2D.whiteTexture);
-
-            TrenchGUI.Begin();
-            TrenchGUI.OnDark = true;
-            float vw = TrenchGUI.VW, vh = TrenchGUI.VH, bar = 76f;
-            GUI.color = Color.black;
-            GUI.DrawTexture(new Rect(0f, 0f, vw, bar), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(0f, vh - bar, vw, bar), Texture2D.whiteTexture);
-            bool blink = Mathf.Repeat(Time.unscaledTime, 1f) < 0.6f;
-            GUI.color = blink ? new Color(0.9f, 0.12f, 0.1f) : new Color(0.4f, 0.05f, 0.05f);
-            GUI.DrawTexture(new Rect(34f, 26f, 22f, 22f), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            TrenchGUI.Label(new Rect(70f, 16f, 600f, 44f), slow ? "REPETICIÓN  ·  CÁMARA LENTA" : "REPETICIÓN");
-            // 0.34: rótulo de la jugada ("¡X revienta a Y!")
-            if (!string.IsNullOrEmpty(caption))
-            {
-                GUI.color = Flat.Yellow;
-                var al = TrenchGUI.LabelStyle.alignment;
-                TrenchGUI.LabelStyle.alignment = TextAnchor.MiddleCenter;
-                TrenchGUI.Label(new Rect(0f, vh - bar + 16f, vw, 44f), caption);
-                TrenchGUI.LabelStyle.alignment = al;
-            }
-            GUI.color = new Color(1f, 1f, 1f, 0.55f);
-            TrenchGUI.Small(new Rect(vw - 470f, vh - bar + 24f, 440f, 30f), saving ? "Guardando GIF…" : "G: guardar GIF  ·  otra tecla: saltar");
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), page, ScaleMode.StretchToFill, false);
+            TrenchGUI.Begin();
+            var r = new Rect(TrenchGUI.VW - 474f, TrenchGUI.VH - 42f, 460f, 34f);
+            Flat.Fill(r, new Color(0.1f, 0.09f, 0.14f, 0.6f));
+            Flat.Txt(r, saving ? "Guardando GIF…" : "G: guardar GIF  ·  otra tecla: saltar", Flat.Body, 22, Flat.Cream, TextAnchor.MiddleCenter);
             GUI.color = c;
             TrenchGUI.End();
             DrawToast();
@@ -437,10 +491,8 @@ namespace Ratms.Networking
         public static void SaveGifForTest() { if (instance != null && instance.state == State.Playing && !instance.saving) instance.StartCoroutine(instance.SaveGif()); }
 
         /// <summary>
-        ///  Guarda la repetición tal cual se ve (normal y luego cámara lenta) en un
-        ///  GIF de 480 px a 20 fps. Pasos: (1) por cada foto del anillo que haga
-        ///  falta, copia pequeña en la gráfica y lectura asíncrona (no congela el
-        ///  juego); (2) en OTRO HILO, el GIF se codifica y se escribe a disco.
+        ///  Guarda el cómic entero en un GIF de 480 px a 20 fps: se vuelve a dibujar en pequeño (unas
+        ///  pocas fotos por fotograma) y, en OTRO HILO, se codifica y se escribe a disco.
         /// </summary>
         private IEnumerator SaveGif()
         {
@@ -450,26 +502,17 @@ namespace Ratms.Networking
             float aspect = ring[0].width / (float)ring[0].height;
             int outH = Mathf.RoundToInt(outW / aspect) & ~1;
 
-            // Línea de tiempo igual que al reproducir: normal y luego ×0,4.
-            var seq = new List<int>();
-            float t = deathAt - Before;
-            while (t < deathAt + After)
-            {
-                FrameAt(t, out _, out _, out int k);
-                if (k >= 0) seq.Add(k);
-                t += outStep * (t >= deathAt - SlowFrom ? SlowSpeed : 1f);
-            }
-            var unique = new List<int>(new HashSet<int>(seq));
-            var data = new Dictionary<int, byte[]>();
+            // Lo grabado de después del golpe tiene que haber llegado
+            while (Time.unscaledTime < hitAt + (bomb ? DeathBomb.Fuse : 0f) + AfterSeconds + 0.15f) yield return null;
+            var data = new SortedDictionary<int, byte[]>();
             var temps = new List<RenderTexture>();
-            int pending = 0;
-            foreach (int k in unique)
+            int pending = 0, n = 0;
+            for (float t = -slow; t < Total; t += outStep)
             {
                 var small = RenderTexture.GetTemporary(outW, outH, 0, RenderTextureFormat.ARGB32);
-                Graphics.Blit(ring[k], small);
+                Render(small, t);
                 temps.Add(small);
-                bool rowsTopFirst = flipped[k];   // foto de pantalla en D3D: ya viene con la fila de arriba primero
-                int key = k;
+                int key = n++;
                 pending++;
                 UnityEngine.Rendering.AsyncGPUReadback.Request(small, 0, TextureFormat.RGBA32, req =>
                 {
@@ -478,22 +521,20 @@ namespace Ratms.Networking
                     var src = req.GetData<byte>();
                     var bytes = new byte[outW * outH * 4];
                     int row = outW * 4;
-                    for (int y = 0; y < outH; y++)
-                    {
-                        int sy = rowsTopFirst ? y : outH - 1 - y;
-                        Unity.Collections.NativeArray<byte>.Copy(src, sy * row, bytes, y * row, row);
-                    }
+                    for (int y = 0; y < outH; y++) Unity.Collections.NativeArray<byte>.Copy(src, (outH - 1 - y) * row, bytes, y * row, row);
                     data[key] = bytes;
                 });
+                if (n % 3 == 0) yield return null;   // poco a poco: no congela el juego
             }
             float waitUntil = Time.unscaledTime + 5f;
             while (pending > 0 && Time.unscaledTime < waitUntil) yield return null;
             foreach (var r in temps) RenderTexture.ReleaseTemporary(r);
+            if (state != State.Playing) { comic?.Dispose(); comic = null; count = 0; }   // se saltó mientras se guardaba
 
             string dir = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyDocuments), "Ratms Repeticiones");
-            string path = System.IO.Path.Combine(dir, $"ratms_{System.DateTime.Now:yyyy-MM-dd_HH-mm-ss}.gif");
+            string path = System.IO.Path.Combine(dir, $"ratms_{System.DateTime.Now:yyyy-MM-dd_HH-mm-ss-fff}.gif");
             var frames = new List<byte[]>();
-            foreach (int k in seq) if (data.TryGetValue(k, out var b)) frames.Add(b);
+            frames.AddRange(data.Values);
             string error = null;
             var task = System.Threading.Tasks.Task.Run(() =>
             {

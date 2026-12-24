@@ -152,18 +152,18 @@ namespace Ratms.Testing
             Check($"Rata reventada '{deadName}' → lápida con su nombre: {named}",
                   named, "Lápida: no aparece o no lleva el nombre de la rata");
 
-            // --- 0.30: REPETICIÓN a cámara lenta al acabar el turno ---
+            // --- 1.0: golpe de cómic (papel "comic" para verlos todos) ---
             if (SlowMotion.Enabled)
             {
-                bool pending = DeathReplay.HasPending;
+                bool pending = DeathReplay.HasPending || DeathReplay.Playing || DeathReplay.LastShown != ComicHit.None;
                 tm.EndTurnServerRpc();
                 float t0 = Time.unscaledTime;
                 while (!DeathReplay.Playing && Time.unscaledTime - t0 < 6f) yield return null;
                 bool playing = DeathReplay.Playing;
                 yield return new WaitForSecondsRealtime(0.6f);
-                yield return Capture("S04b_repeticion");
-                yield return new WaitForSecondsRealtime(1.8f);
-                yield return Capture("S04c_repeticion_lenta");
+                yield return Capture("S04b_comic");
+                yield return new WaitForSecondsRealtime(1.2f);
+                yield return Capture("S04c_comic");
                 Check($"Repetición → grabada: {pending} · se pone al acabar el turno: {playing}", pending && playing, "Repetición: no se reproduce al reventar una rata");
                 // 0.34: guardar como GIF (como si se pulsara G)
                 DeathReplay.SaveGifForTest();

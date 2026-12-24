@@ -225,7 +225,7 @@ namespace Ratms.Networking
                 Say(Pick("¡SE ACABÓ LA RACHA DE {0}!", "¡LE HAN APAGADO EL FUEGO A {0}!"), Name(vm), 1);
             }
             // Pantallazo blanco: a partir de 30 de daño, más fuerte cuanto más
-            if (amount >= 30 && PlayerPrefs.GetInt("opt_shake", 1) == 1)
+            if (amount >= 30 && ComicHit.Flashes && PlayerPrefs.GetInt("opt_shake", 1) == 1)
                 flashAlpha = Mathf.Max(flashAlpha, Mathf.Clamp01((amount - 20f) / 120f) * 0.55f + (lethal ? 0.1f : 0f));
             LastHitFlash = flashAlpha;
         }

@@ -35,6 +35,7 @@ namespace Ratms.Testing
         private IEnumerator RunRematchHost()
         {
             Log("Papel: REVANCHA ONLINE (anfitrión)");
+            if (SlowMotion.Enabled) StartCoroutine(WatchComic());
             MatchRules.OverrideRatsPerTeam = 1;
             yield return new WaitForSeconds(2f);
             var nm = NetworkManager.Singleton;
@@ -118,6 +119,7 @@ namespace Ratms.Testing
         private IEnumerator RunRematchClient()
         {
             Log("Papel: REVANCHA ONLINE (cliente)");
+            if (SlowMotion.Enabled) StartCoroutine(WatchComic());
             yield return new WaitForSeconds(3f);
             var nm = NetworkManager.Singleton;
             FindFirstObjectByType<MultiplayerMenuController>()?.HideAllPanels();

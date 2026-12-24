@@ -19,6 +19,7 @@ namespace Ratms.Testing
                                       Func<string, float, IEnumerator> prepare, Func<NetworkHealth> diana, Action<W> select)
         {
             Log("Papel: ARMAS DE LA 0.50 (macro actualización)");
+            if (GetArg("-autoTestFps") != null) { yield return RunTornadoFps(rat, tm, prepare); Finish(null); yield break; }
             int Hp() { var d = diana(); return d != null ? d.CurrentHealth.Value : 0; }
             int Gadgets(NetworkGadget.Kind k) => FindObjectsByType<NetworkGadget>(FindObjectsSortMode.None).Count(g => g.IsSpawned && g.Type == k);
             var me = rat.GetComponent<NetworkHealth>();
@@ -150,6 +151,27 @@ namespace Ratms.Testing
                   bo0 - Hp() >= 20, "Bumerán: no golpea a la diana");
 
             yield return RunFun050Block2(rat, tm, weapons, trench, prepare, diana, select);
+        }
+
+        /// <summary>1.0: el tornado tiene que levantar igual con pocos FPS (<c>-autoTestFps 30</c>).</summary>
+        private IEnumerator RunTornadoFps(NetworkPlayerMovement rat, NetworkTurnManager tm, Func<string, float, IEnumerator> prepare)
+        {
+            int fps = int.Parse(GetArg("-autoTestFps"));
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = fps;
+            var me = rat.GetComponent<NetworkHealth>();
+            for (int k = 0; k < 3; k++)
+            {
+                WeatherFx.Current = Weather.Despejado;
+                yield return prepare($"tornado {k}", 0f);
+                yield return new WaitForSeconds(5f);   // que se le pase la calma del anterior
+                WeatherFx.Current = Weather.Tornado;
+                yield return null; yield return null;
+                float y0 = me.BodyCenter.y, up = 0f, t0 = Time.time; int frames = 0;
+                tm.TornadoX.Value = me.BodyCenter.x - 0.5f;
+                while (Time.time - t0 < 4f) { up = Mathf.Max(up, me.BodyCenter.y - y0); frames++; yield return null; }
+                Check($"Tornado a {frames / 4f:0} FPS → me levanta {up:0.00} u", up > 2f, "Tornado: no se lleva a la rata con pocos FPS");
+            }
         }
 
         private IEnumerator RunFun050Block2(NetworkPlayerMovement rat, NetworkTurnManager tm, WeaponsMenuUI weapons, NetworkTrenchArsenal trench,

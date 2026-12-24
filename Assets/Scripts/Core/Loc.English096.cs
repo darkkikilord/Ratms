@@ -7,6 +7,29 @@ namespace Ratms.UI
     {
         private static IEnumerable<(string es, string en)> English096() => new (string, string)[]
         {
+            // 1.0: golpe de cómic
+            ("¡CRAC!", "CRACK!"), ("¡FUS!", "WHOOSH!"), ("¡GLUP!", "GLUG!"), ("¡CHOF!", "SPLOSH!"), ("¡PUAJ!", "YUCK!"), ("¡PLAF!", "SPLAT!"), ("ñiiiiiic", "squeeeak"),
+            ("Cráneo: 3 trozos", "Skull: 3 pieces"), ("Dientes: volando", "Teeth: airborne"), ("Dientes: los justos", "Teeth: barely any"), ("Columna: opcional", "Spine: optional"),
+            ("Corazón: no consta", "Heart: not on file"), ("Ideas: ninguna", "Ideas: none"), ("Cerebro: no se encuentra", "Brain: not found"), ("Pronóstico: queso", "Prognosis: cheese"),
+            ("Seguro médico: tampoco", "Health cover: nope"), ("¿He cerrado el gas?", "Did I turn off the gas?"), ("Hoy libraba yo", "It was my day off"),
+            ("Aún debo 20 pavos", "I still owe 20 quid"), ("Tenía que haber meado", "Should've had a pee"), ("¿Eso viene hacia mí?", "Is that coming at me?"),
+            ("Mi madre tenía razón", "Mum was right"), ("Me he dejado el queso fuera", "I left the cheese out"), ("Pues no ha sido para tanto", "Well, that wasn't so bad"),
+            ("¿Y si me agacho?", "What if I duck?"), ("Con lo bien que iba yo", "I was doing so well"), ("Que me entierren con jamón", "Bury me with ham"),
+            ("Seguro que falla", "Bet it misses"), ("Deja tres crías y una deuda", "Leaves three pups and a debt"), ("No enviéis flores, enviad queso", "No flowers, send cheese"),
+            ("Tampoco es que hiciera mucho", "Not that she did much"), ("Su sitio ya está alquilado", "Her spot's already rented"),
+            ("La recordaremos hasta el martes", "We'll remember her till Tuesday"), ("Debía dinero a todas", "Owed everyone money"), ("Su madre ya lo avisó", "Her mother did warn her"),
+            ("Se reparte la herencia: un calcetín", "Estate to be divided: one sock"), ("Olía así de antes", "She smelled like that before"),
+            ("Muy querida por sus pulgas", "Dearly loved by her fleas"), ("Causa: {0}", "Cause: {0}"), ("Causa: demasiado hecha", "Cause: overcooked"),
+            ("Causa: el suelo", "Cause: the ground"), ("Causa: no sabía nadar", "Cause: couldn't swim"), ("Causa: beber agua", "Cause: drinking water"),
+            ("Causa: algo que comió", "Cause: something she ate"), ("Causa: meter los dedos", "Cause: fingers in the socket"), ("Causa: ella solita", "Cause: all by herself"),
+            ("Causa: mirar para otro lado", "Cause: looking the other way"), ("† hoy", "† today"), ("DIFUNTA", "DECEASED"), ("CARNICERÍA RATMS", "RATMS BUTCHERS"), ("Morro", "Snout"),
+            ("Sesos", "Brains"), ("Pata", "Leg"), ("Rabo", "Tail"), ("0,90 €", "€0.90"), ("de oferta", "on offer"), ("para untar", "spreadable"), ("no quedan", "sold out"),
+            ("sin estrenar", "never used"), ("tamaño muestra", "sample size"), ("2 × 1", "2 for 1"), ("sin uñas", "no claws"), ("la izquierda", "left one"), ("para caldo", "for stock"),
+            ("de regalo", "free gift"), ("con pelo", "hair on"), ("la, la, laaa…", "la, la, laaa…"), ("¡TÚ NO!", "NOT YOU!"), ("Mortal hacia atrás", "Backflip"),
+            ("Salto del angelito", "Swan dive"), ("Triple sin red", "Triple, no net"), ("Caída libre", "Free fall"), ("No me ha salpicado", "Didn't splash me"),
+            ("Le ha faltado giro", "Needed more spin"), ("Era mi cuñada", "That was my sister-in-law"), ("Yo miraba el móvil", "I was on my phone"),
+            ("Mucho ruido y pocas tripas", "All noise, no guts"), ("Me debía dinero", "She owed me money"), ("En mi época se moría mejor", "We died better in my day"), ("JURADO", "JUDGES"),
+            ("Golpe de cómic al matar", "Comic-book kills"), ("Destellos en los golpes", "Flashes on hits"),
             // 1.0: creador de ratas
             ("Creador", "Creator"), ("Piel", "Skin"), ("Ratas ya hechas", "Ready-made rats"), ("Cuerpo normal", "Normal body"), ("El de su pelaje", "From its fur"),
             ("Elige una para empezar y cámbiale lo que quieras", "Pick one to start with and change whatever you like"),

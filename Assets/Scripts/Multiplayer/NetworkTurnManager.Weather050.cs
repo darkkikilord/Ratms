@@ -20,7 +20,7 @@ namespace Ratms.Networking
     {
         /// <summary>Posición X del tornado (la mueve el servidor).</summary>
         public readonly NetworkVariable<float> TornadoX = new(0f);
-        private float tornadoDir = 1f, nextTornadoTick, nextHail;
+        private float tornadoDir = 1f, nextTornadoTick, lastTornadoTick, nextHail;
         private bool tornadoPlaced;
         private DestructibleTerrain weatherTerrain;
         private readonly Dictionary<NetworkHealth, float> tornadoFling = new();
@@ -101,6 +101,9 @@ namespace Ratms.Networking
 
             if (Time.time < nextTornadoTick) return;
             nextTornadoTick = Time.time + 0.1f;
+            // 1.0: el empujón va por TIEMPO, no por tic: con pocos FPS los tics llegan tarde y la gravedad ganaba
+            float gone = Mathf.Clamp(Time.time - lastTornadoTick, 0.02f, 0.3f);
+            lastTornadoTick = Time.time;
             float tx = TornadoX.Value;
             foreach (var h in new List<NetworkHealth>(LivingRats()))
             {
@@ -117,7 +120,7 @@ namespace Ratms.Networking
                     continue;
                 }
                 // Tira hacia el centro, la sube y la lleva en la dirección en que avanza
-                h.PushClientRpc(new Vector2(-dx * 0.5f + tornadoDir * 0.6f, 1.1f), 0.3f);
+                h.PushClientRpc(new Vector2((-dx * 5f + tornadoDir * 6f) * gone, 14f * gone), 0.4f);
             }
             var mid = new Vector2(tx, t.transform.position.y + t.WorldSize.y * 0.5f);
             foreach (var col in Physics2D.OverlapBoxAll(mid, new Vector2(TornadoReach * 2f, t.WorldSize.y + 8f), 0f))

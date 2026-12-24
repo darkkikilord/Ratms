@@ -36,7 +36,7 @@ namespace Ratms.Networking
             {
                 group[i] = -1;
                 if (mat[i] == Empty) continue;
-                float x = i % S + 0.5f, y = i / S + yShift + 0.5f;
+                float x = (i % S + 0.5f) / K, y = (i / S + 0.5f) / K + yShift;
                 var p = Classify(an, x, y, legsLost >= 1, legsLost >= 2, armsLost >= 1 || Look.oneArm);
                 group[i] = (sbyte)(inA(p, x, y) ? 0 : 1);
             }
@@ -58,8 +58,8 @@ namespace Ratms.Networking
                 PaintCut(pm, ps, cutAt, i => group[i] == g, ribs: false);   // 0.99.3
                 float cx = sx / n, cy = sy / n;
                 if (!right) { Mirror(pm); Mirror(ps); cx = S - cx; }
-                float pivotX = right ? PivotX : S - PivotX;
-                return new Half { sprite = ToSprite(pm, ps, Look, Team, new Vector2(cx, cy)), offset = new Vector2((cx - pivotX) / PPU, (cy - PivotY) / PPU) };
+                float pivotX = right ? PivotX * K : S - PivotX * K;
+                return new Half { sprite = ToSprite(pm, ps, Look, Team, new Vector2(cx, cy)), offset = new Vector2((cx - pivotX) / PPU, (cy - PivotY * K) / PPU) };
             }
             return (Build(0), Build(1));
         }
@@ -96,6 +96,7 @@ namespace Ratms.Networking
             run.Init(rest.sprite, pivot + rest.offset * sc, sc, right ? 1f : -1f, pivot + head.offset * sc);
             Fx.Blood(pivot + head.offset * sc, Vector2.up, 60f);
             StumpSpurt.Attach(go.transform, pivot + rest.offset * sc + (head.offset - rest.offset) * (sc * 0.55f), Vector2.up, 1.8f, 1.35f);
+            Fx.GoreCubes(pivot + head.offset * sc, 8);   // 0.99.9
             Fx.BloodRun(pivot, 6);
         }
 
@@ -118,7 +119,8 @@ namespace Ratms.Networking
             if (top.sprite == null) return;
             var go = new GameObject("MediaRata");
             go.AddComponent<CrawlingHalf>().Init(top.sprite, pivot + top.offset * sc, sc, right ? 1f : -1f);
-            Fx.Blood(pivot + new Vector2(0f, (cut - PivotY) / PPU) * sc, Vector2.up, 50f);
+            Fx.Blood(pivot + new Vector2(0f, (cut - PivotY) / U) * sc, Vector2.up, 50f);
+            Fx.GoreCubes(pivot + new Vector2(0f, (cut - PivotY) / U) * sc, 12);   // 0.99.9
             GutRope.Tie(go.transform, legs);   // 0.99.3: se arrastra tirando de sus tripas
             Fx.BloodRun(pivot, 8);
         }
@@ -151,8 +153,8 @@ namespace Ratms.Networking
             for (int i = 0; i < S * S; i++)
             {
                 if (mat[i] == Empty || mat[i] == Whisker) { if (mat[i] == Whisker) mat[i] = Empty; continue; }
-                int x = i % S, y = i / S;
-                bool ribs = Mathf.Abs(x - an.bx) < an.brx * 0.55f && (Mathf.RoundToInt(y - an.by) % 2 == 0) && Mathf.Abs(y - an.by) < an.bry * 0.5f;
+                float x = (i % S + 0.5f) / K, y = (i / S + 0.5f) / K;
+                bool ribs = Mathf.Abs(x - an.bx) < an.brx * 0.55f && (Mathf.Abs(i / S - Mathf.RoundToInt(an.by * K)) % 3 == 0) && Mathf.Abs(y - an.by) < an.bry * 0.5f;
                 mat[i] = ribs ? Bone : (mat[i] == Eye || mat[i] == Pupil) ? Teeth : rng.Next(18) == 0 ? Ember : Felt;
                 shade[i] = (sbyte)(rng.Next(3) - 1);
             }
@@ -169,7 +171,7 @@ namespace Ratms.Networking
             var blue = new Color32(26, 46, 110, 230);
             var bone = new Color32(236, 244, 255, 255);
             for (int i = 0; i < S * S; i++) if (mat[i] != Empty && mat[i] != Whisker) px[i] = blue;
-            void P(float x, float y) { int ix = Mathf.RoundToInt(x), iy = Mathf.RoundToInt(y); if (ix >= 0 && iy >= 0 && ix < S && iy < S) px[iy * S + ix] = bone; }
+            void P(float x, float y) { int ix = Mathf.RoundToInt(x * K), iy = Mathf.RoundToInt(y * K); if (ix >= 0 && iy >= 0 && ix < S && iy < S) px[iy * S + ix] = bone; }
             // Cráneo y ojo
             for (float t = 0f; t < Mathf.PI * 2f; t += 0.2f) P(an.hx + Mathf.Cos(t) * (an.hrx - 0.8f), an.hy + Mathf.Sin(t) * (an.hry - 0.8f));
             P(an.hx + 2f, an.hy); P(an.hx + 2f, an.hy + 1f);
@@ -211,7 +213,7 @@ namespace Ratms.Networking
         // ==============================================================
         //  RATA MALHERIDA: reguero, charco y tripas
         // ==============================================================
-        private float nextTrail, nextPool, poolGrow;
+        private float nextTrail, nextPool, poolGrow, nextPulse;
         private Vector2 poolAt;
         private SpriteRenderer guts;
 
@@ -228,7 +230,7 @@ namespace Ratms.Networking
             if (gore && frac < 0.5f)
             {
                 bool moving = Mathf.Abs(vx) > 0.4f;
-                var bloodC = new Color32(118, 10, 12, 255);
+                var bloodC = new Color32(148, 12, 16, 255);
                 if (moving && Time.time >= nextTrail)
                 {
                     nextTrail = Time.time + 0.22f;
@@ -242,7 +244,21 @@ namespace Ratms.Networking
                     if (Vector2.Distance(poolAt, feet) > 0.3f) { poolAt = feet; poolGrow = 0f; }
                     poolGrow = Mathf.Min(poolGrow + 1f, 5f);
                     Ratms.World.DestructibleTerrain.StainAtWorld(poolAt + Vector2.down * 0.05f + new Vector2(Random.Range(-0.1f, 0.1f), 0f), bloodC, Mathf.RoundToInt(poolGrow), 0.6f);
+                    if (poolGrow >= 2f) Ratms.World.DestructibleTerrain.StainAtWorld(poolAt + new Vector2(Random.Range(-0.08f, 0.04f), -0.02f), new Color32(212, 34, 32, 255), 1, 0.8f);   // 0.99.9: brillo del charco
                 }
+            }
+
+            // 0.99.9: muy malherida, la barriga suelta un chorrito a pulsos cada poco
+            if (gore && frac < 0.25f && sr != null && sr.enabled && Time.time >= nextPulse)
+            {
+                if (nextPulse > 0f)
+                {
+                    var an = AnatomyOf(Look.body);
+                    float side = Right050 ? 1f : -1f;
+                    Vector2 wound0 = Pivot050 + new Vector2(side * (an.bx + an.bdx - PivotX), an.by - PivotY) / U * Scale050;
+                    StumpSpurt.Attach(transform, wound0, new Vector2(side, 0.9f), 0.8f, 0.5f);
+                }
+                nextPulse = Time.time + Random.Range(2.2f, 3.6f);
             }
 
             // Tripas colgando por debajo de la barriga con menos del 25 %
@@ -263,7 +279,7 @@ namespace Ratms.Networking
                 {
                     var an = AnatomyOf(Look.body);
                     bool right = Right050;
-                    float bx = (an.bx + an.bdx - PivotX) / PPU, by = (an.by - an.bry * 0.55f - PivotY) / PPU;
+                    float bx = (an.bx + an.bdx - PivotX) / U, by = (an.by - an.bry * 0.55f - PivotY) / U;
                     guts.transform.localPosition = new Vector3(right ? bx : -bx, by, 0f);
                     guts.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 4f) * 14f - vx * 6f);
                     guts.flipX = !right;
@@ -277,15 +293,19 @@ namespace Ratms.Networking
             if (gutsSprite != null) return gutsSprite;
             string[] rows =
             {
-                ".rr...",
-                "rPPr..",
-                "rPpPr.",
-                ".rPPr.",
-                "..rPPr",
-                ".rPpr.",
-                "rPPr..",
-                "rPr...",
-                ".rr...",
+                "..rrr....",
+                ".rPPPr...",
+                ".rPpPPr..",
+                "..rrPPPr.",
+                "...rrPpPr",
+                "..rPPPPr.",
+                ".rPpPPr..",
+                ".rPPrr...",
+                ".rPpPr...",
+                "..rPPPr..",
+                "...rPpr..",
+                "...rPr...",
+                "....r....",
             };
             int H = rows.Length, W = rows[0].Length;
             var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };

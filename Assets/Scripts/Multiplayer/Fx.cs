@@ -160,6 +160,7 @@ namespace Ratms.Networking
             Gib(at, Bone(), zone == 2 ? 1 : 2, stain: false, bloodTrail: true);
             Gib(at, Meat(0), 2);
             Gib(at, Meat(1), 1);
+            GoreCubes(at, 7, 0.8f);   // 0.99.9
             if (zone == 2) Gib(at, Eye(), 1, stain: false);
             else Gib(at, FurTuft(), 3, stain: false, bloodTrail: false, small: true);
             I.Later(0.1f, () => Puddle(at + Vector2.down * 0.2f, 0.3f));
@@ -202,6 +203,7 @@ namespace Ratms.Networking
             Blood(at, Vector2.up, 70f);
             if (!GoreOn) return;
             Gib(at, Meat(0), 5); Gib(at, Meat(1), 5);
+            GoreCubes(at, 14);   // 0.99.9
             Gib(at, Bone(), 3, stain: false, bloodTrail: true);
             Gib(at, Eye(), 2, stain: false);
         }
@@ -271,6 +273,7 @@ namespace Ratms.Networking
             if (gore)
             {
                 Gib(at, Meat(0), 4); Gib(at, Meat(1), 4);
+                GoreCubes(at, 22, 1.15f);   // 0.99.9
                 Gib(at, Gut(0), 2, bloodTrail: true); Gib(at, Gut(1), 1, bloodTrail: true);
                 Gib(at, Bone(), 3, stain: false, bloodTrail: false);
                 Gib(at, Eye(), 1, stain: false);
@@ -324,10 +327,50 @@ namespace Ratms.Networking
             }
         }
 
+        /// <summary>
+        ///  0.99.9 — CUBITOS de rata: trozos de sangre, carne y hueso en forma de cubo
+        ///  que saltan, rebotan dejando mancha y se quedan por el suelo.
+        /// </summary>
+        public static void GoreCubes(Vector2 at, int count, float power = 1f)
+        {
+            if (!GoreOn) return;
+            var fx = I;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 v = (Random.insideUnitCircle + Vector2.up * 0.9f).normalized * (Random.Range(2.5f, 8f) * power);
+                ref var p = ref fx.New(at + Random.insideUnitCircle * 0.14f, v, Random.Range(6f, 11f), Cube(), GibOrder);
+                p.gravity = 11f; p.drag = 0.2f; p.s0 = p.s1 = Random.Range(2.4f, 5f) / 32f;
+                int kind = i % 6;
+                p.c0 = kind == 0 ? new Color(0.92f, 0.52f, 0.52f, 1f) : kind == 3 ? new Color(0.94f, 0.89f, 0.76f, 1f)
+                     : Color.Lerp(new Color(0.62f, 0.06f, 0.08f, 1f), new Color(0.96f, 0.2f, 0.17f, 1f), Random.value);
+                p.collides = true; p.bounces = Random.Range(1, 3); p.restitution = 0.35f; p.sticks = true; p.fadeLate = true;
+                p.stains = kind != 3; p.stainPx = 2;
+                if (kind == 1) { p.trailEvery = 0.06f; p.trailKind = 1; }
+            }
+        }
+
+        private static Sprite cubeSprite;
+        /// <summary>Cubo en gris (cara, tapa clara y lado oscuro) para teñir. Mide 1 u, como <c>square</c>.</summary>
+        private static Sprite Cube()
+        {
+            if (cubeSprite != null) return cubeSprite;
+            const int n = 6;
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    bool front = x < 4 && y < 4, top = !front && y >= 4 && x >= y - 3 && x < y, side = !front && x >= 4 && y >= x - 3 && y < x;
+                    byte g = front ? (byte)(x == 0 || y == 3 ? 226 : 204) : top ? (byte)255 : (byte)112;
+                    t.SetPixel(x, y, front || top || side ? new Color32(g, g, g, 255) : new Color32(0, 0, 0, 0));
+                }
+            t.Apply();
+            return cubeSprite = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
+        }
+
         private static Color BloodColor() => GoreOn
             ? (Random.value < 0.3f
-                ? new Color(Random.Range(0.32f, 0.42f), 0f, Random.Range(0.01f, 0.04f), 1f)          // oscura (venosa)
-                : new Color(Random.Range(0.55f, 0.8f), Random.Range(0f, 0.05f), Random.Range(0f, 0.05f), 1f))
+                ? new Color(Random.Range(0.42f, 0.54f), 0.03f, Random.Range(0.04f, 0.07f), 1f)          // oscura (venosa)
+                : new Color(Random.Range(0.68f, 0.9f), Random.Range(0.05f, 0.18f), Random.Range(0.06f, 0.15f), 1f))   // 0.99.9: más viva, como la de los dibujos
             : new Color(0.55f, 0.52f, 0.5f, 1f);   // sin gore: pelusa gris
 
         private static Color32 BloodColor32(bool dark = false)
@@ -338,10 +381,11 @@ namespace Ratms.Networking
 
         private void BloodDrop(Vector2 at, Vector2 vel, float size, int stainPx = 1)
         {
-            ref var p = ref New(at, vel, Random.Range(1.2f, 2f), square);
-            p.gravity = 11f; p.drag = 0.25f; p.s0 = p.s1 = size;
-            p.c0 = BloodColor(); p.fadeLate = true;
-            p.stretch = 0.2f;
+            bool cube = GoreOn && size > 2.3f / 32f;   // 0.99.9: los goterones son CUBITOS con volumen; las gotas finas siguen estirándose
+            ref var p = ref New(at, vel, Random.Range(1.2f, 2f), cube ? Cube() : square);
+            p.gravity = 11f; p.drag = 0.25f; p.s0 = p.s1 = cube ? size * 1.3f : size;
+            p.c0 = cube ? Color.Lerp(BloodColor(), new Color(0.95f, 0.2f, 0.17f, 1f), 0.35f) : BloodColor(); p.fadeLate = true;
+            p.stretch = cube ? 0f : 0.2f;
             p.collides = true; p.stains = GoreOn; p.stainPx = size > 2.8f / 32f ? Mathf.Max(stainPx, 2) : stainPx;
         }
 

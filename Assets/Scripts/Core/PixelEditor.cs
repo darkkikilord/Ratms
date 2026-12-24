@@ -45,7 +45,7 @@ namespace Ratms.UI
             for (int y = 0; y < S; y++)
                 for (int x = 0; x < S; x++)
                 {
-                    int sx = (int)r.x + x, sy = (int)r.y + y;
+                    int sx = (int)r.x + (x * 2 + 1) * (int)r.width / (S * 2), sy = (int)r.y + (y * 2 + 1) * (int)r.height / (S * 2);   // 0.99.9: la rata va a 48
                     var c = src[sy * tex.width + sx];
                     px[y * S + x] = c.a < 200 ? (byte)0 : Nearest(c);
                 }

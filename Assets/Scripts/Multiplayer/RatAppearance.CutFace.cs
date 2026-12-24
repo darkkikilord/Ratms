@@ -37,7 +37,7 @@ namespace Ratms.Networking
                 else if (d < 0.62f) { pm[i] = Pink; ps[i] = 0; }
                 else if (d < 0.85f) { pm[i] = Red; ps[i] = 0; }
                 else { pm[i] = Blood; ps[i] = -1; }
-                if (ribs && d > 0.35f && (i % S + i / S) % 4 == 0) { pm[i] = Bone; ps[i] = 0; }
+                if (ribs && d > 0.35f && (i % S + i / S) % 5 < 2) { pm[i] = Bone; ps[i] = 0; }
             }
             if (cut.Count < 3) return;
 
@@ -49,13 +49,13 @@ namespace Ratms.Networking
             if (dir.sqrMagnitude < 0.25f) return;
             dir.Normalize();
             pm[core] = Red; ps[core] = -1;   // tuétano
-            for (int k = 1; k <= 3; k++)
+            for (int k = 1; k <= 4; k++)
             {
                 int x = Mathf.RoundToInt(core % S + dir.x * k), y = Mathf.RoundToInt(core / S + dir.y * k);
                 if (x < 1 || y < 1 || x >= S - 1 || y >= S - 1) break;
                 int i = y * S + x;
                 if (mine(i)) continue;
-                pm[i] = k == 3 ? Blood : Bone; ps[i] = (sbyte)(k == 1 ? 1 : 0);
+                pm[i] = k == 4 ? Blood : Bone; ps[i] = (sbyte)(k == 1 ? 1 : 0);
             }
 
             float Dist(int i) { float dx = i % S - mx, dy = i / S - my; return Mathf.Sqrt(dx * dx + dy * dy); }

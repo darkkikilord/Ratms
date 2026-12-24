@@ -42,7 +42,7 @@ namespace Ratms.Networking
                 // 0.50: rata dibujada a mano: trozos de su propio dibujo
                 foreach (var (spr, off) in CustomRatArt.GridChunks(Look.art, Team, right, new Vector2(PivotX, PivotY)))
                 {
-                    Vector2 at = (Vector2)sr.transform.position + off / PPU * Scale050;
+                    Vector2 at = (Vector2)sr.transform.position + off / CustomRatArt.S * Scale050;
                     Vector2 dir = ((at - from).normalized * 0.9f + Vector2.up * 1.1f + Random.insideUnitCircle * 0.45f).normalized;
                     BodyParts.Throw(spr, at, dir * Random.Range(6f, 10f), Random.Range(300f, 900f) * (Random.value < 0.5f ? -1f : 1f), 2f, Scale050);
                 }
@@ -126,7 +126,7 @@ namespace Ratms.Networking
                     int i = y * S + x;
                     owner[i] = 255;
                     if (mat[i] == Empty) continue;
-                    owner[i] = (byte)Classify(a, x + 0.5f, y + yShift + 0.5f, frontLegGone, backLegGone, armGone);
+                    owner[i] = (byte)Classify(a, (x + 0.5f) / K, (y + 0.5f) / K + yShift, frontLegGone, backLegGone, armGone);
                 }
 
             var result = new List<Chunk>();
@@ -141,7 +141,7 @@ namespace Ratms.Networking
                     pm[i] = mat[i]; ps[i] = shade[i];
                     n++; sx += i % S + 0.5f; sy += i / S + 0.5f;
                 }
-                if (n < 4) continue;
+                if (n < 9) continue;
 
                 // EL CORTE: los píxeles de este trozo que tocan otro trozo se
                 // vuelven carne viva; en las extremidades asoma el hueso.
@@ -164,12 +164,12 @@ namespace Ratms.Networking
                     cx = S - cx;
                 }
                 var sprite = ToSprite(pm, ps, look, team, new Vector2(cx, cy));
-                float pivotX = facingRight ? PivotX : S - PivotX;
+                float pivotX = facingRight ? PivotX * K : S - PivotX * K;
                 result.Add(new Chunk
                 {
                     piece = (Piece)k,
                     sprite = sprite,
-                    offset = new Vector2((cx - pivotX) / PPU, (cy - PivotY) / PPU),
+                    offset = new Vector2((cx - pivotX) / PPU, (cy - PivotY * K) / PPU),
                     pixels = n,
                 });
             }

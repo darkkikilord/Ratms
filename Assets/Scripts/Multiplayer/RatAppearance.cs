@@ -39,8 +39,13 @@ namespace Ratms.Networking
         };
         private static readonly Color32 DummyColor = new Color32(120, 128, 96, 255);   // caqui (diana)
 
-        private const int S = 32;              // lienzo 32×32
-        private const float PPU = 32f;         // = terreno
+        // 0.99.9: el dibujo sube de 32 a 48 píxeles SIN cambiar de medidas. Las anatomías,
+        // la ropa y los 421 objetos siguen hablando en la rejilla de siempre (U = 32) y las
+        // funciones de dibujo (Set, Ellipse, Rect, Dome) lo pasan al lienzo de S = 48.
+        private const int U = 32;              // rejilla en la que se diseña
+        private const int S = 48;              // píxeles reales del lienzo
+        private const float K = S / (float)U;  // 1,5
+        private const float PPU = 48f;         // píxeles reales por unidad (ocupa lo mismo que antes)
         private const float PivotX = 14.5f;    // centro del cuerpo
         private const float PivotY = 1f;       // fila de los pies (debajo queda el contorno)
 
@@ -267,7 +272,7 @@ namespace Ratms.Networking
             if (crawl) { ax = a.armX + 1f; ay = 2.4f; }   // a rastras todo va pegado al suelo
             Vector3 feet = FeetPoint();
             float side = movement.FacingRight ? 1f : -1f;
-            world = new Vector3(feet.x + side * (ax - PivotX) / PPU, feet.y + (ay - PivotY) / PPU, transform.position.z);
+            world = new Vector3(feet.x + side * (ax - PivotX) / U, feet.y + (ay - PivotY) / U, transform.position.z);
             return true;
         }
 
@@ -869,7 +874,7 @@ namespace Ratms.Networking
             {
                 Rect(mat, shade, a.backLegX + backFoot / 2, 2 + footLift, 2, a.legH, Fur, -1);
                 Ellipse(mat, shade, a.backLegX + 1.5f + backFoot, 1.6f + footLift, 2.6f, 1.2f, Pink);
-                Set(mat, shade, a.backLegX + 4 + backFoot, 1 + footLift, Claw, 0);
+                Toes(mat, shade, a.backLegX + 1.5f + backFoot, footLift, -1);
             }
 
             // --- Cuerpo ---
@@ -929,7 +934,7 @@ namespace Ratms.Networking
             {
                 Rect(mat, shade, a.frontLegX + frontFoot / 2, 2 + footLift, 2, a.legH, Fur, 0);
                 Ellipse(mat, shade, a.frontLegX + 1.5f + frontFoot, 1.6f + footLift, 2.6f, 1.2f, Pink);
-                Set(mat, shade, a.frontLegX + 4 + frontFoot, 1 + footLift, Claw, 0);
+                Toes(mat, shade, a.frontLegX + 1.5f + frontFoot, footLift, 0);
             }
 
             // 0.99: calzado
@@ -954,16 +959,7 @@ namespace Ratms.Networking
             }
             if (frontArmGone)
             {
-                // Muñón: hombro con venda empapada y gotas de sangre colgando
-                Ellipse(mat, shade, armX - 1.2f, ay + 0.4f, 1.8f, 1.4f, Bandage);
-                if (armsLost >= 1 && !hookShown)   // herida FRESCA: venda empapada que gotea
-                {
-                    Dot(mat, shade, armX - 0.6f, ay + 0.2f, 1.0f, Blood);
-                    for (int k = 1; k <= 3; k++) Set(mat, shade, Mathf.RoundToInt(armX - 0.6f), Mathf.RoundToInt(ay) - 1 - k, Blood, (sbyte)(k > 1 ? -1 : 0), onlyEmpty: k > 1);
-                }
-                Set(mat, shade, Mathf.RoundToInt(armX - 0.2f), Mathf.RoundToInt(ay), Blood, 0);
-                Set(mat, shade, Mathf.RoundToInt(armX - 0.2f), Mathf.RoundToInt(ay) - 1, Blood, 0);
-                Set(mat, shade, Mathf.RoundToInt(armX - 1.2f), Mathf.RoundToInt(ay) - 1, Blood, 0);
+                ArmStump(mat, shade, armX, ay, fresh: !hookShown && armsLost >= 1);
                 if (hookShown)
                 {
                     // GARFIO de metal saliendo del muñón
@@ -974,13 +970,12 @@ namespace Ratms.Networking
                     Set(mat, shade, hx0 + 4, hy0 - 3, Whisker, -1); Set(mat, shade, hx0 + 3, hy0 - 4, Whisker, -1);
                     Set(mat, shade, hx0 + 2, hy0 - 3, Whisker, 0);
                 }
-                else
-                    Set(mat, shade, Mathf.RoundToInt(armX - 0.2f), Mathf.RoundToInt(ay) - 3, Blood, 0, onlyEmpty: true);
             }
             else
             {
                 Ellipse(mat, shade, armX, ay, a.armR, a.armR * 0.7f, Fur);
                 Dot(mat, shade, armX + a.armR, ay, a.armR * 0.5f, Pink);
+                Claws(mat, shade, armX + a.armR * 1.5f, ay);
             }
 
             // --- Bufanda del equipo (se reconoce el equipo en todas las ratas) ---
@@ -990,10 +985,7 @@ namespace Ratms.Networking
                     Ellipse(mat, shade, nx - 0.5f, ny + 0.6f, 1.6f, 2.4f, Band);
                 else
                     Ellipse(mat, shade, nx, ny, 2.8f, 1.3f, Band);
-                // Punta que cuelga por detrás, ondeando al andar
-                int scx = Mathf.RoundToInt(nx - 2.5f), scy = Mathf.RoundToInt(ny - 0.5f);
-                Set(mat, shade, scx, scy, BandD, 0); Set(mat, shade, scx - 1, scy - 1 + (tailSway > 0 ? 1 : 0), BandD, 0);
-                Set(mat, shade, scx - 2, scy - 1 + (air ? 1 : 0), Band, 0);
+                ScarfTail(mat, shade, nx, ny, tailSway, air, a.naked || look.body == RatLook.BodyType.Jorobada);
             }
             DrawAccessory(mat, shade, look, a, hx, hy, bob);
             if (!frontArmGone) DrawHand099(mat, shade, style, armX + a.armR + 0.4f, ay);   // 0.99: lo que lleva en la mano
@@ -1021,9 +1013,10 @@ namespace Ratms.Networking
                 }
                 if (look.ear == RatLook.EarType.Rota)
                 {
-                    Set(mat, shade, Mathf.RoundToInt(earX + er * 0.5f), Mathf.RoundToInt(earY + er * 0.8f), Empty, 0);
-                    Set(mat, shade, Mathf.RoundToInt(earX + er * 0.2f), Mathf.RoundToInt(earY + er * 0.9f), Empty, 0);
-                    Set(mat, shade, Mathf.RoundToInt(earX + er * 0.5f), Mathf.RoundToInt(earY + er * 0.5f), Empty, 0);
+                    // mordisco en pico, arriba
+                    int bx0 = Hi(earX + er * 0.35f), by0 = Mathf.CeilToInt((earY + er) * K);
+                    for (int d = 0; d < 4; d++) PxRect(mat, shade, bx0 - (3 - d) / 2, by0 - d, 4 - d, 1, Empty);
+                    Px(mat, shade, bx0, by0 - 4, Blood, 0, onlyIfSolid: true);
                 }
             }
             else if (!a.naked)   // oreja arrancada: muñón con costra
@@ -1050,6 +1043,7 @@ namespace Ratms.Networking
             }
 
             // --- Dientes ---
+            if (!a.naked && !hurt) Mouth(mat, shade, a, snx, hy, noseX);   // 0.99.9: la raja de la boca y la quijada
             int ty = Mathf.RoundToInt(hy - 1.2f - a.snoutRy - 0.1f);
             int tx = Mathf.RoundToInt(snx + 1);
             if (a.naked)
@@ -1061,12 +1055,13 @@ namespace Ratms.Networking
             }
             else if (look.mouth == RatLook.MouthType.Mellada)
             {
-                Set(mat, shade, tx, ty, Teeth, 0); Set(mat, shade, tx, ty - 1, Teeth, 0);
-                Set(mat, shade, tx + 2, ty, look.goldTooth ? Gold : Teeth, 0);
+                Fang(mat, shade, Hi(tx), Hi(ty) + 1, 2, 4, Teeth);
+                Fang(mat, shade, Hi(tx + 3), Hi(ty) + 1, 2, 2, look.goldTooth ? Gold : Teeth);
             }
             else
             {
-                Set(mat, shade, tx, ty, Teeth, 0); Set(mat, shade, tx + 1, ty, look.goldTooth ? Gold : Teeth, 0); Set(mat, shade, tx, ty - 1, Teeth, 0);
+                Fang(mat, shade, Hi(tx), Hi(ty) + 1, 2, 4, Teeth);
+                Fang(mat, shade, Hi(tx) + 2, Hi(ty) + 1, 2, 2, look.goldTooth ? Gold : Teeth);
             }
 
             // --- Marcas en la cara ---
@@ -1163,26 +1158,32 @@ namespace Ratms.Networking
             }
             else
             {
-                Set(mat, shade, exx - 1, ey + 2, Brow, 0); Set(mat, shade, exx, ey + 2, Brow, 0); Set(mat, shade, exx + 1, ey + 1, Brow, 0);
+                int e0 = Hi(exx), e1 = Hi(ey);   // el ojo ocupa 3×3 píxeles reales (2×2 casillas)
+                if (look.eye != RatLook.EyeType.Loco) Scowl(mat, shade, e0, e1, look.eye == RatLook.EyeType.Cejijunta);
                 if (blink || hurt)
                 {
-                    Set(mat, shade, exx, ey, Brow, 0); Set(mat, shade, exx + 1, ey, Brow, 0);
-                    if (hurt) Set(mat, shade, exx + 1, ey + 1, Brow, 0);
+                    PxRect(mat, shade, e0 - 1, e1 + (hurt ? 0 : 1), 5, 1, Brow);
+                    if (hurt) { Px(mat, shade, e0, e1 + 1, Brow); Px(mat, shade, e0 + 1, e1 + 2, Brow); Px(mat, shade, e0 + 2, e1 + 1, Brow); Px(mat, shade, e0 + 4, e1, Fur, -1, onlyIfSolid: true); }
                 }
                 else if (look.eye == RatLook.EyeType.Demonio)   // ojos rojos que brillan
                 {
-                    Set(mat, shade, exx, ey, Red, 1); Set(mat, shade, exx + 1, ey, Red, 1); Set(mat, shade, exx, ey + 1, Red, 0);
-                    Set(mat, shade, exx + 1, ey + 2, Brow, 0); Set(mat, shade, exx + 2, ey + 2, Brow, 0);
+                    PxRect(mat, shade, e0, e1, 3, 2, Red, 1); PxRect(mat, shade, e0, e1 + 2, 2, 1, Red);
+                    Px(mat, shade, e0 + 1, e1 + 1, Lamp, 1); Px(mat, shade, e0 - 1, e1, Red, -1);
                 }
                 else if (look.eye == RatLook.EyeType.Loco)   // ojo saltón de loco
                 {
-                    Dot(mat, shade, exx + 0.5f, ey + 0.5f, 1.3f, Eye);
-                    Set(mat, shade, exx + 1, ey + 1, Pupil, 0);
+                    // ojo como un plato, con su cerco negro, venillas y la pupila bailando
+                    PxRect(mat, shade, e0 - 2, e1 - 2, 7, 9, Brow); PxRect(mat, shade, e0 - 3, e1 - 1, 9, 7, Brow);
+                    PxRect(mat, shade, e0 - 1, e1 - 1, 5, 7, Eye); PxRect(mat, shade, e0 - 2, e1, 7, 5, Eye);
+                    PxRect(mat, shade, e0 + 1, e1 + 2, 2, 2, Pupil);
+                    Px(mat, shade, e0 - 2, e1 + 1, Blood); Px(mat, shade, e0 - 1, e1 + 1, Blood, 1); Px(mat, shade, e0 + 3, e1 + 4, Blood, 1); Px(mat, shade, e0, e1 + 5, Blood, 1);
+                    Scowl(mat, shade, e0, e1 + 4, false);
                 }
                 else
                 {
-                    Set(mat, shade, exx, ey, Eye, 0); Set(mat, shade, exx + 1, ey, Pupil, 0);
-                    Set(mat, shade, exx, ey + 1, Eye, 0); Set(mat, shade, exx - 1, ey, Blood, 0);
+                    PxRect(mat, shade, e0, e1, 3, 2, Eye); PxRect(mat, shade, e0, e1 + 2, 2, 1, Eye);
+                    PxRect(mat, shade, e0 + 2, e1, 1, 2, Pupil);
+                    Px(mat, shade, e0 - 1, e1, Blood); Px(mat, shade, e0 + 3, e1, Blood, -1, onlyIfSolid: true);
                     if (look.eye == RatLook.EyeType.Monoculo)
                     {
                         Set(mat, shade, exx + 2, ey, Gold, 0); Set(mat, shade, exx + 2, ey + 1, Gold, 0);
@@ -1195,9 +1196,7 @@ namespace Ratms.Networking
             // --- 0.24: más ojos (sobre lo anterior) ---
             if (!masked && !a.naked)
             {
-                if (look.eye == RatLook.EyeType.Cejijunta)   // ceja gorda y enfadada
-                    for (int k = -2; k <= 2; k++) { Set(mat, shade, exx + k, ey + 2 + (k < 0 ? 1 : 0), Brow, 0); Set(mat, shade, exx + k, ey + 3 + (k < 0 ? 1 : 0), Brow, 0, onlyIfSolid: true); }
-                else if (look.eye == RatLook.EyeType.Gafas)   // gafas de aviador
+                if (look.eye == RatLook.EyeType.Gafas)   // gafas de aviador
                 {
                     for (int dx = -1; dx <= 2; dx++) { Set(mat, shade, exx + dx, ey + 2, Brass, 0); Set(mat, shade, exx + dx, ey - 1, Brass, -1); }
                     Set(mat, shade, exx - 1, ey, Brass, 0); Set(mat, shade, exx - 1, ey + 1, Brass, 0); Set(mat, shade, exx + 2, ey, Brass, 0); Set(mat, shade, exx + 2, ey + 1, Brass, 0);
@@ -1217,12 +1216,7 @@ namespace Ratms.Networking
 
             // --- Bigotes ---
             if (!masked)
-                for (int k = 0; k < (a.naked ? 2 : 4); k++)
-                {
-                    int wx = Mathf.RoundToInt(noseX - 1.6f);
-                    Set(mat, shade, wx + k, Mathf.RoundToInt(hy + 0.2f + k * 0.45f), Whisker, 0, onlyEmpty: true);
-                    Set(mat, shade, wx + 1 + k, Mathf.RoundToInt(hy - 1.0f - k * 0.2f), Whisker, 0, onlyEmpty: true);
-                }
+                Whiskers(mat, shade, noseX, hy, a.naked ? 3 : 5);
 
             // --- TUERTA: venda ensangrentada cruzando la cabeza sobre el ojo ---
             if (headHurt)
@@ -1238,55 +1232,14 @@ namespace Ratms.Networking
                 Set(mat, shade, x0 - 1, ey, Bandage, 0); Set(mat, shade, x0 - 2, ey - 1, Bandage, 0);   // nudo que cuelga
             }
 
-            // --- HERIDAS: cuanto menos vida, más sangre en el pelaje ---
-            if (wound > 0)
-            {
-                var wr = new System.Random(look.variant * 13 + 5);
-                int spots = wound == 1 ? 6 : 15;
-                for (int k = 0, tries = 0; k < spots && tries < 400; tries++)
-                {
-                    int x = wr.Next(S), y = wr.Next(3, S);
-                    byte m0 = mat[y * S + x];
-                    if (m0 != Fur && m0 != Belly) continue;
-                    Set(mat, shade, x, y, Blood, (sbyte)(wr.Next(2) == 0 ? 0 : -1));
-                    if (wound == 2)
-                    {
-                        // churretes que caen
-                        for (int dy = 1; dy <= 1 + wr.Next(3); dy++) Set(mat, shade, x, y - dy, Blood, -1, onlyIf: Fur);
-                        if (wr.Next(3) == 0) Set(mat, shade, x + 1, y, Blood, 0, onlyIf: Fur);
-                    }
-                    k++;
-                }
-            }
-
-            // --- SALPICADURAS de sangre ajena: manchas por TODO (casco,
-            //     bufanda, cara...), más grandes y con churretes al subir de nivel.
-            if (splat > 0)
-            {
-                var sp = new System.Random(look.variant * 29 + 3);
-                int blobs = splat == 1 ? 7 : splat == 2 ? 15 : 26;
-                for (int k = 0, tries = 0; k < blobs && tries < 600; tries++)
-                {
-                    int x = sp.Next(S), y = sp.Next(2, S);
-                    byte m0 = mat[y * S + x];
-                    if (m0 == Empty || m0 == Eye || m0 == Pupil || m0 == Blood) continue;
-                    sbyte sh = (sbyte)(sp.Next(3) == 0 ? -1 : 0);
-                    Set(mat, shade, x, y, Blood, sh);
-                    // gotón de 2-4 px
-                    int extra = sp.Next(1 + splat);
-                    for (int e = 0; e < extra; e++)
-                        Set(mat, shade, x + sp.Next(-1, 2), y + sp.Next(-1, 2), Blood, sh, onlyIfSolid: true);
-                    // churrete que cae
-                    if (splat >= 2 && sp.Next(2) == 0)
-                        for (int dy = 1; dy <= 1 + sp.Next(splat + 1); dy++) Set(mat, shade, x, y - dy, Blood, -1, onlyIfSolid: true);
-                    k++;
-                }
-            }
+            // --- HERIDAS y SALPICADURAS (0.99.9: ver RatAppearance.Wounds.cs) ---
+            if (wound > 0) DrawWounds(mat, shade, look, a, bob, snx, hy, wound);
+            if (splat > 0) DrawSplatter(mat, shade, look, splat);
 
             // --- A RASTRAS: sin patas, la panza va pegada al suelo ---
             if (crawl)
             {
-                int drop = Mathf.Max(1, a.legH);
+                int drop = Mathf.RoundToInt(Mathf.Max(1, a.legH) * K);
                 for (int y = 0; y < S; y++)
                     for (int x = 0; x < S; x++)
                     {
@@ -1307,9 +1260,9 @@ namespace Ratms.Networking
             switch (look.fur)
             {
                 case RatLook.FurType.Atigrada:
-                    for (int y = 0; y < S; y++)
-                        for (int x = 0; x < S; x++)
-                            if (mat[y * S + x] == Fur && ((x * 2 + y) % 7 == 0 || (x * 2 + y) % 7 == 1)) Set(mat, shade, x, y, Spot, 0);
+                    for (int y = 0; y < U; y++)
+                        for (int x = 0; x < U; x++)
+                            if (At(mat, x, y) == Fur && ((x * 2 + y) % 7 == 0 || (x * 2 + y) % 7 == 1)) Set(mat, shade, x, y, Spot, 0);
                     break;
                 case RatLook.FurType.Manchada:
                     for (int k = 0; k < 5; k++)
@@ -1324,8 +1277,8 @@ namespace Ratms.Networking
                 case RatLook.FurType.Zombi:   // carne al aire y algún hueso
                     for (int k = 0, tries = 0; k < 6 && tries < 300; tries++)
                     {
-                        int x = rng.Next(S), y = rng.Next(3, S);
-                        if (mat[y * S + x] != Fur) continue;
+                        int x = rng.Next(U), y = rng.Next(3, U);
+                        if (At(mat, x, y) != Fur) continue;
                         Set(mat, shade, x, y, k % 3 == 0 ? Bone : Spot, 0);
                         if (k % 2 == 0) Set(mat, shade, x + 1, y, Spot, -1, onlyIf: Fur);
                         k++;
@@ -1344,15 +1297,15 @@ namespace Ratms.Networking
                     }
                     break;
                 case RatLook.FurType.Cebra:   // rayas negras onduladas
-                    for (int y = 0; y < S; y++)
-                        for (int x = 0; x < S; x++)
-                            if (mat[y * S + x] == Fur && ((x + Mathf.RoundToInt(Mathf.Sin(y * 0.6f) * 1.5f)) % 4 == 0)) Set(mat, shade, x, y, Spot, 0);
+                    for (int y = 0; y < U; y++)
+                        for (int x = 0; x < U; x++)
+                            if (At(mat, x, y) == Fur && ((x + Mathf.RoundToInt(Mathf.Sin(y * 0.6f) * 1.5f)) % 4 == 0)) Set(mat, shade, x, y, Spot, 0);
                     break;
                 case RatLook.FurType.Chamuscada:   // brasas que aún brillan
                     for (int k = 0, tries = 0; k < 4 && tries < 300; tries++)
                     {
-                        int x = rng.Next(S), y = rng.Next(3, S);
-                        if (mat[y * S + x] != Fur) continue;
+                        int x = rng.Next(U), y = rng.Next(3, U);
+                        if (At(mat, x, y) != Fur) continue;
                         Set(mat, shade, x, y, Spot, 0);
                         k++;
                     }
@@ -1420,11 +1373,15 @@ namespace Ratms.Networking
         /// <summary>Muñón de pata: un trocito de muslo con venda empapada.</summary>
         private static void LegStump(byte[] mat, sbyte[] shade, int x, int legH, int footLift)
         {
-            int top = 2 + footLift + legH;
-            Rect(mat, shade, x, top - 2, 2, 2, Fur, 0);
-            Set(mat, shade, x, top - 3, Bandage, 0); Set(mat, shade, x + 1, top - 3, Bandage, 0);
-            Set(mat, shade, x, top - 4, Blood, 0); Set(mat, shade, x + 1, top - 4, Blood, -1);
-            Set(mat, shade, x + 1, top - 5, Blood, -1, onlyEmpty: true);
+            // 0.99.9: hueso astillado en el centro, carne alrededor y goteo
+            int x0 = Hi(x), w = Hi(x + 2) - x0, top = Hi(2 + footLift + legH);
+            PxRect(mat, shade, x0, top - 3, w, 3, Fur);
+            PxRect(mat, shade, x0 - 1, top - 4, w + 2, 2, Bandage);
+            Px(mat, shade, x0, top - 4, Blood, 1); Px(mat, shade, x0 + 2, top - 3, Blood);
+            PxRect(mat, shade, x0, top - 5, w, 1, Red);
+            PxRect(mat, shade, x0 + 1, top - 7, 1, 3, Bone, 1);
+            Px(mat, shade, x0, top - 6, Blood, 0, onlyEmpty: true);
+            for (int k = 0; k < 3; k++) Px(mat, shade, x0 + w - 1, top - 6 - k, Blood, (sbyte)(k == 2 ? 1 : 0), onlyEmpty: true);
         }
 
         private static void DrawHat(byte[] mat, sbyte[] shade, RatLook look, Anat a, float hx, float hy)
@@ -1584,12 +1541,13 @@ namespace Ratms.Networking
         /// <summary>Media elipse (casco) con luz arriba-izquierda.</summary>
         private static void Dome(byte[] mat, sbyte[] shade, float cx, float cy, float rx, float ry, byte m)
         {
+            cx *= K; cy *= K; rx *= K; ry *= K;
             for (int y = Mathf.FloorToInt(cy); y < S; y++)
                 for (int x = 0; x < S; x++)
                 {
                     float dx = (x + 0.5f - cx) / rx, dy = (y + 0.5f - cy) / ry;
                     if (dy >= 0f && dx * dx + dy * dy <= 1f)
-                        Set(mat, shade, x, y, m, (sbyte)(dx < -0.25f && dy > 0.4f ? 1 : dx > 0.4f ? -1 : 0));
+                        Px(mat, shade, x, y, m, (sbyte)(dx < -0.25f && dy > 0.4f ? 1 : dx > 0.4f ? -1 : 0));
                 }
         }
 
@@ -1597,6 +1555,16 @@ namespace Ratms.Networking
         //  A COLOR
         // ============================================================
         private static Sprite ToSprite(byte[] mat, sbyte[] shade, RatLook look, Color32 team, Vector2? pivotPx = null, RatStyle? style = null)
+        {
+            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            tex.SetPixels32(Colorize(mat, shade, look, team, style));
+            tex.Apply();
+            Vector2 pv = pivotPx ?? new Vector2(PivotX * K, PivotY * K);   // en píxeles reales
+            return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(pv.x / S, pv.y / S), PPU, 0, SpriteMeshType.FullRect);
+        }
+
+        /// <summary>De materiales a colores, con el contorno oscuro y el ribete del equipo.</summary>
+        private static Color32[] Colorize(byte[] mat, sbyte[] shade, RatLook look, Color32 team, RatStyle? style = null)
         {
             var p = PaletteOf(look);
             var styleColors = style ?? RatStyle.None;   // 0.99
@@ -1610,7 +1578,7 @@ namespace Ratms.Networking
             else if (look.hat == RatLook.HatType.Gorra) { helmet = new Color32(104, 92, 64, 255); helmetL = new Color32(134, 120, 86, 255); helmetD = new Color32(72, 62, 42, 255); }
             else { helmet = new Color32(96, 96, 62, 255); helmetL = new Color32(126, 126, 84, 255); helmetD = new Color32(66, 66, 44, 255); }
             Color32 teeth = new Color32(226, 200, 96, 255), scar = new Color32(112, 42, 40, 255), mange = new Color32(176, 126, 116, 255);
-            Color32 bandage = new Color32(204, 194, 164, 255), blood = new Color32(150, 14, 14, 255);
+            Color32 bandage = new Color32(204, 194, 164, 255), blood = new Color32(186, 20, 24, 255), bloodL = new Color32(226, 50, 42, 255), bloodD = new Color32(134, 10, 16, 255);
             Color32 cig = new Color32(230, 226, 214, 255), ember = new Color32(255, 128, 40, 255);
             Color32 brow = new Color32(36, 26, 24, 255), claw = new Color32(214, 204, 180, 255);
             Color32 wood = new Color32(128, 88, 50, 255), brass = new Color32(206, 166, 64, 255), leather = new Color32(52, 40, 34, 255);
@@ -1635,11 +1603,11 @@ namespace Ratms.Networking
                     Whisker => whisker,
                     Band => s < 0 ? bandD : band,
                     BandD => bandD,
-                    Teeth => teeth,
+                    Teeth => s < 0 ? new Color32(184, 146, 58, 255) : teeth,
                     Scar => scar,
                     Mange => mange,
                     Bandage => bandage,
-                    Blood => blood,
+                    Blood => s > 0 ? bloodL : s < 0 ? bloodD : blood,
                     Cig => cig,
                     Ember => ember,
                     Brow => brow,
@@ -1687,20 +1655,34 @@ namespace Ratms.Networking
                                 (y > 0 && outlined[i - S].a == 255 && mat[i - S] == Empty) || (y < S - 1 && outlined[i + S].a == 255 && mat[i + S] == Empty);
                     if (near) withRim[i] = rim;
                 }
-            outlined = withRim;
-
-            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            tex.SetPixels32(outlined);
-            tex.Apply();
-            Vector2 pv = pivotPx ?? new Vector2(PivotX, PivotY);
-            return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(pv.x / S, pv.y / S), PPU, 0, SpriteMeshType.FullRect);
+            return withRim;
         }
 
         private static bool Solid(byte[] mat, int x, int y) =>
             x >= 0 && y >= 0 && x < S && y < S && mat[y * S + x] != Empty && mat[y * S + x] != Whisker;
 
+        /// <summary>Primer píxel real de la casilla <paramref name="v"/> de la rejilla de diseño (las casillas miden 1 o 2 píxeles: de dos en dos, siempre 3).</summary>
+        private static int Hi(int v) => v >= 0 ? v * 3 / 2 : -((-v * 3 + 1) / 2);
+        private static int Hi(float v) => Mathf.FloorToInt(v * K);
+
+        /// <summary>Material en una casilla de la rejilla de diseño.</summary>
+        private static byte At(byte[] mat, int x, int y) => x < 0 || y < 0 || x >= U || y >= U ? Empty : mat[Hi(y) * S + Hi(x)];
+        private static sbyte ShadeAt(sbyte[] sh, int x, int y) => x < 0 || y < 0 || x >= U || y >= U ? (sbyte)0 : sh[Hi(y) * S + Hi(x)];
+
+        /// <summary>Pinta una casilla de la rejilla de diseño (1 o 2 píxeles reales de lado).</summary>
         private static void Set(byte[] mat, sbyte[] shade, int x, int y, byte m, sbyte s,
                                 bool onlyEmpty = false, byte onlyIf = 255, bool onlyIfSolid = false)
+        {
+            if (x < 0 || y < 0 || x >= U || y >= U) return;
+            int x1 = Hi(x + 1), y1 = Hi(y + 1);
+            for (int yy = Hi(y); yy < y1; yy++)
+                for (int xx = Hi(x); xx < x1; xx++)
+                    Px(mat, shade, xx, yy, m, s, onlyEmpty, onlyIf, onlyIfSolid);
+        }
+
+        /// <summary>0.99.9: pinta UN píxel real (para lo que se dibuja a mano a la definición nueva).</summary>
+        private static void Px(byte[] mat, sbyte[] shade, int x, int y, byte m, sbyte s = 0,
+                               bool onlyEmpty = false, byte onlyIf = 255, bool onlyIfSolid = false)
         {
             if (x < 0 || y < 0 || x >= S || y >= S) return;
             int i = y * S + x;
@@ -1710,10 +1692,16 @@ namespace Ratms.Networking
             mat[i] = m;
             shade[i] = s;
         }
+        private static void PxRect(byte[] mat, sbyte[] shade, int x, int y, int w, int h, byte m, sbyte s = 0, bool onlyEmpty = false, bool onlyIfSolid = false)
+        {
+            for (int yy = y; yy < y + h; yy++)
+                for (int xx = x; xx < x + w; xx++) Px(mat, shade, xx, yy, m, s, onlyEmpty, 255, onlyIfSolid);
+        }
 
-        /// <summary>Elipse rellena con sombreado por luz desde arriba-izquierda.</summary>
+        /// <summary>Elipse rellena con sombreado por luz desde arriba-izquierda (medidas de diseño, borde a píxel real).</summary>
         private static void Ellipse(byte[] mat, sbyte[] shade, float cx, float cy, float rx, float ry, byte m)
         {
+            cx *= K; cy *= K; rx *= K; ry *= K;
             int x0 = Mathf.FloorToInt(cx - rx - 1), x1 = Mathf.CeilToInt(cx + rx + 1);
             int y0 = Mathf.FloorToInt(cy - ry - 1), y1 = Mathf.CeilToInt(cy + ry + 1);
             for (int y = y0; y <= y1; y++)
@@ -1724,16 +1712,12 @@ namespace Ratms.Networking
                     if (d > 1f) continue;
                     float light = -nx * 0.6f + ny * 0.8f;
                     sbyte s = (sbyte)(light > 0.45f && d > 0.25f ? 1 : light < -0.35f && d > 0.35f ? -1 : 0);
-                    Set(mat, shade, x, y, m, s);
+                    Px(mat, shade, x, y, m, s);
                 }
         }
 
-        private static void Rect(byte[] mat, sbyte[] shade, int x, int y, int w, int h, byte m, sbyte s)
-        {
-            for (int yy = y; yy < y + h; yy++)
-                for (int xx = x; xx < x + w; xx++)
-                    Set(mat, shade, xx, yy, m, s);
-        }
+        private static void Rect(byte[] mat, sbyte[] shade, int x, int y, int w, int h, byte m, sbyte s) =>
+            PxRect(mat, shade, Hi(x), Hi(y), Hi(x + w) - Hi(x), Hi(y + h) - Hi(y), m, s);
 
         private static void Dot(byte[] mat, sbyte[] shade, float cx, float cy, float r, byte m) =>
             Ellipse(mat, shade, cx, cy, Mathf.Max(0.5f, r), Mathf.Max(0.5f, r), m);

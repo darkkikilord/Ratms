@@ -7,7 +7,7 @@ namespace Ratms.Networking
     ///  0.99 — DIBUJO DE LOS OBJETOS DE PERSONALIZACIÓN (catálogo en <see cref="Cosmetics"/>).
     ///  Cada ranura pinta con SU material (Cos*), que al pasar a color toma el color
     ///  elegido para esa ranura (con luz y sombra). Algunos detalles usan materiales
-    ///  fijos (oro, metal, hueso, blanco…). El lienzo es de 32×32, con la Y hacia arriba.
+    ///  fijos (oro, metal, hueso, blanco…). Se diseña en una rejilla de 32×32 (U), con la Y hacia arriba.
     /// </summary>
     public partial class RatAppearance
     {
@@ -47,8 +47,8 @@ namespace Ratms.Networking
         /// <summary>Pinta solo donde ya hay rata (ropa, tatuajes, estampados).</summary>
         private static void OnBody(byte[] mat, sbyte[] sh, int x, int y, byte m, int s = 0)
         {
-            if (x < 0 || y < 0 || x >= S || y >= S) return;
-            byte cur = mat[y * S + x];
+            if (x < 0 || y < 0 || x >= U || y >= U) return;
+            byte cur = At(mat, x, y);
             if (cur == Fur || cur == Belly || cur == Spot || cur == Mange || cur == CosPat) Set(mat, sh, x, y, m, (sbyte)s);
         }
 
@@ -79,7 +79,7 @@ namespace Ratms.Networking
             if (!(C.Get(RatStyle.Slot.Hat, st.hat) is C.Item it)) return false;
             const byte M = CosHat;
             float cx = hx - 0.4f, by = hy + a.hry * 0.55f, rx = Mathf.Max(a.hrx, 4.6f);
-            int room = Mathf.Max(2, S - 1 - Mathf.RoundToInt(by));   // que no se salga por arriba
+            int room = Mathf.Max(2, U - 1 - Mathf.RoundToInt(by));   // que no se salga por arriba
             int H(int want) => Mathf.Min(want, room);
             switch (it.fam)
             {
@@ -331,7 +331,7 @@ namespace Ratms.Networking
                         case 0: Dot(mat, sh, noseX + 0.3f, hy - 0.2f, 1.2f, Red); break;
                         case 1: Dot(mat, sh, exx + 0.5f, ey + 0.5f, 1.6f, Eye); P(mat, sh, exx + 1, ey + 1, Pupil); break;
                         case 2: Rect(mat, sh, exx - 1, ey - 1, 3, 3, M, 0); P(mat, sh, exx, ey, Gold, 1); HLine(mat, sh, hx - a.hrx, exx - 1, ey + 2, M); break;
-                        case 3: P(mat, sh, exx, ey, Red, 1); P(mat, sh, exx + 1, ey, Red, 1); HLine(mat, sh, exx + 2, S - 1, ey, Red, 1); break;
+                        case 3: P(mat, sh, exx, ey, Red, 1); P(mat, sh, exx + 1, ey, Red, 1); HLine(mat, sh, exx + 2, U - 1, ey, Red, 1); break;
                         case 4: Dot(mat, sh, exx + 0.5f, ey + 0.5f, 1.5f, Gold); P(mat, sh, exx, ey, Glass); P(mat, sh, exx + 1, ey, Glass); Line(mat, sh, exx - 1, ey - 1, exx - 2, ey - 5, Gold); break;
                         case 5: Rect(mat, sh, exx - 2, ey - 1, 6, 3, M, 0); HLine(mat, sh, exx - 2, exx + 3, ey - 1, Felt); P(mat, sh, exx + 3, ey + 1, Lamp, 1); HLine(mat, sh, hx - a.hrx, exx - 2, ey + 1, Felt); break;
                         case 6: Rect(mat, sh, exx + 1, ey - 1, 4, 3, Metal, 0); P(mat, sh, exx + 4, ey, Red, 1); break;
@@ -345,8 +345,8 @@ namespace Ratms.Networking
         /// <summary>Pinta solo sobre la cabeza (pelo, piel, ojos): para máscaras.</summary>
         private static void OnHead(byte[] mat, sbyte[] sh, int x, int y, byte m)
         {
-            if (x < 0 || y < 0 || x >= S || y >= S) return;
-            byte cur = mat[y * S + x];
+            if (x < 0 || y < 0 || x >= U || y >= U) return;
+            byte cur = At(mat, x, y);
             if (cur == Fur || cur == Belly || cur == Pink || cur == Spot || cur == Eye || cur == Pupil || cur == Brow || cur == Whisker || cur == Mange) Set(mat, sh, x, y, m, 0);
         }
 
@@ -785,10 +785,10 @@ namespace Ratms.Networking
             const byte M = CosPat;
             int w = Mathf.Max(1, (int)it.b);
             float cx = a.bx, cy = a.by + bob;
-            for (int y = 0; y < S; y++)
-                for (int x = 0; x < S; x++)
+            for (int y = 0; y < U; y++)
+                for (int x = 0; x < U; x++)
                 {
-                    byte cur = mat[y * S + x];
+                    byte cur = At(mat, x, y);
                     if (cur != Fur && cur != Spot) continue;
                     int h = (x * 73856093) ^ (y * 19349663);
                     float nx = (x - cx) / Mathf.Max(1f, a.brx), ny = (y - cy) / Mathf.Max(1f, a.bry);
@@ -827,7 +827,7 @@ namespace Ratms.Networking
                         30 => Mathf.Sin(Mathf.Atan2(y - cy, x - cx) * 3f + Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy))) > 0.5f,
                         _ => (h & 15) < 2 || ((h >> 5) & 15) < 1,
                     };
-                    if (on) Set(mat, sh, x, y, M, sh[y * S + x]);
+                    if (on) Set(mat, sh, x, y, M, ShadeAt(sh, x, y));
                 }
         }
 

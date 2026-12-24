@@ -114,6 +114,14 @@ namespace Ratms.Testing
                 yield break;
             }
 
+            // 0.99.9: "-Role define" enseña la rata a la definición nueva y su sangre
+            if (GetArg("-autoTestRole") == "define")
+            {
+                yield return RunDefine(rat, (l, d) => Prepare(l, d), () => dh, Select);
+                Finish(null);
+                yield break;
+            }
+
             // 0.50: "-Role biomes" enseña los 9 ambientes
             if (GetArg("-autoTestRole") == "biomes")
             {

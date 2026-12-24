@@ -33,7 +33,7 @@ namespace Ratms.Networking
             switch (look.pattern)
             {
                 case RatLook.PatternType.Rayas:
-                    for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) if ((x + y) % 5 < 2) P(x, y);
+                    for (int y = 0; y < U; y++) for (int x = 0; x < U; x++) if ((x + y) % 5 < 2) P(x, y);
                     break;
                 case RatLook.PatternType.Manchas:
                     for (int k = 0; k < 6; k++)
@@ -45,26 +45,26 @@ namespace Ratms.Networking
                     }
                     break;
                 case RatLook.PatternType.Lunares:
-                    for (int y = 1; y < S; y += 4) for (int x = (y / 4) % 2 * 2; x < S; x += 4) { P(x, y); P(x + 1, y); P(x, y + 1); P(x + 1, y + 1); }
+                    for (int y = 1; y < U; y += 4) for (int x = (y / 4) % 2 * 2; x < U; x += 4) { P(x, y); P(x + 1, y); P(x, y + 1); P(x + 1, y + 1); }
                     break;
                 case RatLook.PatternType.Degradado:
                     // La mitad de abajo del cuerpo del color del patrón, con borde desigual
                     {
                         var a = AnatomyOf(look.body);
-                        for (int y = 0; y < S; y++) for (int x = 0; x < S; x++)
+                        for (int y = 0; y < U; y++) for (int x = 0; x < U; x++)
                             if (y < a.by + Mathf.Sin(x * 0.9f) * 0.8f) P(x, y);
                     }
                     break;
                 case RatLook.PatternType.Camuflaje:
-                    for (int y = 0; y < S; y++) for (int x = 0; x < S; x++)
+                    for (int y = 0; y < U; y++) for (int x = 0; x < U; x++)
                     {
                         float n = Mathf.PerlinNoise(x * 0.35f + look.variant, y * 0.35f);
                         if (n > 0.62f) P(x, y);
-                        else if (n < 0.33f && mat[y * S + x] == Fur) shade[y * S + x] = -1;
+                        else if (n < 0.33f) Set(mat, shade, x, y, Fur, -1, onlyIf: Fur);
                     }
                     break;
                 case RatLook.PatternType.Cuadros:
-                    for (int y = 0; y < S; y++) for (int x = 0; x < S; x++) if (((x / 3) + (y / 3)) % 2 == 0) P(x, y);
+                    for (int y = 0; y < U; y++) for (int x = 0; x < U; x++) if (((x / 3) + (y / 3)) % 2 == 0) P(x, y);
                     break;
                 case RatLook.PatternType.Estrellas:
                     for (int k = 0; k < 6; k++)

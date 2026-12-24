@@ -234,6 +234,9 @@ namespace Ratms.Networking
         public WeaponId SelectedWeapon => (WeaponId)SelectedIndexNet.Value;
         public bool IsBazookaEquipped => SelectedWeapon == WeaponId.Bazooka;
         public bool IsVisible => visible;
+        private static int drawerFrame = -9;
+        /// <summary>¿Hay un arsenal abierto en esta pantalla?</summary>
+        public static bool AnyOpen => Time.frameCount - drawerFrame <= 1;
 
         /// <summary>Abre/cierra el arsenal (prueba automática).</summary>
         public void SetVisible(bool v)
@@ -355,6 +358,8 @@ namespace Ratms.Networking
         // ---------- 0.30: cursor del arsenal con teclado ----------
         private WeaponId cursor = WeaponId.None;
         private bool cursorByKeys;
+        /// <summary>Para las pruebas: lleva el cursor del arsenal a un arma.</summary>
+        public void PointAt(WeaponId id) { cursor = id; cursorByKeys = true; }
         private WeaponId? hoverId;
         private float favFlash = -10f;
 
@@ -517,17 +522,16 @@ namespace Ratms.Networking
         private void DrawWheel()
         {
             Ratms.UI.TrenchGUI.Begin();
-            EnsureStyles(1f);
             float vw = Ratms.UI.TrenchGUI.VW, vh = Ratms.UI.TrenchGUI.VH;
             Vector2 c = new Vector2(vw * 0.5f, vh * 0.5f);
             float open = Mathf.Clamp01((Time.unscaledTime - wheelOpenedAt) / 0.12f);
             float R = 190f * (0.7f + 0.3f * open);
             const float t = 70f;
             var col = GUI.color;
-            EnsureTiles();
-            float back = R + 190f;   // disco oscuro que se difumina
-            Tinted(new Rect(c.x - back, c.y - back, back * 2f, back * 2f), glowTex, new Color(0.03f, 0.02f, 0.02f, 0.95f * open));
-            Tinted(new Rect(c.x - back, c.y - back, back * 2f, back * 2f), glowTex, new Color(0.03f, 0.02f, 0.02f, 0.6f * open));
+            float back = R + 80f;   // disco oscuro detrás
+            GUI.color = new Color(0.1f, 0.09f, 0.14f, 0.55f * open);
+            if (Event.current.type == EventType.Repaint) GUI.DrawTexture(new Rect(c.x - back, c.y - back, back * 2f, back * 2f), Disc);
+            GUI.color = col;
             int n = Ratms.UI.Controls.Slots;
             for (int i = 0; i < n; i++)
             {
@@ -537,12 +541,7 @@ namespace Ratms.Networking
                 int fav = Ratms.UI.Controls.Fav(i);
                 if (fav < -1)
                 {
-                    if (Event.current.type == EventType.Repaint)
-                    {
-                        GUI.color = new Color(0f, 0f, 0f, 0.35f);
-                        GUI.DrawTexture(r, Texture2D.whiteTexture);
-                        GUI.color = col;
-                    }
+                    Ratms.UI.Flat.Fill(r, new Color(1f, 0.98f, 0.94f, 0.25f));
                     continue;
                 }
                 DrawTile(r, (WeaponId)fav, i == wheelPick);
@@ -551,14 +550,22 @@ namespace Ratms.Networking
             string name = wheelPick >= 0 && Ratms.UI.Controls.Fav(wheelPick) >= -1
                 ? ((WeaponId)Ratms.UI.Controls.Fav(wheelPick) == WeaponId.None ? Ratms.UI.Loc.T("Manos libres") : ShortName((WeaponId)Ratms.UI.Controls.Fav(wheelPick)))
                 : Ratms.UI.Loc.T("Señala con el stick y suelta");
-            bigNameStyle.alignment = TextAnchor.MiddleCenter;
-            bigNameStyle.fontSize = 24;
-            float nameW = bigNameStyle.CalcSize(new GUIContent(name)).x;
-            if (nameW > 250f) bigNameStyle.fontSize = Mathf.Max(13, Mathf.FloorToInt(24f * 250f / nameW));
-            bigNameStyle.normal.textColor = Ratms.UI.TrenchGUI.Gold;
-            GUI.Label(new Rect(c.x - 160f, c.y - 20f, 320f, 40f), name, bigNameStyle);
-            bigNameStyle.alignment = TextAnchor.MiddleLeft;
+            Ratms.UI.Flat.Para(new Rect(c.x - 118f, c.y - 60f, 236f, 120f), name, 40, Color.white, TextAnchor.MiddleCenter, Ratms.UI.Flat.Heavy);
             Ratms.UI.TrenchGUI.End();
+        }
+
+        private static Texture2D disc;
+        private static Texture2D Disc
+        {
+            get
+            {
+                if (disc != null) return disc;
+                const int n = 256;
+                disc = new Texture2D(n, n, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) disc.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Clamp01(n * 0.5f - new Vector2(x + 0.5f - n * 0.5f, y + 0.5f - n * 0.5f).magnitude)));
+                disc.Apply();
+                return disc;
+            }
         }
 
         /// <summary>Munición que le queda al equipo de esta rata (-1 = infinita).</summary>
@@ -612,9 +619,6 @@ namespace Ratms.Networking
         // ==============================================================
         //  ARSENAL (panel de armas) — estilo caja de munición de trinchera
         // ==============================================================
-        private GUIStyle rowStyle, rowSel, titleStyle, hintStyle, ammoStyle, keyStyle;
-        private Texture2D panelTex, rowTex, rowSelTex, rowOffTex;
-        private float stylesScale = -1f;
 
         /// <summary>Icono grande del arma (0.99.2: los de la forja, ver <see cref="WeaponIcons"/>).</summary>
         public static Sprite IconOf(WeaponId id) => WeaponIcons.Get(id);
@@ -744,7 +748,6 @@ namespace Ratms.Networking
             if (!QuickBarEnabled || Ratms.UI.PauseMenu.IsOpen) return;
             if (ownerRat != null && ownerRat.FiredThisTurn) return;   // ya disparó: que no estorbe
             Ratms.UI.TrenchGUI.Begin();
-            EnsureStyles(1f);
             float vw = Ratms.UI.TrenchGUI.VW, vh = Ratms.UI.TrenchGUI.VH;
             const float t = 60f, gap = 5f;
             int n = Ratms.UI.Controls.Slots;
@@ -765,11 +768,8 @@ namespace Ratms.Networking
                 {
                     if (empty)
                     {
-                        var c = GUI.color;
-                        GUI.color = new Color(0f, 0f, 0f, 0.25f);
-                        GUI.DrawTexture(r, Texture2D.whiteTexture);
-                        GUI.color = c;
-                        GUI.Label(new Rect(r.x + 3f, r.y + 3f, 18f, 18f), Ratms.UI.Controls.Short(Ratms.UI.Controls.Act.Slot1 + i), keyStyle);
+                        Ratms.UI.Flat.Fill(r, new Color(1f, 0.98f, 0.94f, 0.22f));
+                        Ratms.UI.Flat.TxtOver(new Rect(r.x + 4f, r.y + 2f, 24f, 22f), Ratms.UI.Controls.Short(Ratms.UI.Controls.Act.Slot1 + i), Ratms.UI.Flat.Body, 18, Color.white, TextAnchor.MiddleLeft);
                     }
                     else DrawTile(r, id, hover);
                 }
@@ -781,11 +781,10 @@ namespace Ratms.Networking
                 if (hover && !empty)   // nombre al pasar el ratón
                 {
                     string name = id == WeaponId.None ? Ratms.UI.Loc.T("Guardar arma") : ShortName(id);
-                    var lr = new Rect(x - 260f, r.y + 12f, 250f, 26f);
-                    hintStyle.alignment = TextAnchor.MiddleRight;
-                    hintStyle.normal.textColor = Color.white;
-                    GUI.Label(lr, name, hintStyle);
-                    hintStyle.alignment = TextAnchor.MiddleCenter;
+                    float lw = Ratms.UI.Flat.Wide(name, Ratms.UI.Flat.Body, 26) + 28f;
+                    var lr = new Rect(x - lw - 10f, r.y + 10f, lw, 40f);
+                    Ratms.UI.Flat.Fill(lr, Ratms.UI.Flat.Cream);
+                    Ratms.UI.Flat.Txt(lr, name, Ratms.UI.Flat.Body, 26, Ratms.UI.Flat.Ink, TextAnchor.MiddleCenter);
                 }
             }
             Ratms.UI.TrenchGUI.End();
@@ -835,41 +834,6 @@ namespace Ratms.Networking
             if (!visible) { DrawQuickBar(); return; }
 
             DrawArsenalPanel();
-        }
-
-        private void EnsureStyles(float scale)
-        {
-            if (rowStyle != null && Mathf.Approximately(stylesScale, scale)) return;
-            stylesScale = scale;
-            panelTex = Tex(new Color(0.14f, 0.11f, 0.08f, 0.94f));
-            rowTex = Tex(new Color(0.26f, 0.21f, 0.14f, 1f));
-            rowSelTex = Tex(new Color(0.52f, 0.38f, 0.14f, 1f));
-            rowOffTex = Tex(new Color(0.18f, 0.15f, 0.12f, 1f));
-            rowStyle = new GUIStyle(GUI.skin.label) { fontSize = 19, alignment = TextAnchor.MiddleLeft, fontStyle = FontStyle.Bold };
-            rowStyle.normal.textColor = new Color(0.9f, 0.86f, 0.76f);
-            rowStyle.hover.textColor = Color.white;
-            rowSel = new GUIStyle(rowStyle);
-            rowSel.normal.textColor = rowSel.hover.textColor = new Color(1f, 0.92f, 0.5f);
-            titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 26, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            titleStyle.normal.textColor = new Color(0.95f, 0.78f, 0.4f);
-            hintStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter };
-            hintStyle.normal.textColor = new Color(0.8f, 0.76f, 0.66f);
-            ammoStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow, padding = new RectOffset() };
-            keyStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow, padding = new RectOffset() };
-            keyStyle.normal.textColor = new Color(1f, 0.93f, 0.7f);
-            tagStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow, padding = new RectOffset() };
-            groupStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Overflow, padding = new RectOffset() };
-            bigNameStyle = new GUIStyle(GUI.skin.label) { fontSize = 30, alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Overflow, padding = new RectOffset() };
-            if (Ratms.UI.TrenchGUI.Stencil != null) ammoStyle.font = keyStyle.font = tagStyle.font = groupStyle.font = bigNameStyle.font = Ratms.UI.TrenchGUI.Stencil;
-            if (Ratms.UI.TrenchGUI.Typewriter != null) hintStyle.font = Ratms.UI.TrenchGUI.Typewriter;
-        }
-
-        private static Texture2D Tex(Color c)
-        {
-            var t = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
-            t.SetPixel(0, 0, c);
-            t.Apply();
-            return t;
         }
     }
 }

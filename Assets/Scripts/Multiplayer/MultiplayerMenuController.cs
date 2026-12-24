@@ -1,9 +1,7 @@
 using System.Collections;
-using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 using Ratms.World;
 
 namespace Ratms.Networking
@@ -56,29 +54,6 @@ namespace Ratms.Networking
         [Tooltip("Panel de espera: muestra el código y 'Esperando jugadores...' para el host.")]
         [SerializeField] private GameObject lobbyPanel;
 
-        [Header("Botones — elección Host / Client")]
-        [SerializeField] private Button btnCreateRoom;
-        [SerializeField] private Button btnJoinRoom;
-        [SerializeField] private Button btnBackFromMultiplayer;
-        [Tooltip("Campo donde el cliente introduce el código de sala (ej. ABC123).")]
-        [SerializeField] private TMP_InputField joinCodeInput;
-
-        [Header("UI del lobby (tras crear / unirse)")]
-        [Tooltip("Texto que muestra 'Código: XXXXXX' al host.")]
-        [SerializeField] private TMP_Text lobbyCodeText;
-
-        [Tooltip("Texto con el número de jugadores conectados ('2/4 jugadores en la sala').")]
-        [SerializeField] private TMP_Text lobbyPlayerCountText;
-
-        [Tooltip("Botón 'Empezar partida'. Solo el HOST lo ve y solo se activa con ≥2 jugadores.")]
-        [SerializeField] private Button btnStartGame;
-
-        [Tooltip("Botón 'Cancelar / Desconectar' — sale de la sala y vuelve al menú.")]
-        [SerializeField] private Button btnCancelLobby;
-
-        [Tooltip("Mensajes de estado ('Creando sala...', 'Error', etc.).")]
-        [SerializeField] private TMP_Text statusText;
-
         [Header("Config")]
         [Tooltip("Nombre EXACTO de la escena del escenario de juego. Añádela en Build Settings.")]
         [SerializeField] private string gameSceneName = "Escenario 1";
@@ -89,22 +64,18 @@ namespace Ratms.Networking
         [Tooltip("Mínimo de jugadores para poder empezar (por defecto 2 — host + 1).")]
         [SerializeField] private int minPlayersToStart = 2;
 
-        [Header("Nombre del jugador")]
-        [Tooltip("Input donde el jugador escribe su nombre (max 16 chars). Se guarda en PlayerPrefs " +
-                 "y se sincroniza por red al conectarse. Se muestra en la etiqueta de vida y en la " +
-                 "pantalla de victoria.")]
-        [SerializeField] private TMP_InputField playerNameInput;
-
-        [Header("Selector de bioma (solo host)")]
-        [Tooltip("Dropdown TMP con los biomas disponibles. Solo el HOST puede tocarlo. " +
-                 "Al elegir, se guarda en BiomeManager.SelectedBiomeType antes de cargar la escena.")]
-        [SerializeField] private TMP_Dropdown biomeDropdown;
-
-        [Tooltip("Etiqueta que muestra al cliente el bioma elegido por el host (readonly).")]
-        [SerializeField] private TMP_Text biomeLabelForClient;
-
         // ----------------------------------------------------------------
         private bool isBusy;
+        /// <summary>Creando sala, buscando partida o entrando en una.</summary>
+        public bool Busy => isBusy;
+        /// <summary>Lo último que ha pasado ("Creando sala...", errores...). Lo pinta <see cref="LobbyCard"/>.</summary>
+        public string Status { get; private set; } = "";
+        /// <summary>Código que se está escribiendo para entrar en otra sala.</summary>
+        public string JoinCode = "";
+        /// <summary>El código de la sala en la que estoy (el mío si soy el anfitrión).</summary>
+        public string RoomCode => relayManager == null ? "" : NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost ? relayManager.LastJoinCode : RelayManager.LastJoinedCode;
+        /// <summary>¿Se acaba de copiar el código?</summary>
+        public bool CodeCopied => Time.unscaledTime < codeCopiedUntil;
 
         // ================================================================
         /// <summary>
@@ -150,7 +121,7 @@ namespace Ratms.Networking
             if (relayManager == null) relayManager = GetComponentInParent<RelayManager>();
             if (relayManager == null) relayManager = FindFirstObjectByType<RelayManager>();
 
-            WireSceneUI();
+            HideSceneUI();
             ShowInitialPanel();
         }
 
@@ -159,20 +130,19 @@ namespace Ratms.Networking
             if (Instance == this) Instance = null;
         }
 
-        /// <summary>Engancha botones, nombre y bioma de los paneles actuales.</summary>
-        private void WireSceneUI()
+        /// <summary>
+        ///  0.99.8: los paneles de la escena solo dicen QUÉ pantalla toca (encendido o apagado);
+        ///  la dibuja <see cref="LobbyCard"/>. Aquí se vuelven invisibles y no se pueden pulsar.
+        /// </summary>
+        private void HideSceneUI()
         {
-            if (btnCreateRoom          != null) btnCreateRoom.onClick.AddListener(OnCreateRoomClicked);
-            if (btnJoinRoom            != null) btnJoinRoom.onClick.AddListener(OnJoinRoomClicked);
-            if (btnBackFromMultiplayer != null) btnBackFromMultiplayer.onClick.AddListener(ShowMain);
-            if (btnStartGame           != null) btnStartGame.onClick.AddListener(OnStartGameClicked);
-            if (btnCancelLobby         != null) btnCancelLobby.onClick.AddListener(OnCancelLobbyClicked);
-
-            // Rellenamos el dropdown de biomas y suscribimos su cambio
-            InitializeBiomeDropdown();
-
-            // Rellenamos el input de nombre con el guardado + escuchamos cambios
-            InitializePlayerNameInput();
+            foreach (var p in new[] { multiplayerPanel, lobbyPanel })
+            {
+                if (p == null) continue;
+                var g = p.GetComponent<CanvasGroup>();
+                if (g == null) g = p.AddComponent<CanvasGroup>();
+                g.alpha = 0f; g.interactable = false; g.blocksRaycasts = false;
+            }
         }
 
         /// <summary>
@@ -195,21 +165,9 @@ namespace Ratms.Networking
             mainPanel              = fresh.mainPanel;
             multiplayerPanel       = fresh.multiplayerPanel;
             lobbyPanel             = fresh.lobbyPanel;
-            btnCreateRoom          = fresh.btnCreateRoom;
-            btnJoinRoom            = fresh.btnJoinRoom;
-            btnBackFromMultiplayer = fresh.btnBackFromMultiplayer;
-            joinCodeInput          = fresh.joinCodeInput;
-            lobbyCodeText          = fresh.lobbyCodeText;
-            lobbyPlayerCountText   = fresh.lobbyPlayerCountText;
-            btnStartGame           = fresh.btnStartGame;
-            btnCancelLobby         = fresh.btnCancelLobby;
-            statusText             = fresh.statusText;
-            playerNameInput        = fresh.playerNameInput;
-            biomeDropdown          = fresh.biomeDropdown;
-            biomeLabelForClient    = fresh.biomeLabelForClient;
             isBusy = false;
 
-            WireSceneUI();
+            HideSceneUI();
             // Si venimos de una partida online acabada, "¡Listo!" vuelve a no.
             if (InOnlineRoom && LobbySync.LocalReady) LobbySync.LocalReady = false;
             ShowInitialPanel();
@@ -233,8 +191,8 @@ namespace Ratms.Networking
             ConnectionLostOverlay.PendingRejoinCode = null;
             yield return null; yield return null;   // que el menú termine de montarse
             ShowMultiplayer();
-            if (joinCodeInput != null) joinCodeInput.text = code;
-            OnJoinRoomClicked();
+            JoinCode = code;
+            JoinRoom();
         }
 
         private void OnDisable()
@@ -270,31 +228,21 @@ namespace Ratms.Networking
         /// <summary>Si en el portapapeles hay algo con pinta de código de sala, lo deja puesto.</summary>
         private void PrefillJoinCodeFromClipboard()
         {
-            if (joinCodeInput == null || !string.IsNullOrWhiteSpace(joinCodeInput.text)) return;
+            if (!string.IsNullOrWhiteSpace(JoinCode)) return;
             string clip = (GUIUtility.systemCopyBuffer ?? "").Trim();
             int colon = clip.LastIndexOf(':');            // "Código: ABC123" también vale
             if (colon >= 0) clip = clip.Substring(colon + 1).Trim();
             if (clip.Length < 6 || clip.Length > 8) return;
             foreach (char c in clip) if (!char.IsLetterOrDigit(c)) return;
-            joinCodeInput.text = clip.ToUpper();
+            JoinCode = clip.ToUpper();
         }
 
-        private void CopyRoomCode()
+        public void CopyRoomCode()
         {
-            if (relayManager == null || string.IsNullOrEmpty(relayManager.LastJoinCode)) return;
-            GUIUtility.systemCopyBuffer = relayManager.LastJoinCode;
+            if (string.IsNullOrEmpty(RoomCode)) return;
+            GUIUtility.systemCopyBuffer = RoomCode;
             codeCopiedUntil = Time.unscaledTime + 2.5f;
             Sfx.Play(Sfx.Id.Tick);
-        }
-
-        /// <summary>El texto del código se vuelve botón: clic = copiar.</summary>
-        private void EnsureCodeButton()
-        {
-            if (lobbyCodeText == null || lobbyCodeText.GetComponent<Button>() != null) return;
-            lobbyCodeText.raycastTarget = true;
-            var b = lobbyCodeText.gameObject.AddComponent<Button>();
-            b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(CopyRoomCode);
         }
 
         public void ShowMain()
@@ -318,6 +266,7 @@ namespace Ratms.Networking
         ///  para que no tape el juego.
         /// </summary>
         /// <summary>¿Está abierta la sala de espera? (lo lee LobbyCard)</summary>
+        public bool HomeVisible => multiplayerPanel != null && multiplayerPanel.activeInHierarchy;
         public bool LobbyVisible => lobbyPanel != null && lobbyPanel.activeInHierarchy;
 
         public void HideAllPanels()
@@ -331,25 +280,6 @@ namespace Ratms.Networking
         // ACCIONES (botones)
         // ================================================================
         // ---- 0.36: PARTIDA RÁPIDA -------------------------------------------
-        private Button wiredQuickMatch;
-
-        /// <summary>El botón lo crea MainMenuLook por código: lo buscamos por nombre y lo enganchamos.</summary>
-        private void WireQuickMatch()
-        {
-            if (multiplayerPanel == null) return;
-            var t = multiplayerPanel.transform.Find("Btn_QuickMatch");
-            var b = t != null ? t.GetComponent<Button>() : null;
-            if (b == null || b == wiredQuickMatch) return;
-            b.onClick.AddListener(OnQuickMatchClicked);
-            wiredQuickMatch = b;
-        }
-
-        private void LateUpdate()
-        {
-            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: MultiplayerMenuController.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            if (multiplayerPanel != null && multiplayerPanel.activeInHierarchy) WireQuickMatch();
-        }
-
         /// <summary>
         ///  Busca una sala abierta y entra; si no hay, crea una y la anuncia
         ///  (<see cref="QuickMatch"/>). Luego es la sala de espera de siempre.
@@ -389,7 +319,7 @@ namespace Ratms.Networking
             if (!published) SetStatus("❌ " + QuickMatch.LastError);
         }
 
-        private async void OnCreateRoomClicked()
+        public async void CreateRoom()
         {
             if (isBusy || relayManager == null) return;
             isBusy = true;
@@ -409,11 +339,11 @@ namespace Ratms.Networking
             ShowLobby();
         }
 
-        private async void OnJoinRoomClicked()
+        public async void JoinRoom()
         {
             if (isBusy || relayManager == null) return;
 
-            string code = joinCodeInput != null ? joinCodeInput.text.Trim().ToUpper() : "";
+            string code = (JoinCode ?? "").Trim().ToUpper();
             if (string.IsNullOrEmpty(code))
             {
                 SetStatus("Introduce un código para unirte.");
@@ -437,7 +367,7 @@ namespace Ratms.Networking
             ShowLobby();
         }
 
-        private void OnStartGameClicked()
+        public void StartGame()
         {
             if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsHost) return;
             if (NetworkManager.Singleton.ConnectedClients.Count < minPlayersToStart)
@@ -457,10 +387,11 @@ namespace Ratms.Networking
 
             // NGO carga la escena SINCRONIZADA en todos los clientes.
             MatchRules.Mode = MatchMode.Online;
+            Ratms.UI.Flat.DropBacks();
             NetworkManager.Singleton.SceneManager.LoadScene(gameSceneName, LoadSceneMode.Single);
         }
 
-        private void OnCancelLobbyClicked()
+        public void LeaveRoom()
         {
             if (NetworkManager.Singleton != null &&
                 (NetworkManager.Singleton.IsHost || NetworkManager.Singleton.IsClient))
@@ -526,48 +457,11 @@ namespace Ratms.Networking
             var nm = NetworkManager.Singleton;
             if (nm == null) return;
 
-            RefreshBiomeVisibility();
-
-            // Código de sala (solo el host tiene uno real; el cliente ya lo metió él).
-            if (lobbyCodeText != null)
+            // Sala recién creada: el código se copia solo para pegarlo en Discord/WhatsApp.
+            if (nm.IsHost && relayManager != null && !string.IsNullOrEmpty(relayManager.LastJoinCode) && autoCopiedCode != relayManager.LastJoinCode)
             {
-                if (nm.IsHost && relayManager != null && !string.IsNullOrEmpty(relayManager.LastJoinCode))
-                {
-                    EnsureCodeButton();
-                    // Recién creada: se copia sola para pegarla en Discord/WhatsApp.
-                    if (autoCopiedCode != relayManager.LastJoinCode)
-                    {
-                        autoCopiedCode = relayManager.LastJoinCode;
-                        CopyRoomCode();
-                    }
-                    bool copied = Time.unscaledTime < codeCopiedUntil;
-                    lobbyCodeText.text = Ratms.UI.Loc.F("Código: {0}", relayManager.LastJoinCode)
-                        + "  <size=70%>" + (copied ? Ratms.UI.Loc.T("(¡copiado!)") : Ratms.UI.Loc.T("(clic para copiar)")) + "</size>";
-                }
-                else if (nm.IsClient)
-                    lobbyCodeText.text = "Conectado a la sala";
-                else
-                    lobbyCodeText.text = "";
-            }
-
-            // Jugadores conectados
-            int count = nm.ConnectedClientsIds != null ? nm.ConnectedClientsIds.Count : 0;
-            if (lobbyPlayerCountText != null)
-                lobbyPlayerCountText.text = Ratms.UI.Loc.F("{0} jugadores en la sala", count);
-
-            // Botón Empezar: solo el host lo ve y solo si hay suficientes jugadores.
-            if (btnStartGame != null)
-            {
-                btnStartGame.gameObject.SetActive(nm.IsHost);
-                btnStartGame.interactable = nm.IsHost && count >= minPlayersToStart;
-            }
-
-            // Mensaje de estado por defecto del lobby
-            if (statusText != null && string.IsNullOrEmpty(statusText.text))
-            {
-                SetStatus(nm.IsHost
-                    ? (count >= minPlayersToStart ? "Listos para empezar" : "Esperando jugadores...")
-                    : "Esperando a que el host empiece...");
+                autoCopiedCode = relayManager.LastJoinCode;
+                CopyRoomCode();
             }
         }
 
@@ -577,104 +471,6 @@ namespace Ratms.Networking
             if (go != null && go.activeSelf != active) go.SetActive(active);
         }
 
-        private void SetStatus(string msg)
-        {
-            if (statusText != null) statusText.text = msg;
-        }
-
-        // ================================================================
-        // NOMBRE DEL JUGADOR
-        // ================================================================
-        private void InitializePlayerNameInput()
-        {
-            if (playerNameInput == null) return;
-
-            playerNameInput.characterLimit = 16;
-            playerNameInput.text = PlayerNameRegistry.LocalName;
-            playerNameInput.onEndEdit.AddListener(OnPlayerNameChanged);
-        }
-
-        private void OnPlayerNameChanged(string newName)
-        {
-            PlayerNameRegistry.LocalName = newName;   // guarda en PlayerPrefs + memoria
-            // Refrescamos el input por si el registry sanitizó el texto (trim, max length)
-            if (playerNameInput != null && playerNameInput.text != PlayerNameRegistry.LocalName)
-                playerNameInput.text = PlayerNameRegistry.LocalName;
-        }
-
-        // ================================================================
-        // BIOMA (selector solo para el host)
-        // ================================================================
-        private void InitializeBiomeDropdown()
-        {
-            if (biomeDropdown == null) return;
-
-            biomeDropdown.ClearOptions();
-            // 0.50: los 9 ambientes y "Al azar" (el último), enlazados con la regla "Ambiente"
-            var options = new System.Collections.Generic.List<string>();
-            for (int i = 0; i < MatchRules.BiomeChoices; i++) options.Add(Ratms.UI.Loc.T(MatchRules.BiomeName(i)));
-            biomeDropdown.AddOptions(options);
-            biomeDropdown.value = MatchRules.BiomeSetting;
-            // Si cambian el idioma con el menú abierto, rehacemos los nombres.
-            Ratms.UI.Loc.Changed -= RelabelBiomes;
-            Ratms.UI.Loc.Changed += RelabelBiomes;
-
-            biomeDropdown.onValueChanged.AddListener(OnBiomeDropdownChanged);
-            // Aplicamos el valor inicial para que el static ya tenga algo
-            OnBiomeDropdownChanged(biomeDropdown.value);
-        }
-
-        private void RelabelBiomes()
-        {
-            if (biomeDropdown == null) { Ratms.UI.Loc.Changed -= RelabelBiomes; return; }
-            for (int i = 0; i < biomeDropdown.options.Count && i < MatchRules.BiomeChoices; i++)
-                biomeDropdown.options[i].text = Ratms.UI.Loc.T(MatchRules.BiomeName(i));
-            biomeDropdown.RefreshShownValue();
-        }
-
-        private void OnBiomeDropdownChanged(int index)
-        {
-            // DOBLE SEGURIDAD: si por lo que sea un cliente logra cambiar el
-            // dropdown (bug de UI, atajo de teclado, etc.), IGNORAMOS el cambio.
-            // Solo el host puede setear el bioma que se cargará en la partida.
-            var nm = NetworkManager.Singleton;
-            if (nm != null && nm.IsClient && !nm.IsHost)
-            {
-                // Revertir visualmente al valor del BiomeManager (si es que
-                // hay uno), y no tocar SelectedBiomeType.
-                Debug.Log("[MultiplayerMenu] Cliente intentó cambiar bioma — ignorado.");
-                return;
-            }
-
-            // 0.50: el índice es la regla "Ambiente" (0-8 = BiomeType, el último = al azar)
-            MatchRules.BiomeSetting = index;
-            if (index < MatchRules.BiomeChoices - 1) BiomeManager.SelectedBiomeType = (BiomeType)index;
-        }
-
-        /// <summary>
-        ///  Ocultamos el dropdown a los clientes (solo el host elige el bioma)
-        ///  y mostramos una etiqueta con un mensaje readonly. Al cargar la escena
-        ///  de juego, el BiomeSyncer sincronizará el bioma real elegido por el host.
-        /// </summary>
-        private void RefreshBiomeVisibility()
-        {
-            var nm = NetworkManager.Singleton;
-            bool isHost = nm != null && nm.IsHost;
-            bool isClient = nm != null && nm.IsClient && !nm.IsHost;
-
-            if (biomeDropdown != null)
-            {
-                // Doble protección: dropdown oculto Y no interactivo para clientes.
-                biomeDropdown.gameObject.SetActive(isHost);
-                biomeDropdown.interactable = isHost;
-            }
-            if (biomeLabelForClient != null)
-            {
-                biomeLabelForClient.gameObject.SetActive(isClient);
-                // Mensaje readonly claro: el cliente sabrá el bioma exacto al
-                // arrancar la partida (el BiomeSyncer lo revelará entonces).
-                biomeLabelForClient.text = "Bioma: lo elige el host";
-            }
-        }
+        private void SetStatus(string msg) => Status = (msg ?? "").Replace("❌ ", "");
     }
 }

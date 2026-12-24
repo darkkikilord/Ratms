@@ -88,7 +88,7 @@ namespace Ratms.Networking
                 PendingRejoinCode = RelayManager.LastJoinedCode;
                 Leave();
             }
-            if (TrenchGUI.Button(new Rect(canRejoin ? r.x + 430f : r.x + 200f, r.yMax - 110f, canRejoin ? 280f : 360f, 64f), "Salir al menú"))
+            if (TrenchGUI.Button(new Rect(canRejoin ? r.x + 430f : r.x + 200f, r.yMax - 110f, canRejoin ? 280f : 360f, 64f), "Salir al menú", dark: true))
             {
                 PendingRejoinCode = null;
                 Leave();

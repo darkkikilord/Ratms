@@ -256,7 +256,7 @@ namespace Ratms.Networking
             if (nameStyle == null)
             {
                 nameStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight };
-                if (Ratms.UI.TrenchGUI.Typewriter != null) nameStyle.font = Ratms.UI.TrenchGUI.Typewriter;
+                nameStyle.font = Ratms.UI.Flat.Body.font;
             }
             nameStyle.fontSize = Mathf.RoundToInt(16 * scale);
             nameStyle.normal.textColor = new Color(1f, 0.95f, 0.8f, alpha);

@@ -15,16 +15,10 @@ namespace Ratms.UI
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: GameMenus.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -10;
-            TrenchGUI.Begin();
-            // 0.36.1: el alto sale del bloque de opciones (antes 800 fijo y, al añadir
-            // "Voces de las ratas", el botón Volver pisaba la fila de Resolución).
-            float oh = TrenchGUI.OptionsBlockHeight + 180f;
-            var r = new Rect((TrenchGUI.VW - 860f) * 0.5f, (TrenchGUI.VH - oh) * 0.5f, 860f, oh);
-            TrenchGUI.Panel(r);
-            TrenchGUI.Title(new Rect(r.x, r.y + 18f, r.width, 50f), "OPCIONES");
-            TrenchGUI.OptionsBlock(new Rect(r.x + 40f, r.y + 90f, r.width - 80f, TrenchGUI.OptionsBlockHeight));
-            if (TrenchGUI.Button(new Rect(r.x + r.width * 0.3f, r.yMax - 70f, r.width * 0.4f, 52f), "Volver", big: true) ||
-                (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape && !ControlsOverlay.IsOpen) || (!ControlsOverlay.IsOpen && TrenchGUI.PadBack()))
+            TrenchGUI.Begin(1440f, 1080f);
+            bool front = !ControlsOverlay.IsOpen && !CreditsScreen.IsOpen;   // con otra ventana encima, ESC es suya
+            bool back = OptionsScreen.Draw(false);
+            if (back || (front && (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape || TrenchGUI.PadBack())))
             {
                 PlayerPrefs.Save();
                 OnClose?.Invoke();
@@ -48,6 +42,8 @@ namespace Ratms.UI
 
         public void Open() { IsOpen = true; page = Page.Main; enabled = true; }
         public void Close() { IsOpen = false; enabled = false; }
+        /// <summary>Para las pruebas: abre una de las páginas.</summary>
+        public void TestPage(int i) => page = (Page)i;
 
         private void OnDisable() => IsOpen = false;
 
@@ -55,77 +51,60 @@ namespace Ratms.UI
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: GameMenus.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -10;
-            TrenchGUI.Begin();
-            TrenchGUI.Dim(0.5f);
+            TrenchGUI.Begin(1440f, 1080f);
+            TrenchGUI.Dim(page == Page.Options ? 0f : 0.3f);   // en Opciones se ve la partida tal cual (luces, temblor...)
             bool esc = Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape && !ControlsOverlay.IsOpen;
             if (esc) Event.current.Use();
             // 0.96: con el mando, ○ / B vuelve atrás y OPTIONS / START cierra la pausa
             if (!ControlsOverlay.IsOpen && (TrenchGUI.PadBack() || TrenchGUI.PadPause())) esc = true;
 
+            // 0.99.8: una columna crema a la izquierda; la batalla se sigue viendo a la derecha
+            float vh = TrenchGUI.VH;
+            void Column(float width, string title)
+            {
+                Flat.Fill(new Rect(width, 0f, 10f, vh), new Color(0.05f, 0.04f, 0.08f, 0.35f));
+                Flat.Fill(new Rect(0f, 0f, width, vh), Flat.Cream);
+                Flat.Txt(new Rect(64f, 44f, width - 128f, 104f), title, Flat.Heavy, 84, Flat.Ink, TextAnchor.MiddleLeft);
+            }
             switch (page)
             {
                 case Page.Main:
                 {
-                    var r = Centered(560f, 512f);
-                    TrenchGUI.Panel(r);
-                    TrenchGUI.Title(new Rect(r.x, r.y + 18f, r.width, 50f), "PAUSA");
-                    float y = r.y + 100f, x = r.x + 70f, w = r.width - 140f;
-                    if (TrenchGUI.Button(new Rect(x, y, w, 64f), "Seguir luchando", big: true) || esc) Close(); y += 84f;
-                    if (TrenchGUI.Button(new Rect(x, y, w, 56f), "Opciones")) page = Page.Options; y += 72f;
-                    if (TrenchGUI.Button(new Rect(x, y, w, 56f), "Cómo se juega")) page = Page.Help; y += 72f;
-                    if (TrenchGUI.Button(new Rect(x, y, w, 56f), "Reportar un fallo")) { reportPath = BugReport.Save(); page = Page.Report; } y += 72f;   // 0.95
-                    if (TrenchGUI.Button(new Rect(x, y, w, 56f), "Salir al menú")) page = Page.ConfirmExit;
+                    Column(560f, "Pausa");
+                    float y = 190f, x = 64f, w = 432f;
+                    if (Flat.Button(new Rect(x, y, w, 96f), "Seguir luchando", false, 40, "pau_seguir", Flat.Tone.Red) || esc) Close(); y += 116f;
+                    if (Flat.Button(new Rect(x, y, w, 78f), "Opciones", false, 34, "pau_opciones")) page = Page.Options; y += 92f;
+                    if (Flat.Button(new Rect(x, y, w, 78f), "Cómo se juega", false, 34, "pau_ayuda")) page = Page.Help; y += 92f;
+                    if (Flat.Button(new Rect(x, y, w, 78f), "Reportar un fallo", false, 34, "pau_fallo")) { reportPath = BugReport.Save(); page = Page.Report; }   // 0.95
+                    if (Flat.Button(new Rect(x, vh - 138f, w, 78f), "Salir al menú", false, 34, "pau_salir", Flat.Tone.Ink)) page = Page.ConfirmExit;
                     break;
                 }
                 case Page.Options:
-                {
-                    var r = Centered(860f, TrenchGUI.OptionsBlockHeight + 180f);   // 0.36.1: crece con las opciones
-                    TrenchGUI.Panel(r);
-                    TrenchGUI.Title(new Rect(r.x, r.y + 18f, r.width, 50f), "OPCIONES");
-                    TrenchGUI.OptionsBlock(new Rect(r.x + 40f, r.y + 90f, r.width - 80f, TrenchGUI.OptionsBlockHeight));
-                    if (TrenchGUI.Button(new Rect(r.x + r.width * 0.3f, r.yMax - 70f, r.width * 0.4f, 52f), "Volver", big: true) || esc)
-                    { PlayerPrefs.Save(); page = Page.Main; }
+                    if (OptionsScreen.Draw(true) || esc) { PlayerPrefs.Save(); page = Page.Main; }
                     break;
-                }
                 case Page.Help:
-                {
-                    var r = Centered(860f, 780f);
-                    TrenchGUI.Panel(r);
-                    TrenchGUI.Title(new Rect(r.x, r.y + 18f, r.width, 50f), "CÓMO SE JUEGA");
-                    HelpText(new Rect(r.x + 50f, r.y + 86f, r.width - 100f, 600f));
-                    if (TrenchGUI.Button(new Rect(r.x + r.width * 0.3f, r.yMax - 76f, r.width * 0.4f, 52f), "Volver", big: true) || esc)
-                        page = Page.Main;
+                    Column(1080f, "Cómo se juega");
+                    HelpText(new Rect(64f, 170f, 952f, vh - 170f));
+                    if (Flat.Button(new Rect(886f, 60f, 130f, 68f), "Volver", false, 32, "pau_volver", Flat.Tone.Ink) || esc) page = Page.Main;
                     break;
-                }
                 case Page.Report:
-                {
-                    var r = Centered(760f, 380f);
-                    TrenchGUI.Panel(r);
-                    TrenchGUI.Title(new Rect(r.x, r.y + 20f, r.width, 50f), "FALLO APUNTADO");
-                    TrenchGUI.Small(new Rect(r.x + 50f, r.y + 90f, r.width - 100f, 150f),
-                        "Se ha guardado un informe y una captura en Documentos → Ratms → Reportes (la ruta ya está copiada). Mándaselo a quien lleve el juego contando qué estabas haciendo.");
-                    if (TrenchGUI.Button(new Rect(r.x + 50f, r.yMax - 90f, 300f, 56f), "Abrir la carpeta")) BugReport.OpenFolder();
-                    if (TrenchGUI.Button(new Rect(r.xMax - 330f, r.yMax - 90f, 280f, 56f), "Volver", big: true) || esc) page = Page.Main;
+                    Column(700f, "Fallo apuntado");
+                    Flat.Para(new Rect(64f, 180f, 572f, 300f),
+                        "Se ha guardado un informe y una captura en Documentos → Ratms → Reportes (la ruta ya está copiada). Mándaselo a quien lleve el juego contando qué estabas haciendo.", 32, Flat.Ink);
+                    if (Flat.Button(new Rect(64f, 510f, 432f, 78f), "Abrir la carpeta", false, 34, "pau_carpeta")) BugReport.OpenFolder();
+                    if (Flat.Button(new Rect(64f, 604f, 432f, 78f), "Volver", false, 34, "pau_volver", Flat.Tone.Ink) || esc) page = Page.Main;
                     break;
-                }
                 case Page.ConfirmExit:
-                {
-                    var r = Centered(620f, 300f);
-                    TrenchGUI.Panel(r);
-                    TrenchGUI.Title(new Rect(r.x, r.y + 20f, r.width, 50f), "¿DESERTAR?");
-                    TrenchGUI.Small(new Rect(r.x + 50f, r.y + 84f, r.width - 100f, 60f),
-                                    "Si eres el anfitrión, la partida se acaba para todos.");
-                    if (TrenchGUI.Button(new Rect(r.x + 50f, r.yMax - 90f, 240f, 56f), "Sí, me largo")) { Close(); OnExitToMenu?.Invoke(); }
-                    if (TrenchGUI.Button(new Rect(r.xMax - 290f, r.yMax - 90f, 240f, 56f), "No, a luchar") || esc) page = Page.Main;
+                    Column(700f, "¿Desertar?");
+                    Flat.Para(new Rect(64f, 180f, 572f, 120f), "Si eres el anfitrión, la partida se acaba para todos.", 32, Flat.Ink);
+                    if (Flat.Button(new Rect(64f, 310f, 432f, 96f), "No, a luchar", false, 40, "pau_no", Flat.Tone.Red) || esc) page = Page.Main;
+                    if (Flat.Button(new Rect(64f, 426f, 432f, 78f), "Sí, me largo", false, 34, "pau_si", Flat.Tone.Ink)) { Close(); OnExitToMenu?.Invoke(); }
                     break;
-                }
             }
             TrenchGUI.End();
         }
 
         private string reportPath;
-
-        private static Rect Centered(float w, float h) => new Rect((TrenchGUI.VW - w) * 0.5f, (TrenchGUI.VH - h) * 0.5f, w, h);
 
         /// <summary>Controles y reglas básicas.</summary>
         public static void HelpText(Rect r)
@@ -154,8 +133,8 @@ namespace Ratms.UI
             float y = r.y;
             foreach (var l in lines)
             {
-                TrenchGUI.Small(new Rect(r.x, y, r.width, 34f), l);
-                y += 36f;
+                Flat.Txt(new Rect(r.x, y, r.width, 40f), l, Flat.Body, 29, Flat.Ink, TextAnchor.MiddleLeft);
+                y += l.Length == 0 ? 20f : 46f;
             }
         }
     }

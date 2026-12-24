@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Ratms.Networking;
 using UnityEngine;
+using static Ratms.UI.Flat;
 
 namespace Ratms.UI
 {
@@ -20,9 +21,6 @@ namespace Ratms.UI
 
         public const int BodyTab = RatStyle.SlotCount;
         private const int Cols = 6, Rows = 3, PerPage = Cols * Rows;
-
-        private static readonly Color32 Cream = new(255, 250, 240, 255), Sand = new(235, 228, 210, 255), SandHi = new(246, 240, 224, 255),
-                                        Ink = new(27, 26, 36, 255), Soft = new(110, 104, 100, 255), Red = new(216, 52, 43, 255), RedHi = new(236, 78, 62, 255), Yellow = new(255, 210, 63, 255);
 
         private static readonly System.Random rng = new();
         private static readonly ulong[] ghost = new ulong[TeamProfile.Slots];   // la que se enseña cuando sale al azar
@@ -54,7 +52,9 @@ namespace Ratms.UI
 
         private void Notice(string t) { notice = Loc.T(t); noticeUntil = Time.unscaledTime + 3.5f; }
 
-        private ulong LookOf(int i)
+        /// <summary>El aspecto con el que se enseña la rata <paramref name="i"/> en los menús (si es al azar, una fija).</summary>
+        public static ulong ShownLook(int i) => LookOf(i);
+        private static ulong LookOf(int i)
         {
             ulong l = TeamProfile.Look(i);
             if (l != 0) return l;
@@ -136,7 +136,8 @@ namespace Ratms.UI
             s = Mathf.Min(Screen.height / 1080f, Screen.width / 1440f);
             VW = Screen.width / s; VH = Screen.height / s;
             GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
-            MakeStyles();
+            Flat.S = s;
+            Flat.FullScreen();
 
             float pw = Mathf.Clamp(VW * 0.5f, 800f, 960f), left = VW - pw;
             var st = TeamProfile.Style(rat);
@@ -186,21 +187,21 @@ namespace Ratms.UI
             var sr = spr.rect;
             var c = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.28f);
-            GUI.DrawTexture(new Rect(cx - 9f * px, feet - 0.5f * px, 18f * px, 1.4f * px), Soft2);
+            GUI.DrawTexture(new Rect(cx - 9f * px, feet - 0.5f * px, 18f * px, 1.4f * px), Oval);
             GUI.color = TeamProfile.Look(rat) == 0 ? new Color(1f, 1f, 1f, 0.72f) : Color.white;
             Pic(new Rect(cx - spr.pivot.x * px, feet - (sr.height - spr.pivot.y) * px, sr.width * px, sr.height * px), spr, new Rect(0, 0, sr.width, sr.height));
             GUI.color = c;
 
             // Título
             string title = Loc.T(Title); title = title.Substring(0, 1) + title.Substring(1).ToLowerInvariant();
-            float tw = Mathf.Min(Wide(title, heavy, 76) + 56f, w - m * 2f);
+            float tw = Mathf.Min(Wide(title, Heavy, 76) + 56f, w - m * 2f);
             Fill(new Rect(m, 40f, tw, 98f), Ink);
-            Txt(new Rect(m + 28f, 40f, tw - 56f, 98f), title, heavy, 76, Color.white, TextAnchor.MiddleLeft);
+            Txt(new Rect(m + 28f, 40f, tw - 56f, 98f), title, Heavy, 76, Color.white, TextAnchor.MiddleLeft);
 
             // Equipo
             float ew = Mathf.Min(560f, w - m * 2f);
             Fill(new Rect(m, 160f, 128f, 72f), Cream);
-            Txt(new Rect(m + 14f, 160f, 100f, 72f), "Equipo", body, 30, Ink, TextAnchor.MiddleCenter);
+            Txt(new Rect(m + 14f, 160f, 100f, 72f), "Equipo", Body, 30, Ink, TextAnchor.MiddleCenter);
             Fill(new Rect(m + 128f, 160f, ew - 128f, 72f), Sand);
             var mine = PlayerIcon.LoadLocal();
             float room = ew - 128f - 36f - (mine != null ? 70f : 0f);
@@ -222,13 +223,13 @@ namespace Ratms.UI
             int cut = how.IndexOf(" · ", StringComparison.Ordinal);
             if (cut > 0) cut = how.IndexOf(" · ", cut + 3, StringComparison.Ordinal);
             if (cut > 0) { how2 = how.Substring(cut + 3); how = how.Substring(0, cut); }   // largo: en dos líneas, para no tapar a la rata
-            float nw = Mathf.Clamp(Mathf.Max(Wide(how2, body, 28) + 50f, Wide(name.Length > 0 ? name : Loc.T("Nombre al azar"), heavy, 48) + 70f, Wide(how, body, 28) + 50f), 240f, w - m * 2f);
+            float nw = Mathf.Clamp(Mathf.Max(Wide(how2, Body, 28) + 50f, Wide(name.Length > 0 ? name : Loc.T("Nombre al azar"), Heavy, 48) + 70f, Wide(how, Body, 28) + 50f), 240f, w - m * 2f);
             float ny = (how2.Length > 0 ? 684f : 716f) + baseY;
             Fill(new Rect(m, ny, nw, how2.Length > 0 ? 146f : how.Length > 0 ? 114f : 84f), Cream);
-            Txt(new Rect(m + 24f, ny + 102f, nw - 40f, 34f), how2, body, 28, Ink, TextAnchor.MiddleLeft);
-            string edited = Edit(new Rect(m + 24f, ny + 10f, nw - 40f, 62f), name, 16, "Nombre al azar", 48, heavy);
+            Txt(new Rect(m + 24f, ny + 102f, nw - 40f, 34f), how2, Body, 28, Ink, TextAnchor.MiddleLeft);
+            string edited = Edit(new Rect(m + 24f, ny + 10f, nw - 40f, 62f), name, 16, "Nombre al azar", 48, Heavy);
             if (edited != name) TeamProfile.SetRatName(rat, edited);
-            if (how.Length > 0) Txt(new Rect(m + 24f, ny + 70f, nw - 40f, 34f), how, body, 28, Ink, TextAnchor.MiddleLeft);
+            if (how.Length > 0) Txt(new Rect(m + 24f, ny + 70f, nw - 40f, 34f), how, Body, 28, Ink, TextAnchor.MiddleLeft);
 
             // Las cuatro
             float gap = 16f, cw = Mathf.Min(170f, (w - m * 2f - gap * 3f) / 4f), cy = 856f + baseY;
@@ -244,7 +245,7 @@ namespace Ratms.UI
                 Pic(new Rect(r.center.x - sp.rect.width * z * 0.5f, r.y + 134f - sp.rect.height * z, sp.rect.width * z, sp.rect.height * z), sp, new Rect(0, 0, sp.rect.width, sp.rect.height));
                 GUI.color = c;
                 string n = TeamProfile.RatName(i);
-                Txt(new Rect(r.x + 8f, r.y + 134f, cw - 16f, 40f), n.Length > 0 ? n : Loc.F("Rata {0}", i + 1), body, 30, Ink, TextAnchor.MiddleCenter);
+                Txt(new Rect(r.x + 8f, r.y + 134f, cw - 16f, 40f), n.Length > 0 ? n : Loc.F("Rata {0}", i + 1), Body, 30, Ink, TextAnchor.MiddleCenter);
             }
         }
 
@@ -256,7 +257,7 @@ namespace Ratms.UI
             for (int t = 0; t <= RatStyle.SlotCount + 1; t++)
             {
                 string label = t < RatStyle.SlotCount ? Cosmetics.SlotName((RatStyle.Slot)t) : t == BodyTab ? "Cuerpo" : "Pintar";
-                float bw = Wide(Loc.T(label), body, 28) + 28f;
+                float bw = Wide(Loc.T(label), Body, 28) + 28f;
                 if (x + bw > a.xMax + 1f) { x = a.x; y += 62f; }
                 if (Button(new Rect(x, y, bw, 52f), label, t == tab, 28, "pest" + t))
                 {
@@ -322,9 +323,9 @@ namespace Ratms.UI
                 Fill(r, saving ? Yellow : hot && has ? SandHi : Cream);
                 Frame(r, saving ? Ink : Sand, 3f);
                 Focus(r);
-                Txt(r, Loc.F("Conjunto {0}", k + 1) + (has ? "" : " · " + Loc.T("Vacío")), body, 26, has || saving ? Ink : Soft, TextAnchor.MiddleCenter);
+                Txt(r, Loc.F("Conjunto {0}", k + 1) + (has ? "" : " · " + Loc.T("Vacío")), Body, 26, has || saving ? Ink : Soft, TextAnchor.MiddleCenter);
             }
-            if (notice != null && Time.unscaledTime < noticeUntil) Txt(new Rect(a.x, by + 54f, a.width, 34f), notice, body, 26, Red, TextAnchor.MiddleLeft);
+            if (notice != null && Time.unscaledTime < noticeUntil) Txt(new Rect(a.x, by + 54f, a.width, 34f), notice, Body, 26, Red, TextAnchor.MiddleLeft);
         }
 
         private void DrawItems(Rect a, float y, RatStyle st)
@@ -367,18 +368,18 @@ namespace Ratms.UI
                     Pic(new Rect(r.center.x - pw * 0.5f, HeadSlot(tab) ? r.yMax - ph : r.center.y - ph * 0.5f, pw, ph), th.spr, new Rect(box.x, box.y, box.width, box.height));
                     GUI.color = c;
                 }
-                if (!open) Txt(r, "?", heavy, 54, Color.white, TextAnchor.MiddleCenter);
+                if (!open) Txt(r, "?", Heavy, 54, Color.white, TextAnchor.MiddleCenter);
             }
             // Cabecera: cómo se llama, buscador y páginas
             string label = list.Count == 0 ? Loc.T("Sin resultados") : Loc.T(Cosmetics.NameOf(slot, over >= 0 ? over : cur));
-            Txt(new Rect(a.x, y, a.width - ctl - 12f, 44f), label.Substring(0, 1).ToUpperInvariant() + label.Substring(1), heavy, 42, Ink, TextAnchor.MiddleLeft);
+            Txt(new Rect(a.x, y, a.width - ctl - 12f, 44f), label.Substring(0, 1).ToUpperInvariant() + label.Substring(1), Heavy, 42, Ink, TextAnchor.MiddleLeft);
             float cxr = a.xMax - ctl;
             Fill(new Rect(cxr, y, 200f, 42f), Sand);
             string q = Edit(new Rect(cxr + 12f, y, 180f, 42f), search, 24, "Buscar prenda", 24);
             if (q != search) { search = q; page = 0; }
             int pages = Pages;
             if (Button(new Rect(cxr + 210f, y, 46f, 42f), "‹", false, 34, "pagA")) page = (page - 1 + pages) % pages;
-            Txt(new Rect(cxr + 256f, y, 90f, 42f), $"{page + 1} / {pages}", body, 26, Ink, TextAnchor.MiddleCenter);
+            Txt(new Rect(cxr + 256f, y, 90f, 42f), $"{page + 1} / {pages}", Body, 26, Ink, TextAnchor.MiddleCenter);
             if (Button(new Rect(cxr + 346f, y, 46f, 42f), "›", false, 34, "pagB")) page = (page + 1) % pages;
             if (Event.current.type == EventType.ScrollWheel && new Rect(a.x, gy, a.width, ch * Rows + gap * 2f).Contains(Event.current.mousePosition))
             { page = (page + (Event.current.delta.y > 0f ? 1 : -1) + pages) % pages; Event.current.Use(); }
@@ -393,7 +394,7 @@ namespace Ratms.UI
                 if (Button(new Rect(a.x + 180f, py - 44f, 170f, 36f), "Segundo color", second, 22, "col2")) second = true;
             }
             string cn = Loc.T(RatStyle.PaletteNames[have]);
-            Txt(new Rect(two ? a.x + 364f : a.x, py - 44f, 300f, 36f), cn.Substring(0, 1).ToUpperInvariant() + cn.Substring(1), body, 26, Soft, TextAnchor.MiddleLeft);
+            Txt(new Rect(two ? a.x + 364f : a.x, py - 44f, 300f, 36f), cn.Substring(0, 1).ToUpperInvariant() + cn.Substring(1), Body, 26, Soft, TextAnchor.MiddleLeft);
             const int pc = 16; float sg = 8f, sw = (a.width - sg * (pc - 1)) / pc;
             for (int i = 0; i < RatStyle.Palette.Length; i++)
             {
@@ -479,14 +480,14 @@ namespace Ratms.UI
                 int dir = 0;
                 if (Button(new Rect(r.xMax - 226f, r.y, 40f, r.height), "‹", false, 34, "menos" + p)) dir = -1;
                 if (Button(new Rect(r.xMax - 40f, r.y, 40f, r.height), "›", false, 34, "mas" + p)) dir = 1;
-                Txt(new Rect(r.x + 12f, r.y, r.width - 244f, r.height), PartNames[p], body, 26, Soft, TextAnchor.MiddleLeft);
+                Txt(new Rect(r.x + 12f, r.y, r.width - 244f, r.height), PartNames[p], Body, 26, Soft, TextAnchor.MiddleLeft);
                 var vr = new Rect(r.xMax - 184f, r.y, 142f, r.height);
                 if ((p == 10 && l.furHue > 0) || (p == 12 && l.patHue > 0))
                 {
                     Fill(new Rect(vr.x + 4f, vr.y + 8f, 26f, vr.height - 16f), p == 10 ? RatLook.HueColor(l.furHue, RatLook.FurHues) : RatLook.HueColor(l.patHue, RatLook.PatHues, 0.7f, 0.7f));
                     vr.x += 32f; vr.width -= 32f;
                 }
-                Txt(vr, PartValue(l, st, p), body, 26, Ink, TextAnchor.MiddleCenter);
+                Txt(vr, PartValue(l, st, p), Body, 26, Ink, TextAnchor.MiddleCenter);
                 if (dir == 0) continue;
                 if (p < 13)
                 {
@@ -502,112 +503,6 @@ namespace Ratms.UI
                     SetStyle(st);
                 }
             }
-        }
-
-        // ==============================================================
-        //  PIEZAS PLANAS
-        // ==============================================================
-        private static Font bodyFont, heavyFont;
-        private static GUIStyle body, heavy, field;
-        private static Texture2D soft2;
-        private const float Squeeze = 0.84f;   // letra estrecha
-
-        private static void MakeStyles()
-        {
-            if (body != null) return;
-            // ⚠ Nada de Bahnschrift: es una fuente variable y Unity no la dibuja (repite el texto anterior)
-            bodyFont = Font.CreateDynamicFontFromOSFont(new[] { "Franklin Gothic Medium", "Arial" }, 32);
-            heavyFont = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 48);
-            body = new GUIStyle { font = bodyFont, wordWrap = false, clipping = TextClipping.Overflow };
-            heavy = new GUIStyle { font = heavyFont, wordWrap = false, clipping = TextClipping.Overflow };
-            field = new GUIStyle(GUI.skin.textField) { wordWrap = false, border = new RectOffset(), padding = new RectOffset(), margin = new RectOffset(), alignment = TextAnchor.MiddleLeft };
-            foreach (var sx in new[] { field.normal, field.hover, field.focused, field.active, field.onNormal, field.onFocused }) { sx.background = null; sx.textColor = Ink; }
-        }
-
-        private static Texture2D Soft2
-        {
-            get
-            {
-                if (soft2 != null) return soft2;
-                soft2 = new Texture2D(32, 16, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontSave };
-                for (int y = 0; y < 16; y++) for (int x = 0; x < 32; x++) { float dx = (x - 15.5f) / 16f, dy = (y - 7.5f) / 8f; soft2.SetPixel(x, y, new Color(1f, 1f, 1f, dx * dx + dy * dy < 1f ? 1f : 0f)); }
-                soft2.filterMode = FilterMode.Point; soft2.Apply();
-                return soft2;
-            }
-        }
-
-        private static void Fill(Rect r, Color32 col)
-        {
-            if (Event.current.type != EventType.Repaint) return;
-            var c = GUI.color; GUI.color = col; GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = c;
-        }
-        private static void Frame(Rect r, Color32 col, float t)
-        {
-            Fill(new Rect(r.x, r.y, r.width, t), col); Fill(new Rect(r.x, r.yMax - t, r.width, t), col);
-            Fill(new Rect(r.x, r.y + t, t, r.height - t * 2f), col); Fill(new Rect(r.xMax - t, r.y + t, t, r.height - t * 2f), col);
-        }
-
-        private static void Pic(Rect r, Sprite spr, Rect part)
-        {
-            if (spr == null || Event.current.type != EventType.Repaint) return;
-            var t = spr.texture; var o = spr.rect;
-            GUI.DrawTextureWithTexCoords(r, t, new Rect((o.x + part.x) / t.width, (o.y + part.y) / t.height, part.width / t.width, part.height / t.height));
-        }
-
-        private float Wide(string t, GUIStyle st, int size)
-        {
-            st.fontSize = Mathf.Max(6, Mathf.RoundToInt(size * s));
-            return st.CalcSize(new GUIContent(t)).x / s * Squeeze + 2f;
-        }
-
-        /// <summary>Texto a la resolución de la pantalla, estrechado; si no cabe, se estrecha más.</summary>
-        private void Txt(Rect r, string t, GUIStyle st, int size, Color32 col, TextAnchor align)
-        {
-            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(t)) return;
-            t = Loc.T(t);
-            float full = Wide(t, st, size), k = Squeeze * Mathf.Min(1f, r.width / Mathf.Max(1f, full));
-            st.alignment = align; st.normal.textColor = col;
-            var m = GUI.matrix;
-            GUI.matrix = Matrix4x4.TRS(new Vector3(r.x * s, r.y * s, 0f), Quaternion.identity, new Vector3(k, 1f, 1f));
-            GUI.Label(new Rect(0f, 0f, r.width * s / k, r.height * s), t, st);
-            GUI.matrix = m;
-        }
-
-        private string Edit(Rect r, string value, int max, string placeholder, int size, GUIStyle look = null)
-        {
-            var st = look ?? body;
-            field.font = st.font; field.fontStyle = st.fontStyle; field.fontSize = Mathf.Max(6, Mathf.RoundToInt(size * s));
-            var m = GUI.matrix;
-            GUI.matrix = Matrix4x4.TRS(new Vector3(r.x * s, r.y * s, 0f), Quaternion.identity, new Vector3(Squeeze, 1f, 1f));
-            var cc = GUI.skin.settings.cursorColor; GUI.skin.settings.cursorColor = Ink;
-            string v = GUI.TextField(new Rect(0f, 0f, r.width * s / Squeeze, r.height * s), value ?? "", max, field);
-            GUI.skin.settings.cursorColor = cc;
-            GUI.matrix = m;
-            if (string.IsNullOrEmpty(v)) Txt(r, placeholder, st, size, new Color32(27, 26, 36, 110), TextAnchor.MiddleLeft);
-            return v;
-        }
-
-        private static string lastHot; private bool padFocus;
-        /// <summary>Zona que se pulsa con ratón o mando. Después de pintar el fondo hay que llamar a <see cref="Focus"/>.</summary>
-        private bool Hit(Rect r, string key, out bool hot)
-        {
-            bool ok = TrenchGUI.NavItem(r, "te_" + key, out padFocus);
-            hot = padFocus || (!Pad.Active && r.Contains(Event.current.mousePosition));
-            if (hot && Event.current.type == EventType.Repaint && lastHot != key) { lastHot = key; Sfx.Play(Sfx.Id.Hover, 0.4f, 0.05f); }
-            if (GUI.Button(r, GUIContent.none, GUIStyle.none)) ok = true;
-            if (ok) { Sfx.Play(Sfx.Id.Click, 0.4f, 0.1f); GUI.FocusControl(null); }
-            return ok;
-        }
-        private void Focus(Rect r) { if (padFocus) Frame(new Rect(r.x - 7f, r.y - 7f, r.width + 14f, r.height + 14f), Red, 5f); }
-
-        private bool Button(Rect r, string text, bool on, int size, string key = null)
-        {
-            bool ok = Hit(r, key ?? text, out bool hot);
-            Fill(r, on ? hot ? RedHi : Red : hot ? SandHi : Sand);
-            if (hot && !on) Frame(r, Ink, 3f);
-            Focus(r);
-            Txt(new Rect(r.x + 8f, r.y, r.width - 16f, r.height), text, body, size, on ? Color.white : (Color)Ink, TextAnchor.MiddleCenter);
-            return ok;
         }
     }
 }

@@ -1,4 +1,5 @@
 using Unity.Netcode;
+using Ratms.UI;
 using UnityEngine;
 
 namespace Ratms.Networking
@@ -29,14 +30,12 @@ namespace Ratms.Networking
         [Header("Cuenta atrás")]
         [Tooltip("Segundos finales en los que el número se pone rojo y late.")]
         [SerializeField] private float warningSeconds = 5f;
-        [SerializeField] private Color normalColor = new Color(1f, 1f, 1f);
-        [SerializeField] private Color myTurnColor = new Color(0.55f, 1f, 0.55f);
         [SerializeField] private Color warningColor = new Color(1f, 0.3f, 0.25f);
 
         [Header("Viento")]
         [SerializeField] private Color windColor = new Color(0.6f, 0.85f, 1f);
 
-        private GUIStyle whoStyle, timeStyle, windStyle;
+        private GUIStyle windStyle;
         private bool wasMyTurn;
         private int lastTickSecond = -1;
 
@@ -83,7 +82,7 @@ namespace Ratms.Networking
             MatchRules.Mode = MatchMode.Online;
             UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
         }
-        private Texture2D panelTex, barBackTex, barFillTex;
+        private Texture2D barBackTex, barFillTex;
         private float stylesForScale = -1f;
 
         private void OnGUI()
@@ -110,17 +109,17 @@ namespace Ratms.Networking
             float virtualWidth = Screen.width / scale;
             var panel = new Rect((virtualWidth - panelSize.x) * 0.5f, topMargin, panelSize.x, panelSize.y);
             Box(panel);
+            Flat.S = scale;
+            if (!tm.InTransition.Value && tm.CurrentTeam.Value >= 0) Flat.Fill(new Rect(panel.x, panel.y, panel.width, 7f), TeamColor(tm.CurrentTeam.Value));   // de qué equipo es el turno
 
             // --- Fila 1: de quién es el turno -------------------------
             string who;
             bool myTurn = false;
             float remaining = Mathf.Max(0f, tm.TurnTimeRemaining.Value);
 
-            Color teamCol = normalColor;
             {
                 var rat = tm.InTransition.Value ? null : tm.CurrentRat;
                 int team = tm.CurrentTeam.Value;
-                if (rat != null) teamCol = TeamTextColor(team);
                 myTurn = rat != null && rat.IsOwner;
                 // 0.95: el texto solo se rehace si cambia el turno, la rata o el idioma
                 var key = (tm.InTransition.Value, tm.CurrentRatId.Value, myTurn, team, Ratms.UI.Loc.English);
@@ -151,8 +150,7 @@ namespace Ratms.Networking
                 lastTickSecond = sec;
             }
 
-            whoStyle.normal.textColor = tm.CurrentTeam.Value >= 0 ? teamCol : normalColor;
-            Text(new Rect(panel.x, panel.y + 6f, panel.width, 26f), who, whoStyle);
+            Flat.Txt(new Rect(panel.x + 16f, panel.y + 12f, panel.width - 32f, 30f), who, Flat.Body, 26, Flat.Ink, TextAnchor.MiddleCenter);
 
             // --- Fila 2: cuenta atrás grande ---------------------------
             bool active = !tm.InTransition.Value && tm.CurrentTurnClientId.Value != ulong.MaxValue;
@@ -169,26 +167,17 @@ namespace Ratms.Networking
                     float frac = remaining - Mathf.Floor(remaining);   // 1→0 dentro de cada segundo
                     pulse = 1f + 0.35f * Mathf.Clamp01((frac - 0.6f) / 0.4f);
                 }
-                timeStyle.normal.textColor = warning ? warningColor : (myTurn ? myTurnColor : normalColor);
-                if (!warning && IsHotseat(tm)) timeStyle.normal.textColor = teamCol;
-                timeStyle.fontSize = Mathf.RoundToInt(46f * pulse);
-                Text(new Rect(panel.x, panel.y + 30f, panel.width, 56f), Num(seconds), timeStyle);
+                Flat.Txt(new Rect(panel.x, panel.y + 40f, panel.width, 54f), Num(seconds), Flat.Heavy, Mathf.RoundToInt(52f * pulse), warning || myTurn ? Flat.Red : Flat.Ink, TextAnchor.MiddleCenter);
 
                 // Barra de tiempo
                 float total = Mathf.Max(1f, tm.TurnDuration);
-                var bar = new Rect(panel.x + 20f, panel.y + 88f, panel.width - 40f, 8f);
-                GUI.DrawTexture(bar, barBackTex);
-                var fill = new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(remaining / total), bar.height);
-                var prevColor = GUI.color;
-                GUI.color = warning ? warningColor : (myTurn ? myTurnColor : normalColor);
-                GUI.DrawTexture(fill, barFillTex);
-                GUI.color = new Color(1f, 1f, 1f, 0.35f);
-                GUI.DrawTexture(new Rect(fill.x, fill.y, fill.width, 2f), barFillTex);   // brillo
-                GUI.color = prevColor;
+                var bar = new Rect(panel.x + 20f, panel.y + 98f, panel.width - 40f, 8f);
+                Flat.Fill(bar, Flat.Sand);
+                Flat.Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(remaining / total), bar.height), warning || myTurn ? Flat.Red : Flat.Ink);
             }
 
             // --- Fila 3: viento ----------------------------------------
-            Text(new Rect(panel.x, panel.y + 102f, panel.width, 28f), WindText(tm.Wind.Value), windStyle);
+            Flat.Txt(new Rect(panel.x, panel.y + 108f, panel.width, 28f), WindText(tm.Wind.Value), Flat.Body, 21, Flat.Soft, TextAnchor.MiddleCenter);
 
             // --- Aviso de salida (ESC) ----------------------------------
             {
@@ -234,7 +223,7 @@ namespace Ratms.Networking
                     else
                     weaponText = armless ? Ratms.UI.Loc.T("Arma: ¡MORDISCO! (ESPACIO)   · sin brazos") : Ratms.UI.Controls.Explain(Ratms.UI.Loc.F("Arma: {0}{1}   (1-0 o TAB)", weapon, ammoText));
                 }
-                Text(new Rect(panel.x - 200f, panel.y + panelSize.y + 4f, panel.width + 400f, 24f), weaponText, windStyle);
+                Flat.TxtOver(new Rect(panel.x - 200f, panel.y + panelSize.y + 4f, panel.width + 400f, 28f), weaponText, Flat.Body, 24, Color.white, TextAnchor.MiddleCenter);
                 // 0.84: depósito del jetpack
                 if (tm.CurrentRat != null && tm.CurrentRat.TryGauge(menu, out float fuel, out string gaugeName))
                 {
@@ -312,20 +301,9 @@ namespace Ratms.Networking
             var c = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, a);
             Box(r);
-            Color tc = TeamTextColor(team); tc.a = a;
-            GUI.color = tc;
-            GUI.DrawTexture(new Rect(r.x, r.y, r.width, 6f), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(r.x, r.yMax - 6f, r.width, 6f), Texture2D.whiteTexture);
+            Flat.Fill(new Rect(r.x, r.y, r.width, 10f), TeamColor(team));
+            Flat.Txt(new Rect(r.x + 24f, r.y + 10f, r.width - 48f, r.height - 10f), passText, Flat.Heavy, Mathf.RoundToInt(52f * pop), Flat.Ink, TextAnchor.MiddleCenter);
             GUI.color = c;
-            int fs = timeStyle.fontSize;
-            var col = timeStyle.normal.textColor;
-            timeStyle.fontSize = Mathf.RoundToInt(44f * pop);
-            timeStyle.normal.textColor = new Color(0f, 0f, 0f, a * 0.8f);
-            GUI.Label(new Rect(r.x + 3f, r.y + 3f, r.width, r.height), passText, timeStyle);
-            timeStyle.normal.textColor = tc;
-            GUI.Label(r, passText, timeStyle);
-            timeStyle.fontSize = fs;
-            timeStyle.normal.textColor = col;
         }
 
         private struct TeamInfo { public int hp, max, alive, total; }
@@ -385,23 +363,13 @@ namespace Ratms.Networking
                 Color c = TeamColor(kv.Key);
                 bool dead = kv.Value.alive == 0;
                 bool turn = tm.CurrentTeam.Value == kv.Key;
-                windStyle.alignment = TextAnchor.MiddleRight;
-                windStyle.normal.textColor = dead ? new Color(0.6f, 0.6f, 0.6f, 0.7f) : TeamTextColor(kv.Key);
-                Text(new Rect(x, y, nameW - 8f, rowH), TeamNameText(tm, kv.Key, turn), windStyle);
+                Flat.Txt(new Rect(x, y, nameW - 8f, rowH), TeamNameText(tm, kv.Key, turn), Flat.Body, windStyle.fontSize + 5, dead ? Flat.Soft : Color.Lerp(TeamColor(kv.Key), Flat.Ink, 0.45f), TextAnchor.MiddleRight);
 
                 var bar = new Rect(x + nameW, y + 4f, barW, rowH - 8f);
-                GUI.DrawTexture(bar, barBackTex);
+                Flat.Fill(bar, Flat.SandLo);
                 float frac = kv.Value.max > 0 ? Mathf.Clamp01(kv.Value.hp / (float)kv.Value.max) : 0f;
-                var pc = GUI.color;
-                GUI.color = c;
-                GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * frac, bar.height), barFillTex);
-                GUI.color = new Color(1f, 1f, 1f, 0.3f);
-                GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * frac, 3f), barFillTex);
-                GUI.color = pc;
-
-                windStyle.alignment = TextAnchor.MiddleLeft;
-                windStyle.normal.textColor = dead ? new Color(0.6f, 0.6f, 0.6f, 0.7f) : Color.white;
-                Text(new Rect(x + nameW + barW + 8f, y, 90f, rowH), dead ? "KO" : TeamBarText(kv.Key, kv.Value.hp, kv.Value.alive), windStyle);
+                Flat.Fill(new Rect(bar.x, bar.y, bar.width * frac, bar.height), c);
+                Flat.Txt(new Rect(x + nameW + barW + 8f, y, 90f, rowH), dead ? "KO" : TeamBarText(kv.Key, kv.Value.hp, kv.Value.alive), Flat.Body, windStyle.fontSize + 5, dead ? Flat.Soft : Flat.Ink, TextAnchor.MiddleLeft);
                 y += rowH + 4f;
             }
             windStyle.alignment = prevAlign;
@@ -489,7 +457,6 @@ namespace Ratms.Networking
         private string announceText;
         private Color announceColor;
         private float announceUntil;
-        private GUIStyle announceStyle;
 
         private void OnEnable() => NetworkTurnManager.OnAnnouncement += Announce;
         private void OnDisable() => NetworkTurnManager.OnAnnouncement -= Announce;
@@ -536,15 +503,10 @@ namespace Ratms.Networking
         private void DrawAnnouncement(float vw, float vh)
         {
             if (string.IsNullOrEmpty(announceText) || Time.unscaledTime > announceUntil) return;
-            if (announceStyle == null)
-                announceStyle = new GUIStyle(GUI.skin.label) { font = timeStyle.font, alignment = TextAnchor.MiddleCenter, fontSize = 44, fontStyle = timeStyle.fontStyle };
             float left = announceUntil - Time.unscaledTime;
             float a = Mathf.Clamp01(left / 0.5f);
             var r = new Rect(0f, vh * 0.3f, vw, 120f);
-            announceStyle.normal.textColor = new Color(0f, 0f, 0f, 0.8f * a);
-            GUI.Label(new Rect(r.x + 3f, r.y + 3f, r.width, r.height), announceText, announceStyle);
-            announceStyle.normal.textColor = new Color(announceColor.r, announceColor.g, announceColor.b, a);
-            GUI.Label(r, announceText, announceStyle);
+            Flat.TxtOver(r, announceText, Flat.Heavy, 60, new Color(announceColor.r, announceColor.g, announceColor.b, a), TextAnchor.MiddleCenter);
         }
 
         /// <summary>
@@ -573,57 +535,27 @@ namespace Ratms.Networking
 
         private void EnsureStyles(float scale)
         {
-            if (whoStyle != null && Mathf.Approximately(stylesForScale, scale)) return;
+            if (windStyle != null && Mathf.Approximately(stylesForScale, scale)) return;
             stylesForScale = scale;
 
             OnDestroy();   // las de la escala anterior
-            panelTex   = MakePanel();
-            boxStyle   = new GUIStyle { border = new RectOffset(12, 12, 12, 12) };
-            boxStyle.normal.background = panelTex;
             barBackTex = MakeTex(new Color(0f, 0f, 0f, 0.55f));
             barFillTex = MakeTex(Color.white);
 
-            // 0.99.2: la misma letra de los menús (antes, la de por defecto de Unity)
-            var font = Ratms.UI.TrenchGUI.Stencil;
-            GUIStyle Make(int size) => new GUIStyle(GUI.skin.label) { font = font, alignment = TextAnchor.MiddleCenter, fontSize = size, fontStyle = font != null ? FontStyle.Normal : FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
-            whoStyle = Make(21);
-            timeStyle = Make(46);
-            windStyle = Make(17);
-            announceStyle = null;
+            windStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 17, wordWrap = false };
             windStyle.normal.textColor = windColor;
         }
 
-        private GUIStyle boxStyle;
-        /// <summary>Chapa oscura con filo de latón, de esquinas redondas (no se deforman al estirar).</summary>
-        private void Box(Rect r) { if (Event.current.type == EventType.Repaint) boxStyle.Draw(r, false, false, false, false); }
+        /// <summary>Placa crema con una sombra.</summary>
+        private static void Box(Rect r)
+        {
+            Flat.Fill(new Rect(r.x + 4f, r.y + 5f, r.width, r.height), new Color(0.05f, 0.04f, 0.08f, 0.35f));
+            Flat.Fill(r, Flat.Cream);
+        }
 
         /// <summary>Texto con sombra: se lee sobre cualquier fondo.</summary>
         private static void Text(Rect r, string text, GUIStyle style)
-        {
-            if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(text)) return;
-            var c = style.normal.textColor;
-            style.normal.textColor = new Color(0.04f, 0.03f, 0.02f, c.a * 0.85f);
-            GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), text, style);
-            style.normal.textColor = c;
-            GUI.Label(r, text, style);
-        }
-
-        private static Texture2D MakePanel()
-        {
-            const int N = 40; const float R = 9f;
-            var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < N; y++)
-                for (int x = 0; x < N; x++)
-                {
-                    float qx = Mathf.Abs(x + 0.5f - N * 0.5f) - N * 0.5f + R, qy = Mathf.Abs(y + 0.5f - N * 0.5f) - N * 0.5f + R;
-                    float d = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - R;
-                    Color c = d > -2f ? new Color(0.05f, 0.04f, 0.03f, 0.9f) : d > -3.5f ? new Color(0.72f, 0.54f, 0.24f, 0.85f) : new Color(0.09f, 0.08f, 0.06f, 0.74f);
-                    c.a *= Mathf.Clamp01(0.5f - d);
-                    t.SetPixel(x, y, c);
-                }
-            t.Apply();
-            return t;
-        }
+            => Flat.TxtOver(r, text, Flat.Body, style.fontSize + 6, style.normal.textColor, style.alignment);
 
         private static Texture2D MakeTex(Color c)
         {
@@ -635,7 +567,6 @@ namespace Ratms.Networking
 
         private void OnDestroy()
         {
-            if (panelTex != null) Destroy(panelTex);
             if (barBackTex != null) Destroy(barBackTex);
             if (barFillTex != null) Destroy(barFillTex);
         }

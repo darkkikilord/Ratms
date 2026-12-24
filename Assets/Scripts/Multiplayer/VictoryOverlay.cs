@@ -128,7 +128,7 @@ namespace Ratms.Networking
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: VictoryOverlay.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -20;
-            TrenchGUI.Begin();
+            TrenchGUI.Begin(1360f, lastH + 20f);
             float now = Time.unscaledTime, age = now - shownAt;
             float t = Mathf.Clamp01(age / 0.35f);
             TrenchGUI.Dim(0.6f * t);
@@ -142,6 +142,7 @@ namespace Ratms.Networking
             var recent = Career.UnlockedSince(now - (stats != null ? stats.seconds : 600f) - 10f);
             float tableH = 50f + Mathf.Max(rows, 2) * rowStep;
             float w = 1320f, h = 230f + Mathf.Max(tableH, 330f) + 120f + (recent.Count > 0 ? 50f : 0f) + 100f;
+            if (Event.current.type == EventType.Repaint) lastH = h;
             var r = new Rect((TrenchGUI.VW - w) * 0.5f, (TrenchGUI.VH - h) * 0.5f, w, h);
             float s = Mathf.Lerp(0.9f, 1f, 1f - (1f - t) * (1f - t));
             var prev = GUI.matrix;
@@ -162,7 +163,7 @@ namespace Ratms.Networking
                 GUIUtility.RotateAroundPivot(ang, piv);
                 var cc = GUI.color;
                 GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(st * 3f));
-                TrenchGUI.Title(tr, phrase);
+                Flat.Txt(tr, phrase, Flat.Heavy, 66, Flat.Ink, TextAnchor.MiddleCenter);
                 GUI.color = cc;
                 GUI.matrix = m0;
                 if (st >= 1f && pops == 0) { pops = 1; if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.12f, 0.2f); }
@@ -170,7 +171,7 @@ namespace Ratms.Networking
             var old = TrenchGUI.LabelStyle.normal.textColor;
             var oldAlign = TrenchGUI.LabelStyle.alignment;
             int oldSize = TrenchGUI.LabelStyle.fontSize;
-            TrenchGUI.LabelStyle.normal.textColor = winnerColor;
+            TrenchGUI.LabelStyle.normal.textColor = OnCream(winnerColor);
             TrenchGUI.LabelStyle.alignment = TextAnchor.MiddleCenter;
             TrenchGUI.LabelStyle.fontSize = 36;
             TrenchGUI.Label(new Rect(r.x, r.y + 100f, r.width, 50f), winnerLine);
@@ -185,7 +186,7 @@ namespace Ratms.Networking
             float y = top, x = r.x + 450f, tw = r.width - 490f;
             float[] col = { 0f, 0.3f, 0.45f, 0.65f, 0.87f };
             string[] head = { "Equipo", "Bajas", "Daño hecho", "Daño recibido", "Vivas" };
-            TrenchGUI.LabelStyle.normal.textColor = TrenchGUI.Gold;
+            TrenchGUI.LabelStyle.normal.textColor = Flat.Soft;
             for (int i = 0; i < head.Length; i++)
             {
                 TrenchGUI.LabelStyle.alignment = i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
@@ -206,7 +207,7 @@ namespace Ratms.Networking
                     if (win && Event.current.type == EventType.Repaint)
                     {
                         var gc = GUI.color;
-                        GUI.color = new Color(1f, 0.85f, 0.3f, 0.16f + 0.06f * Mathf.Sin(now * 4f));
+                        GUI.color = new Color(1f, 0.82f, 0.25f, 0.75f + 0.2f * Mathf.Sin(now * 4f));
                         GUI.DrawTexture(new Rect(x - 12f, y - 2f, tw + 24f, rowStep - 4f), Texture2D.whiteTexture);
                         GUI.color = gc;
                     }
@@ -216,7 +217,7 @@ namespace Ratms.Networking
                     for (int i = 0; i < cells.Length; i++)
                     {
                         TrenchGUI.LabelStyle.alignment = i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
-                        TrenchGUI.LabelStyle.normal.textColor = i == 0 ? TurnHUD.TeamTextColor(row.team) : TrenchGUI.Paper;
+                        TrenchGUI.LabelStyle.normal.textColor = i == 0 ? OnCream(TurnHUD.TeamColor(row.team)) : (Color)Flat.Ink;
                         float cw = (i + 1 < col.Length ? col[i + 1] : 1f) - col[i];
                         TrenchGUI.Label(new Rect(x + tw * col[i], y, tw * cw, rowStep - 6f), cells[i]);
                     }
@@ -238,11 +239,8 @@ namespace Ratms.Networking
             float ly = my + 110f;
             if (recent.Count > 0)
             {
-                var cc = GUI.color;
-                GUI.color = new Color(1f, 0.82f, 0.3f);
                 TrenchGUI.Label(new Rect(r.x + 40f, ly, r.width - 80f, 36f),
-                    Loc.T("Logros nuevos:") + "  " + string.Join("  ·  ", recent.ConvertAll(a => "★ " + Loc.T(a.name))));
-                GUI.color = cc;
+                    Loc.T("Logros nuevos:") + "  " + string.Join("  ·  ", recent.ConvertAll(a => Loc.T(a.name))), Flat.Red);
                 ly += 50f;
             }
 
@@ -250,14 +248,18 @@ namespace Ratms.Networking
             float by = r.yMax - 88f, bw = (r.width - 140f) * 0.5f;
             bool en = GUI.enabled;
             GUI.enabled = rematchEnabled;
-            if (TrenchGUI.Button(new Rect(r.x + 50f, by, bw, 62f), rematchLabel, big: Loc.T(rematchLabel).Length <= 14)) OnRematch?.Invoke();
+            if (TrenchGUI.Button(new Rect(r.x + 50f, by, bw, 62f), rematchLabel, big: true)) OnRematch?.Invoke();
             GUI.enabled = en;
-            if (TrenchGUI.Button(new Rect(r.xMax - 50f - bw, by, bw, 62f), leaveLabel)) OnLeave?.Invoke();
+            if (TrenchGUI.Button(new Rect(r.xMax - 50f - bw, by, bw, 62f), leaveLabel, dark: true)) OnLeave?.Invoke();
 
             GUI.matrix = prev;
             DrawConfetti(behind: false);
             TrenchGUI.End();
         }
+
+        private float lastH = 900f;   // alto del cartel la última vez (para que quepa entero)
+        /// <summary>El color de un equipo, oscurecido para leerse sobre crema.</summary>
+        private static Color OnCream(Color c) => Color.Lerp(c, Flat.Ink, 0.4f);
 
         private void DrawConfetti(bool behind)
         {
@@ -282,8 +284,7 @@ namespace Ratms.Networking
         private void DrawPodium(Rect area, float now, NetworkTurnManager tm)
         {
             var cc = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.28f);
-            GUI.DrawTexture(area, Texture2D.whiteTexture);
+            Flat.Fill(area, Flat.Sand);
             GUI.color = cc;
             if (winnerTeam < 0 || podium.Count == 0)
             {
@@ -299,9 +300,9 @@ namespace Ratms.Networking
             }
             // Peana dorada
             var basis = new Rect(area.x + 20f, area.yMax - 46f, area.width - 40f, 26f);
-            GUI.color = new Color(0.75f, 0.58f, 0.2f);
+            GUI.color = Flat.Ink;
             GUI.DrawTexture(basis, Texture2D.whiteTexture);
-            GUI.color = new Color(0.95f, 0.78f, 0.3f);
+            GUI.color = Flat.Yellow;
             GUI.DrawTexture(new Rect(basis.x, basis.y, basis.width, 6f), Texture2D.whiteTexture);
             GUI.color = cc;
 
@@ -339,17 +340,15 @@ namespace Ratms.Networking
                 var al = TrenchGUI.LabelStyle.alignment;
                 int fs = TrenchGUI.LabelStyle.fontSize;
                 TrenchGUI.LabelStyle.alignment = TextAnchor.MiddleCenter;
-                TrenchGUI.LabelStyle.fontSize = 18;
-                GUI.color = p.alive ? Color.Lerp(TurnHUD.TeamTextColor(winnerTeam), Color.white, 0.45f) : new Color(0.7f, 0.7f, 0.7f);
-                TrenchGUI.Label(new Rect(cx - slot * 0.5f, basis.yMax, slot, 26f), p.alive ? p.name : "† " + p.name);
+                TrenchGUI.LabelStyle.fontSize = 24;
+                TrenchGUI.Label(new Rect(cx - slot * 0.5f, basis.yMax, slot, 26f), p.alive ? p.name : "† " + p.name, p.alive ? Flat.Ink : Flat.Soft);
                 GUI.color = cc;
                 TrenchGUI.LabelStyle.fontSize = fs;
                 TrenchGUI.LabelStyle.alignment = al;
             }
             var al2 = TrenchGUI.LabelStyle.alignment;
             TrenchGUI.LabelStyle.alignment = TextAnchor.MiddleCenter;
-            GUI.color = TrenchGUI.Gold;
-            TrenchGUI.Label(new Rect(area.x, area.y + 10f, area.width, 36f), "¡LOS VENCEDORES!");
+            Flat.Txt(new Rect(area.x, area.y + 10f, area.width, 40f), "¡Los vencedores!", Flat.Heavy, 34, Flat.Red, TextAnchor.MiddleCenter);
             GUI.color = cc;
             TrenchGUI.LabelStyle.alignment = al2;
         }
@@ -379,16 +378,12 @@ namespace Ratms.Networking
                 if (mt <= 0f) continue;
                 var m = medals[i];
                 var cell = new Rect(x0 + i * (mw + 14f), area.y + (1f - mt) * 30f, mw, area.height);
-                GUI.color = new Color(0f, 0f, 0f, 0.32f * mt);
-                GUI.DrawTexture(cell, Texture2D.whiteTexture);
                 GUI.color = new Color(1f, 1f, 1f, mt);
+                Flat.Fill(cell, Flat.Sand);
                 GUI.DrawTexture(new Rect(cell.x + 10f, cell.y + 14f, 56f, 72f), medalTex);
-                GUI.color = new Color(TrenchGUI.Gold.r, TrenchGUI.Gold.g, TrenchGUI.Gold.b, mt);
-                TrenchGUI.Label(new Rect(cell.x + 76f, cell.y + 6f, cell.width - 84f, 32f), m.title);
-                GUI.color = m.team >= 0 ? Color.Lerp(TurnHUD.TeamTextColor(m.team), Color.white, 0.45f) * new Color(1, 1, 1, mt) : new Color(1f, 1f, 1f, mt);
-                TrenchGUI.Small(new Rect(cell.x + 76f, cell.y + 40f, cell.width - 84f, 26f), m.who);
-                GUI.color = new Color(0.85f, 0.85f, 0.8f, mt);
-                TrenchGUI.Small(new Rect(cell.x + 76f, cell.y + 64f, cell.width - 84f, 26f), m.what);
+                TrenchGUI.Label(new Rect(cell.x + 76f, cell.y + 6f, cell.width - 84f, 32f), m.title, Flat.Red);
+                Flat.Txt(new Rect(cell.x + 76f, cell.y + 38f, cell.width - 84f, 28f), m.who, Flat.Body, 24, m.team >= 0 ? OnCream(TurnHUD.TeamColor(m.team)) : (Color)Flat.Ink, TextAnchor.MiddleLeft);
+                Flat.Txt(new Rect(cell.x + 76f, cell.y + 64f, cell.width - 84f, 28f), m.what, Flat.Body, 22, Flat.Soft, TextAnchor.MiddleLeft);
             }
             GUI.color = cc;
         }

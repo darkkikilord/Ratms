@@ -158,7 +158,7 @@ namespace Ratms.Networking
             if (style != null && Mathf.Approximately(builtScale, scale)) return;
             builtScale = scale;
             style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontSize = Mathf.RoundToInt(17 * scale), wordWrap = false, clipping = TextClipping.Overflow };
-            if (Ratms.UI.TrenchGUI.Typewriter != null) style.font = Ratms.UI.TrenchGUI.Typewriter;
+            style.font = Ratms.UI.Flat.Body.font;
         }
     }
 }

@@ -21,7 +21,6 @@ namespace Ratms.Networking
         private int lastSpin = -1;
         private uint shown;
         private SpriteRenderer potato;
-        private GUIStyle nameStyle, descStyle, bigName, bigDesc, header;
 
         private const float Spin = 0.9f, Hold = 3.1f, Fade = 0.35f;
 
@@ -84,19 +83,6 @@ namespace Ratms.Networking
 
         private void OnDestroy() { if (potato != null) Destroy(potato.gameObject); }
 
-        private void Styles()
-        {
-            if (nameStyle != null) return;
-            GUIStyle S(int size, TextAnchor a, Color c, Font f) => new(GUI.skin.label) { fontSize = size, alignment = a, font = f, wordWrap = true, normal = { textColor = c } };
-            nameStyle = S(17, TextAnchor.MiddleLeft, TrenchGUI.Gold, TrenchGUI.Typewriter);
-            nameStyle.wordWrap = false;
-            descStyle = S(13, TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.75f), TrenchGUI.Typewriter);
-            descStyle.wordWrap = false;
-            bigName = S(34, TextAnchor.MiddleCenter, TrenchGUI.Gold, TrenchGUI.Stencil);
-            bigDesc = S(20, TextAnchor.UpperCenter, TrenchGUI.Paper, TrenchGUI.Typewriter);
-            header = S(46, TextAnchor.MiddleCenter, TrenchGUI.Blood, TrenchGUI.Stencil);
-        }
-
         private static void Icon(Rect r, Sprite s)
         {
             if (s != null) GUI.DrawTexture(r, s.texture, ScaleMode.ScaleToFit, true);
@@ -108,7 +94,6 @@ namespace Ratms.Networking
             if (tm == null || !tm.IsSpawned || tm.GameEnded.Value || Event.current.type != EventType.Repaint) return;
             if (shown == 0u && reveal.Count == 0) return;
             TrenchGUI.Begin();
-            Styles();
             DrawActive();
             DrawReveal();
             TrenchGUI.End();
@@ -125,14 +110,11 @@ namespace Ratms.Networking
                 // Mientras gira la ruleta no se chiva la ficha
                 if (reveal.Contains(m) && Time.unscaledTime - revealAt < Spin) continue;
                 var r = new Rect(12f, y, 360f, 50f);
-                GUI.color = new Color(0f, 0f, 0f, 0.5f);
-                GUI.DrawTexture(r, Texture2D.whiteTexture);
-                GUI.color = TrenchGUI.Gold;
-                GUI.DrawTexture(new Rect(r.x, r.y, 4f, r.height), Texture2D.whiteTexture);
-                GUI.color = old;
+                Flat.Fill(r, new Color(1f, 0.98f, 0.94f, 0.94f));
+                Flat.Fill(new Rect(r.x, r.y, 5f, r.height), Flat.Red);
                 Icon(new Rect(r.x + 10f, r.y + 5f, 40f, 40f), Chaos.Icon(m));
-                GUI.Label(new Rect(r.x + 58f, r.y + 3f, r.width - 62f, 24f), Loc.T(Chaos.NameEs(m)), nameStyle);
-                GUI.Label(new Rect(r.x + 58f, r.y + 25f, r.width - 62f, 20f), Loc.T(Chaos.DescEs(m)), descStyle);
+                Flat.Txt(new Rect(r.x + 58f, r.y + 3f, r.width - 66f, 25f), Chaos.NameEs(m), Flat.Heavy, 21, Flat.Ink, TextAnchor.MiddleLeft);
+                Flat.Txt(new Rect(r.x + 58f, r.y + 26f, r.width - 66f, 21f), Chaos.DescEs(m), Flat.Body, 18, Flat.Soft, TextAnchor.MiddleLeft);
                 y += 55f;
             }
         }
@@ -149,7 +131,7 @@ namespace Ratms.Networking
             float punch = t < Spin ? 1f : 1f + 0.35f * Mathf.Exp(-(t - Spin) * 14f);
             var old = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, alpha);
-            GUI.Label(new Rect(0f, y - 66f, TrenchGUI.VW, 56f), Loc.T(reveal.Count > 1 ? "¡CAOS!" : "¡CAMBIO DE PLANES!"), header);
+            Flat.TxtOver(new Rect(0f, y - 92f, TrenchGUI.VW, 80f), reveal.Count > 1 ? "¡CAOS!" : "¡CAMBIO DE PLANES!", Flat.Heavy, 76, Color.white, TextAnchor.MiddleCenter);
             for (int i = 0; i < reveal.Count; i++)
             {
                 bool spinning = t < Spin;
@@ -161,8 +143,8 @@ namespace Ratms.Networking
                 GUI.color = new Color(1f, 1f, 1f, alpha);
                 Icon(new Rect(r.center.x - 60f, r.y + 26f, 120f, 120f), Chaos.Icon(m));
                 if (spinning) continue;
-                GUI.Label(new Rect(r.x + 14f, r.y + 152f, r.width - 28f, 64f), Loc.T(Chaos.NameEs(m)), bigName);
-                GUI.Label(new Rect(r.x + 18f, r.y + 218f, r.width - 36f, 76f), Loc.T(Chaos.DescEs(m)), bigDesc);
+                Flat.Para(new Rect(r.x + 14f, r.y + 148f, r.width - 28f, 70f), Chaos.NameEs(m), 38, Flat.Red, TextAnchor.MiddleCenter, Flat.Heavy);
+                Flat.Para(new Rect(r.x + 18f, r.y + 220f, r.width - 36f, 72f), Chaos.DescEs(m), 25, Flat.Ink, TextAnchor.UpperCenter);
             }
             GUI.color = old;
         }

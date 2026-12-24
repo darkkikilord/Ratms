@@ -283,12 +283,10 @@ namespace Ratms.Networking
             float slide = Mathf.Clamp01(t / 0.25f) * Mathf.Clamp01((life - t) / 0.3f);
             var r = new Rect((TrenchGUI.VW - 620f) * 0.5f, -110f + 140f * slide, 620f, 100f);
             TrenchGUI.Panel(r);
-            var c = GUI.color;
-            GUI.color = new Color(1f, 0.82f, 0.3f);
-            TrenchGUI.Label(new Rect(r.x + 24f, r.y + 12f, r.width - 48f, 36f), Loc.T("¡LOGRO!") + "  " + Loc.T(current.name));
-            GUI.color = c;
+            Flat.Fill(new Rect(r.x, r.y, 10f, r.height), Flat.Yellow);
+            Flat.Txt(new Rect(r.x + 28f, r.y + 10f, r.width - 48f, 42f), Loc.T("¡Logro!") + "  " + Loc.T(current.name), Flat.Heavy, 34, Flat.Red, TextAnchor.MiddleLeft);
             string extra = current.hat.HasValue ? "  ·  " + Loc.F("Desbloqueas: {0}", Loc.T(RatLook.HatName(current.hat.Value))) : "";
-            TrenchGUI.Small(new Rect(r.x + 24f, r.y + 54f, r.width - 48f, 30f), Loc.T(current.desc) + extra);
+            TrenchGUI.Small(new Rect(r.x + 28f, r.y + 56f, r.width - 48f, 30f), Loc.T(current.desc) + extra);
             TrenchGUI.End();
         }
     }

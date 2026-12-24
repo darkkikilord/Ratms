@@ -38,7 +38,7 @@ namespace Ratms.UI
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ChaosPicker.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -40;
-            TrenchGUI.Begin();
+            TrenchGUI.Begin(1420f, 890f);
             TrenchGUI.Dim(0.6f);
             var r = new Rect((TrenchGUI.VW - 1380f) * 0.5f, (TrenchGUI.VH - 850f) * 0.5f, 1380f, 850f);
             TrenchGUI.Panel(r);
@@ -48,7 +48,7 @@ namespace Ratms.UI
             for (int g = 0; g < Groups.Length; g++)
             {
                 float x = r.x + 40f + g * (colW + 20f), y = r.y + 88f;
-                TrenchGUI.Label(new Rect(x, y, colW, 34f), Groups[g].title);
+                TrenchGUI.Heading(new Rect(x, y, colW, 34f), Groups[g].title);
                 y += 40f;
                 for (int i = (int)Groups[g].from; i <= (int)Groups[g].to; i++)
                 {
@@ -68,7 +68,7 @@ namespace Ratms.UI
             if (TrenchGUI.Button(new Rect(r.x + 300f, by, 240f, 46f), "Ninguno")) Chaos.EnabledMask = 0u;
             if (Chaos.EnabledCount < Chaos.ActiveAtOnce)
                 TrenchGUI.Small(new Rect(r.x + 560f, by + 8f, 480f, 30f), "Con menos de dos, el Caos se queda en nada.");
-            if (TrenchGUI.Button(new Rect(r.xMax - 280f, by, 240f, 46f), "Listo")) Close();
+            if (TrenchGUI.Button(new Rect(r.xMax - 280f, by, 240f, 46f), "Listo", big: true)) Close();
             if (Event.current.isMouse) Event.current.Use();   // que el clic no llegue al menú de detrás
             TrenchGUI.End();
         }

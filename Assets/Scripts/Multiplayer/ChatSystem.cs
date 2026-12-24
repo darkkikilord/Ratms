@@ -434,7 +434,8 @@ namespace Ratms.Networking
             TrenchGUI.Begin();
             if (lineStyle == null)
             {
-                lineStyle = new GUIStyle(TrenchGUI.SmallStyle) { alignment = TextAnchor.MiddleLeft, wordWrap = false, richText = false };
+                lineStyle = new GUIStyle(TrenchGUI.SmallStyle) { font = Flat.Body.font, fontSize = 20, alignment = TextAnchor.MiddleLeft, wordWrap = false, richText = false };
+                lineStyle.normal.textColor = Color.white;
                 fieldStyle = new GUIStyle(TrenchGUI.FieldStyle ?? GUI.skin.textField);
             }
             float vw = TrenchGUI.VW, vh = TrenchGUI.VH;
@@ -447,8 +448,9 @@ namespace Ratms.Networking
         {
             // En partida abajo a la izquierda (encima de las ayudas); en la sala, a la izquierda.
             float w = 640f, lineH = 30f;
-            float x = 24f, bottom = InGame ? vh - 120f : vh - 60f;
-            const int maxLines = 8;
+            float x = 24f, bottom = vh - 120f;
+            int maxLines = 8;
+            if (InLobby) { var spot = LobbyCard.ChatSpot; float k = Flat.S / TrenchGUI.Scale; x = spot.x * k; bottom = spot.bottom * k; w = spot.w * k; maxLines = spot.lines - (typing ? 1 : 0); }   // 0.99.8: a la derecha, debajo de las ratas
             float now = Time.unscaledTime;
             var e = Event.current;
 
@@ -459,8 +461,7 @@ namespace Ratms.Networking
                 if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { e.Use(); CloseChat(false); return; }
                 var box = new Rect(x, bottom - 44f, w, 40f);
                 var c0 = GUI.color;
-                GUI.color = new Color(0f, 0f, 0f, 0.75f);
-                GUI.DrawTexture(box, Texture2D.whiteTexture);
+                Flat.Fill(box, Flat.Sand);
                 GUI.color = c0;
                 GUI.SetNextControlName("RatmsChat");
                 string before = draft;
@@ -527,18 +528,14 @@ namespace Ratms.Networking
                 var cell = new Rect(r.x + 20f + (i % cols) * (cw + gap), r.y + 64f + (i / cols) * (ch + gap), cw, ch);
                 bool hover = cell.Contains(e.mousePosition);
                 var c = GUI.color;
-                GUI.color = hover ? new Color(0.9f, 0.7f, 0.25f, 0.45f) : new Color(0f, 0f, 0f, 0.35f);
-                GUI.DrawTexture(cell, Texture2D.whiteTexture);
-                GUI.color = c;
+                Flat.Fill(cell, hover ? Flat.Yellow : Flat.Sand);
                 var icon = EmoteFx.Icon(Emotes[i].fx);
                 if (icon != null) GUI.DrawTexture(new Rect(cell.center.x - 28f, cell.y + 10f, 56f, 56f), icon, ScaleMode.ScaleToFit);
                 var al = TrenchGUI.LabelStyle.alignment;
                 TrenchGUI.LabelStyle.alignment = TextAnchor.MiddleCenter;
                 TrenchGUI.Label(new Rect(cell.x, cell.y + 70f, cell.width, 32f), Emotes[i].name);
                 TrenchGUI.LabelStyle.alignment = al;
-                GUI.color = new Color(1f, 0.85f, 0.4f);
-                TrenchGUI.Small(new Rect(cell.x + 8f, cell.y + 4f, 30f, 26f), EmoteKeyLabel(i));
-                GUI.color = c;
+                TrenchGUI.Small(new Rect(cell.x + 8f, cell.y + 4f, 30f, 26f), EmoteKeyLabel(i), Flat.Red);
                 if (hover && e.type == EventType.MouseDown && e.button == 0) { e.Use(); emoteMenu = false; SendEmote(i); return; }
             }
             var c2 = GUI.color;

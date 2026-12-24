@@ -139,12 +139,12 @@ namespace Ratms.UI
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: ControlsOverlay.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -30;   // por encima de Opciones y de la pausa
-            TrenchGUI.Begin();
+            TrenchGUI.Begin(1200f, 1040f);
             TrenchGUI.Dim(0.6f);
             var e = Event.current;
             bool esc = e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape || TrenchGUI.PadBack();
 
-            float W = Mathf.Min(1180f, TrenchGUI.VW - 20f), H = Mathf.Min(900f, TrenchGUI.VH - 20f);
+            float W = Mathf.Min(1180f, TrenchGUI.VW - 20f), H = Mathf.Min(1000f, TrenchGUI.VH - 20f);
             var r = new Rect((TrenchGUI.VW - W) * 0.5f, (TrenchGUI.VH - H) * 0.5f, W, H);
             TrenchGUI.Panel(r);
             TrenchGUI.Title(new Rect(r.x, r.y + 14f, r.width, 50f), "CONTROLES Y ACCESIBILIDAD");
@@ -171,9 +171,7 @@ namespace Ratms.UI
             y += 22f;
             foreach (var (title, acts) in Controls.Sections)
             {
-                var c0 = GUI.color; GUI.color = new Color(1f, 0.85f, 0.45f);
-                TrenchGUI.Small(new Rect(lx, y, colW, 26f), title);
-                GUI.color = c0;
+                TrenchGUI.Heading(new Rect(lx, y, colW, 26f), title);
                 y += 26f;
                 foreach (var a in acts)
                 {
@@ -195,20 +193,15 @@ namespace Ratms.UI
                 TrenchGUI.Small(new Rect(lx, y + 4f, colW, 28f), waitPad ? "Pulsa el botón nuevo en el mando (ESC cancela, RETROCESO lo quita)" : "Pulsa la tecla nueva (ESC cancela, RETROCESO la quita)");
             else if (Time.unscaledTime < noticeUntil && notice != null)
             {
-                var c0 = GUI.color; GUI.color = new Color(1f, 0.7f, 0.4f);
-                TrenchGUI.Small(new Rect(lx, y + 4f, colW, 28f), notice);
-                GUI.color = c0;
+                TrenchGUI.Small(new Rect(lx, y + 4f, colW, 28f), notice, Flat.Red);
             }
 
             // ---------------- Favoritas ----------------
             y = top + 34f;
             if (padTab) { DrawPadColumn(rx, y, colW); goto Accessib; }
             {
-                var c0 = GUI.color; GUI.color = new Color(1f, 0.85f, 0.45f);
-                TrenchGUI.Small(new Rect(rx, y, colW, 26f), "Armas favoritas (teclas 1-0)");
-                GUI.color = new Color(1f, 1f, 1f, 0.6f);
-                TrenchGUI.Small(new Rect(rx, y + 24f, colW, 26f), "También en el arsenal: ratón encima + número");
-                GUI.color = c0;
+                TrenchGUI.Heading(new Rect(rx, y, colW, 26f), "Armas favoritas (teclas 1-0)");
+                TrenchGUI.Small(new Rect(rx, y + 27f, colW, 26f), "También en el arsenal: ratón encima + número", Flat.Soft);
             }
             y += 54f;
             for (int i = 0; i < Controls.Slots; i++)
@@ -225,9 +218,7 @@ namespace Ratms.UI
 
             // ---------------- Accesibilidad ----------------
             {
-                var c0 = GUI.color; GUI.color = new Color(1f, 0.85f, 0.45f);
-                TrenchGUI.Small(new Rect(rx, y, colW, 26f), "Accesibilidad");
-                GUI.color = c0;
+                TrenchGUI.Heading(new Rect(rx, y, colW, 26f), "Accesibilidad");
             }
             y += 30f;
             const float tw = 330f;
@@ -252,7 +243,7 @@ namespace Ratms.UI
                 notice = Loc.T("Teclas y favoritas como al principio");
                 noticeUntil = Time.unscaledTime + 3f;
             }
-            if (TrenchGUI.Button(new Rect(r.xMax - 340f, r.yMax - 70f, 300f, 52f), "Volver", big: true) || (esc && waitAct == null && Time.frameCount != cancelFrame))
+            if (TrenchGUI.Button(new Rect(r.xMax - 340f, r.yMax - 70f, 300f, 52f), "Volver", dark: true) || (esc && waitAct == null && Time.frameCount != cancelFrame))
                 Close();
 
             // Que la ventana de debajo no reciba nada mientras esta está abierta
@@ -264,9 +255,7 @@ namespace Ratms.UI
         /// <summary>0.96: columna del mando: cuál hay conectado, vibración y asistente para mandos genéricos.</summary>
         private void DrawPadColumn(float rx, float y, float colW)
         {
-            var c0 = GUI.color; GUI.color = new Color(1f, 0.85f, 0.45f);
-            TrenchGUI.Small(new Rect(rx, y, colW, 26f), "Mando");
-            GUI.color = c0;
+            TrenchGUI.Heading(new Rect(rx, y, colW, 26f), "Mando");
             y += 30f;
             var g = UnityEngine.InputSystem.Gamepad.current;
             var j = Pad.GenericJoystick;
@@ -297,25 +286,10 @@ namespace Ratms.UI
         private static bool KeyButton(Rect r, string label, bool waiting, string navKey = null)
         {
             bool focused = false, navHit = navKey != null && TrenchGUI.NavItem(r, navKey, out focused);
-            if (Event.current.type == EventType.Repaint)
-            {
-                var c = GUI.color;
-                bool hover = r.Contains(Event.current.mousePosition) && !Pad.Active || focused;
-                GUI.color = waiting ? new Color(0.9f, 0.7f, 0.25f) : hover ? new Color(0.45f, 0.38f, 0.25f) : new Color(0.2f, 0.17f, 0.12f);
-                GUI.DrawTexture(r, Texture2D.whiteTexture);
-                GUI.color = new Color(0f, 0f, 0f, 0.6f);
-                GUI.DrawTexture(new Rect(r.x, r.yMax - 3f, r.width, 3f), Texture2D.whiteTexture);
-                GUI.color = c;
-            }
-            var st = TrenchGUI.SmallStyle;
-            var al = st.alignment;
-            int fs = st.fontSize; bool ww = st.wordWrap;
-            st.alignment = TextAnchor.MiddleCenter;
-            st.wordWrap = false;
-            // 0.96: los nombres largos ("Stick izq. ←") se encogen para caber en la casilla
-            if (fs > 0) { float w = st.CalcSize(new GUIContent(label)).x; if (w > r.width - 6f) st.fontSize = Mathf.Max(9, Mathf.FloorToInt(fs * (r.width - 6f) / w)); }
-            GUI.Label(r, label, st);
-            st.alignment = al; st.fontSize = fs; st.wordWrap = ww;
+            bool hover = r.Contains(Event.current.mousePosition) && !Pad.Active || focused;
+            Flat.Fill(r, waiting ? Flat.Yellow : hover ? Flat.SandHi : Flat.Sand);
+            if (hover) Flat.Frame(r, Flat.Ink, 2f);
+            Flat.Txt(new Rect(r.x + 4f, r.y, r.width - 8f, r.height), label, Flat.Body, 22, Flat.Ink, TextAnchor.MiddleCenter);
             return GUI.Button(r, GUIContent.none, GUIStyle.none) || navHit;
         }
 

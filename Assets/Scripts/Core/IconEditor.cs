@@ -86,7 +86,9 @@ namespace Ratms.UI
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: IconEditor.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            TrenchGUI.Begin();
+            TrenchGUI.Begin(1040f, 800f);
+            Flat.FullScreen();
+            TrenchGUI.Dim(0.35f);
             var r = new Rect((TrenchGUI.VW - 1000f) * 0.5f, (TrenchGUI.VH - 760f) * 0.5f, 1000f, 760f);
             TrenchGUI.Panel(r);
             TrenchGUI.Title(new Rect(r.x, r.y + 14f, r.width, 50f), "MI ICONO");
@@ -129,7 +131,7 @@ namespace Ratms.UI
                 var sw = new Rect(px0 + ((i - 1) % 5) * 54f, py + ((i - 1) / 5) * 54f, 46f, 46f);
                 if (e.type == EventType.Repaint)
                 {
-                    GUI.color = i == color ? new Color(1f, 0.85f, 0.3f) : Color.black;
+                    GUI.color = i == color ? (Color)Flat.Red : (Color)Flat.Ink;
                     GUI.DrawTexture(new Rect(sw.x - 3f, sw.y - 3f, sw.width + 6f, sw.height + 6f), Texture2D.whiteTexture);
                     GUI.color = CustomRatArt.Palette[i];
                     GUI.DrawTexture(sw, Texture2D.whiteTexture);
@@ -177,7 +179,7 @@ namespace Ratms.UI
                 PlayerIcon.SaveLocal(null);
                 Close();
             }
-            if (TrenchGUI.Button(new Rect(r.xMax - 300f, by, 260f, 52f), "Cancelar") ||
+            if (TrenchGUI.Button(new Rect(r.xMax - 300f, by, 260f, 52f), "Cancelar", dark: true) ||
                 (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) || TrenchGUI.PadBack()) { e.Use(); Close(); }
             TrenchGUI.End();
         }

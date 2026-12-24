@@ -7,6 +7,21 @@ namespace Ratms.UI
     {
         private static IEnumerable<(string es, string en)> English096() => new (string, string)[]
         {
+            // 0.99.8: menús de Primera línea
+            ("Así se verá la partida", "This is how matches will look"), ("Sonido", "Sound"), ("Imagen e idioma", "Display and language"), ("Créditos", "Credits"),
+            ("Controles y accesibilidad", "Controls and accessibility"), ("Un juego de", "A game by"), ("Hecho con", "Made with"), ("Letras", "Fonts"),
+            ("Black Ops One, de The Black Ops One Project Authors (SIL Open Font License 1.1)", "Black Ops One, by The Black Ops One Project Authors (SIL Open Font License 1.1)"), ("Special Elite, de Astigmatic (Apache License 2.0)", "Special Elite, by Astigmatic (Apache License 2.0)"), ("Música, voces y efectos", "Music, voices and sound effects"), ("Los fabrica el propio juego mientras juegas", "Made by the game itself while you play"),
+            ("Gracias a ti", "Thank you"), ("por jugar. Ningún queso ha sufrido daños.", "for playing. No cheese was harmed."), ("Fallo apuntado", "Bug noted"), ("¿Desertar?", "Deserting?"),
+            ("¿A qué jugamos?", "What shall we play?"), ("Partida local: todos en este PC, os pasáis el teclado o el mando", "Local match: everyone on this PC, passing the keyboard or gamepad around"), ("Práctica", "Practice"), ("Tú solo contra ratas diana, sin prisas", "Just you against target rats, no rush"),
+            ("Practicar", "Practise"), ("Mi equipo", "My team"), ("¡A la trinchera!", "To the trenches!"), ("Partida rápida", "Quick match"),
+            ("Código de otra sala", "Another room's code"), ("Vestir a mis ratas", "Dress up my rats"), ("Tu sala", "Your room"), ("Reglas del anfitrión", "Host's rules"),
+            ("En la sala: {0} de {1}", "In the room: {0} of {1}"), ("¡Copiado!", "Copied!"), ("Copiar", "Copy"), ("El ambiente lo elige el anfitrión", "The host picks the setting"),
+            ("Espera, aún no", "Wait, not yet"), ("¡Listo!", "Ready!"), ("Pásale el código a alguien", "Share the code with someone"), ("Faltan {0} por estar listos", "Waiting for {0} players"),
+            ("Falta 1 por estar listo", "Waiting for 1 player"), ("Todos listos", "Everyone's ready"), ("Todos listos: empieza el anfitrión", "Everyone's ready: the host starts"), ("Anfitrión", "Host"),
+            ("Invitado", "Guest"), ("Pensando…", "Thinking…"), ("sin límite", "unlimited"), ("sin munición", "no ammo"),
+            ("1 uso", "1 use"), ("{0} usos", "{0} uses"), ("tecla {0}", "key {0}"), ("se apunta con clic", "aim with a click"),
+            ("necesita brazos", "needs arms"), ("¡Logro!", "Achievement!"), ("¡{0}, elige el castigo!", "{0}, choose the punishment!"), ("¡Los vencedores!", "The winners!"),
+            ("Mi equipo e icono", "My team and icon"), ("Rata", "Rat"),
             // 0.99.7: personalización de Primera línea
             ("rojo", "red"), ("granate", "maroon"), ("naranja", "orange"), ("amarillo", "yellow"), ("limón", "lemon"), ("verde hierba", "grass green"), ("verde botella", "bottle green"), ("verde militar", "army green"), ("turquesa", "turquoise"), ("azul cielo", "sky blue"), ("azul marino", "navy"), ("azul noche", "midnight blue"), ("morado", "purple"), ("berenjena", "aubergine"), ("rosa chicle", "bubblegum pink"), ("rosa palo", "pale pink"), ("blanco", "white"), ("gris claro", "light grey"), ("gris oscuro", "dark grey"), ("negro", "black"), ("marrón", "brown"), ("chocolate", "chocolate"), ("beige", "beige"), ("crema", "cream"), ("oro", "gold"), ("plata", "silver"), ("cobre", "copper"), ("caqui", "khaki"), ("burdeos", "burgundy"), ("celeste neón", "neon blue"), ("coral", "coral"), ("Icono", "Icon"),
             ("Copiar al equipo", "Copy to team"), ("Guardar conjunto", "Save outfit"), ("¿En cuál lo guardo?", "Save to which one?"), ("Conjunto {0}", "Outfit {0}"), ("Vacío", "Empty"),

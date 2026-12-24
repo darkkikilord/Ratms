@@ -19,6 +19,24 @@ namespace Ratms.Networking
     {
         public struct Entry { public ulong id; public string name; public bool ready; public sbyte side; }
 
+        // 0.99.8: la primera rata del equipo de cada jugador, para enseñarla en la sala
+        private readonly Dictionary<ulong, (ulong look, RatStyle style)> faces = new();
+        /// <summary>La rata que representa a un jugador en la sala (si sale al azar, una inventada pero siempre la misma).</summary>
+        public static (ulong look, RatStyle style) FaceOf(ulong clientId)
+        {
+            (ulong look, RatStyle style) f = default;
+            var nm = NetworkManager.Singleton;
+            if (nm != null && clientId == nm.LocalClientId) return (Ratms.UI.TeamEditor.ShownLook(0), TeamProfile.Style(0));
+            if (instance != null) instance.faces.TryGetValue(clientId, out f);
+            if (f.look == 0)
+            {
+                f.look = RatLook.Random(new System.Random(7919 * (int)(clientId % 100000) + 13)).Pack();
+                if (instance != null) instance.faces[clientId] = f;
+            }
+            return f;
+        }
+
+
         /// <summary>
         ///  0.26: BANDO elegido en la sala (-1 = automático: equipo propio;
         ///  0-3 = Rojos/Azules/Verdes/Amarillos). Los del mismo bando comparten equipo.
@@ -136,7 +154,7 @@ namespace Ratms.Networking
             bool listening = nm != null && nm.IsListening && nm.CustomMessagingManager != null;
             if (!listening)
             {
-                if (registered) { registered = false; helloSent = false; versionWarned = false; roster.Clear(); server.Clear(); localReady = false; profiles.Clear(); PlayerIcon.ClearAll(); }
+                if (registered) { registered = false; helloSent = false; versionWarned = false; roster.Clear(); server.Clear(); localReady = false; profiles.Clear(); faces.Clear(); PlayerIcon.ClearAll(); }
                 return;
             }
             if (!registered) Register(nm);
@@ -325,6 +343,14 @@ namespace Ratms.Networking
             foreach (var e in roster) { w.WriteValueSafe(e.id); w.WriteValueSafe(e.name); w.WriteValueSafe(e.ready); w.WriteValueSafe(e.side); }
             foreach (var e in roster) WriteIcon(w, PlayerIcon.PackedOf(e.id));   // 0.51: iconos de todos
             w.WriteValueSafe(Ratms.UI.MenuDressing.Version);   // 0.95
+            // 0.99.8: el aspecto de la primera rata de cada uno (al final: las versiones de antes lo ignoran)
+            foreach (var e in roster)
+            {
+                ulong look = 0; (ulong a, ulong b, ulong c) st = default;
+                if (profiles.TryGetValue(e.id, out var p)) { look = p.looks[0]; st = p.styles[0]; }
+                w.WriteValueSafe(look); w.WriteValueSafe(st.a); w.WriteValueSafe(st.b); w.WriteValueSafe(st.c);
+                faces[e.id] = (look, RatStyle.Unpack(st.a, st.b, st.c));
+            }
             foreach (var id in nm.ConnectedClientsIds)
                 if (id != nm.LocalClientId)
                     nm.CustomMessagingManager.SendNamedMessage("ratms_roster", id, w, NetworkDelivery.ReliableFragmentedSequenced);
@@ -354,6 +380,13 @@ namespace Ratms.Networking
                 VersionCheck.Show(hostVer, VersionCheck.Newer(Ratms.UI.MenuDressing.Version, hostVer) || string.IsNullOrEmpty(hostVer));
                 SayGoodbye();
                 NetworkManager.Singleton?.Shutdown();
+                return;
+            }
+            foreach (var e in roster)
+            {
+                if (!r.TryBeginRead(32)) break;
+                r.ReadValue(out ulong look); r.ReadValue(out ulong a); r.ReadValue(out ulong b); r.ReadValue(out ulong c);
+                faces[e.id] = (look, RatStyle.Unpack(a, b, c));
             }
         }
     }

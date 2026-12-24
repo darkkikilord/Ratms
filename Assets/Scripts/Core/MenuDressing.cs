@@ -11,7 +11,7 @@ namespace Ratms.UI
     /// </summary>
     public class MenuDressing : MonoBehaviour
     {
-        public const string Version = "v0.99.7";
+        public const string Version = "v0.99.8";
 
         public static void Install(Canvas canvas, Transform background)
         {
@@ -37,8 +37,17 @@ namespace Ratms.UI
 
             MainMenuLook.BuildLanguageSelector(canvas.transform);
             canvas.GetComponent<MenuBurrow>()?.LinkNavigation(canvas.transform.Find("Idioma/Idioma_ES")?.GetComponent<Selectable>());
-            MainMenuLook.RestyleMultiplayerPanels(canvas.transform);
+            languages = canvas.transform.Find("Idioma")?.gameObject;
             RestyleButtons(canvas.transform);   // los que queden (panel de opciones antiguo...)
+        }
+
+        // 0.99.8: el selector de idioma queda debajo de los menús a pantalla completa y se llevaba sus clics
+        private GameObject languages;
+        private void Update()
+        {
+            if (languages == null) return;
+            bool free = Time.frameCount - Flat.FullFrame > 2;
+            if (languages.activeSelf != free) languages.SetActive(free);
         }
 
         /// <summary>Botones de madera de caja de munición con letras de plantilla

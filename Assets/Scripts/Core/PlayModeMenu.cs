@@ -19,33 +19,42 @@ namespace Ratms.UI
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: PlayModeMenu.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            TrenchGUI.Begin();
-            var r = new Rect((TrenchGUI.VW - 860f) * 0.5f, (TrenchGUI.VH - 1034f) * 0.5f, 860f, 1034f);   // 0.99.4: a la medida de lo que hay dentro (los últimos botones se salían de la pantalla)
-            TrenchGUI.Panel(r);
-            float x = r.x + 40f, w = r.width - 80f, y = r.y + 18f;
-            TrenchGUI.Title(new Rect(r.x, y, r.width, 50f), "¿A QUÉ JUGAMOS?");
-            y += 70f;
-
-            if (TrenchGUI.Button(new Rect(x, y, w, 58f), "Práctica  ·  tú solo contra ratas diana", big: true)) OnPractice?.Invoke();
-            y += 80f;
-
-            TrenchGUI.Label(new Rect(x, y, w, 34f), "PARTIDA LOCAL  (mismo PC, os pasáis el teclado o el mando)");
-            y += 44f;
+            TrenchGUI.Begin(1440f, 1080f);
+            Flat.FullScreen();
+            float vw = TrenchGUI.VW, vh = TrenchGUI.VH, pw = 900f;
+            // ---------------- Reglas ----------------
+            Flat.Fill(new Rect(0f, 0f, pw, vh), Flat.Cream);
+            float x = 56f, w = pw - 112f, y = 34f;
+            Flat.Txt(new Rect(x, y, w - 150f, 96f), "¿A qué jugamos?", Flat.Heavy, 76, Flat.Ink, TextAnchor.MiddleLeft);
+            bool back = Flat.Button(new Rect(x + w - 130f, y + 14f, 130f, 68f), "Volver", false, 32, "jug_volver", Flat.Tone.Ink);
+            Flat.Txt(new Rect(x, 128f, w, 36f), "Partida local: todos en este PC, os pasáis el teclado o el mando", Flat.Body, 28, Flat.Soft, TextAnchor.MiddleLeft);
+            y = 182f;
             // 0.31: de 2 a 10 equipos (◀ ▶; nueve botones no cabían en una fila).
             {
                 int teams = MatchRules.LocalTeams;
-                int step = TrenchGUI.Stepper(new Rect(x, y, w, 44f), "Equipos", teams.ToString());
+                int step = TrenchGUI.Stepper(new Rect(x, y, w, 48f), "Equipos", teams.ToString());
                 if (step != 0) MatchRules.LocalTeams = 2 + ((teams - 2 + step + (MatchRules.MaxTeams - 1)) % (MatchRules.MaxTeams - 1));
             }
-            y += 54f;
-            y += RulesEditor.Draw(new Rect(x, y, w, 0f), 40f, 46f);
-            y += 10f;
+            y += 60f;
+            RulesEditor.Draw(new Rect(x, y, w, 0f), 48f, 60f);
 
-            if (TrenchGUI.Button(new Rect(x, y, w, 64f), "¡A LA TRINCHERA!", big: true)) { PlayerPrefs.Save(); OnLocal?.Invoke(); }
-            y += 80f;
-            if (TrenchGUI.Button(new Rect(x, y, w * 0.42f, 46f), "Mi equipo (nombres y ratas)")) OnTeam?.Invoke();
-            if (TrenchGUI.Button(new Rect(x + w * 0.44f, y, w * 0.27f, 46f), "Logros")) CareerOverlay.Open();   // 0.35
-            if (TrenchGUI.Button(new Rect(x + w * 0.73f, y, w * 0.27f, 46f), "Volver")) OnBack?.Invoke();
+            // ---------------- La feria, tus ratas y los botones ----------------
+            float rw = vw - pw, m = Mathf.Min(56f, rw * 0.07f), bw = Mathf.Min(620f, rw - m * 2f), bx = pw + (rw - bw) * 0.5f;
+            Flat.Cover(new Rect(pw, 0f, rw, vh), Flat.Back("jugar_feria"), 0.5f);
+            var card = new Rect(bx, 48f, bw, 190f);
+            TrenchGUI.Panel(card);
+            Flat.Txt(new Rect(card.x + 28f, card.y + 14f, bw - 56f, 50f), "Práctica", Flat.Heavy, 42, Flat.Ink, TextAnchor.MiddleLeft);
+            Flat.Txt(new Rect(card.x + 28f, card.y + 62f, bw - 56f, 36f), "Tú solo contra ratas diana, sin prisas", Flat.Body, 28, Flat.Soft, TextAnchor.MiddleLeft);
+            if (Flat.Button(new Rect(card.x + 28f, card.y + 108f, bw - 56f, 62f), "Practicar", false, 32, "jug_practica", Flat.Tone.Ink)) OnPractice?.Invoke();
+            int n = MatchRules.Game == GameMode.Duelo ? 1 : MatchRules.RatsPerTeam;
+            float cw = Mathf.Min(220f, bw / n), feet = vh - 296f;
+            for (int i = 0; i < n; i++)
+                Flat.Rat(vw - rw * 0.5f + (i - (n - 1) * 0.5f) * cw, feet, Mathf.Min(10f, cw / 20f), TeamEditor.ShownLook(i), TeamProfile.Style(i), 0, i * 0.8f);
+            if (Flat.Button(new Rect(bx, vh - 256f, bw * 0.62f - 8f, 72f), "Mi equipo", false, 34, "jug_equipo")) OnTeam?.Invoke();
+            if (Flat.Button(new Rect(bx + bw * 0.62f + 8f, vh - 256f, bw * 0.38f - 8f, 72f), "Logros", false, 34, "jug_logros")) CareerOverlay.Open();   // 0.35
+            if (Flat.Button(new Rect(bx, vh - 166f, bw, 118f), "¡A la trinchera!", false, 56, "jug_local", Flat.Tone.Red)) { PlayerPrefs.Save(); OnLocal?.Invoke(); }
+
+            if (back || (!CareerOverlay.IsOpen && !ChaosPicker.IsOpen && (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape || TrenchGUI.PadBack()))) { PlayerPrefs.Save(); OnBack?.Invoke(); }
             TrenchGUI.End();
         }
     }
@@ -62,8 +71,8 @@ namespace Ratms.UI
         private static readonly int[] Barrels = { 0, 3, 5, 8 };
         private static readonly float[] Crates = { 0f, 0.2f, 0.4f, 0.7f };
 
-        /// <summary>Dibuja las reglas en filas; devuelve la altura usada.</summary>
-        public static float Draw(Rect r, float rowH = 44f, float gap = 54f)
+        /// <summary>Dibuja las reglas en filas; devuelve la altura usada. Sin <paramref name="ambience"/>, el ambiente se elige en otro sitio (la sala).</summary>
+        public static float Draw(Rect r, float rowH = 44f, float gap = 54f, bool ambience = true)
         {
             float y = r.y;
             // 0.25: modo de juego
@@ -72,9 +81,7 @@ namespace Ratms.UI
                 if (step != 0)
                     MatchRules.SaveGame((GameMode)(((int)MatchRules.Game + step + MatchRules.GameModeCount) % MatchRules.GameModeCount));
                 y += rowH + 2f;
-                var c = GUI.color; GUI.color = new Color(1f, 0.85f, 0.45f);
-                TrenchGUI.Small(new Rect(r.x + 230f, y, r.width - 230f, 26f), MatchRules.GameDescription(MatchRules.Game));
-                GUI.color = c;
+                Flat.Txt(new Rect(r.x + 230f, y, r.width - 230f, 28f), MatchRules.GameDescription(MatchRules.Game), Flat.Body, 22, Flat.Red, TextAnchor.MiddleLeft);
                 // 0.84: qué puede salir en el Caos (en el hueco de la izquierda, bajo "Modo")
                 if (MatchRules.Game == GameMode.Caos && TrenchGUI.Button(new Rect(r.x, y - 2f, 222f, 30f), Loc.F("Modificadores: {0}", Chaos.EnabledCount)))
                     ChaosPicker.Open();
@@ -86,11 +93,10 @@ namespace Ratms.UI
                 int step = TrenchGUI.Stepper(new Rect(r.x, y, r.width, rowH), "Mapa", Loc.T(MatchRules.MapShapeName(sh)));
                 if (step != 0) MatchRules.MapShapeSetting = (sh + step + MatchRules.MapShapeChoices) % MatchRules.MapShapeChoices;
                 y += rowH + 2f;
-                var c = GUI.color; GUI.color = new Color(1f, 0.85f, 0.45f);
-                TrenchGUI.Small(new Rect(r.x + 230f, y, r.width - 230f, 26f), MatchRules.MapShapeDescription(MatchRules.MapShapeSetting));
-                GUI.color = c;
+                Flat.Txt(new Rect(r.x + 230f, y, r.width - 230f, 28f), MatchRules.MapShapeDescription(MatchRules.MapShapeSetting), Flat.Body, 22, Flat.Red, TextAnchor.MiddleLeft);
                 y += gap - rowH + 26f;
             }
+            if (ambience)
             {
                 // 0.50: ambiente (pradera, alcantarilla, cocina, vertedero, ártico, desierto, cementerio, fábrica, hemiciclo o al azar)
                 int bs = MatchRules.BiomeSetting;
@@ -123,11 +129,13 @@ namespace Ratms.UI
             }
             {
                 // 0.30.2: a la derecha, "Niebla: sí/no" (apagada por defecto)
-                float fw = 190f;
-                int ws = TrenchGUI.Stepper(new Rect(r.x, y, r.width - fw - 10f, rowH), "Clima", Loc.T(MatchRules.WeatherName(MatchRules.EffectiveWeatherSetting)));
+                bool narrow = r.width < 760f;   // en la sala no caben juntas: la niebla, debajo
+                float fw = narrow ? r.width : 200f;
+                int ws = TrenchGUI.Stepper(new Rect(r.x, y, narrow ? r.width : r.width - fw - 10f, rowH), "Clima", Loc.T(MatchRules.WeatherName(MatchRules.EffectiveWeatherSetting)));
                 if (ws != 0) MatchRules.WeatherSetting = MatchRules.NextWeatherSetting(ws);
+                if (narrow) y += gap;
                 bool fog = MatchRules.FogAllowed;
-                if (TrenchGUI.Button(new Rect(r.xMax - fw, y, fw, rowH), fog ? "Niebla: sí" : "Niebla: no", selected: fog))
+                if (TrenchGUI.Check(new Rect(r.xMax - fw, y, fw, rowH), "Niebla", fog) != fog)
                 {
                     MatchRules.FogAllowed = !fog;
                     if (fog && MatchRules.WeatherSetting == 2) MatchRules.WeatherSetting = 0;

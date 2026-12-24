@@ -83,7 +83,9 @@ namespace Ratms.UI
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: PixelEditor.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            TrenchGUI.Begin();
+            TrenchGUI.Begin(1140f, 860f);
+            Flat.FullScreen();
+            TrenchGUI.Dim(0.35f);
             var r = new Rect((TrenchGUI.VW - 1100f) * 0.5f, (TrenchGUI.VH - 820f) * 0.5f, 1100f, 820f);
             TrenchGUI.Panel(r);
             TrenchGUI.Title(new Rect(r.x, r.y + 14f, r.width, 50f), Loc.F("PINTA TU RATA {0}", slot + 1));
@@ -126,7 +128,7 @@ namespace Ratms.UI
             for (int i = 1; i < CustomRatArt.Palette.Length; i++)
             {
                 var sw = new Rect(px0 + ((i - 1) % 5) * 52f, py + ((i - 1) / 5) * 52f, 46f, 46f);
-                GUI.color = i == color ? new Color(1f, 0.85f, 0.3f) : Color.black;
+                GUI.color = i == color ? (Color)Flat.Red : (Color)Flat.Ink;
                 GUI.DrawTexture(new Rect(sw.x - 3f, sw.y - 3f, sw.width + 6f, sw.height + 6f), Texture2D.whiteTexture);
                 GUI.color = CustomRatArt.Palette[i];
                 GUI.DrawTexture(sw, Texture2D.whiteTexture);
@@ -175,7 +177,7 @@ namespace Ratms.UI
                 if (baseLook != 0) { l.art = 0; TeamProfile.SetLook(slot, l.Pack()); }
                 Close();
             }
-            if (TrenchGUI.Button(new Rect(r.xMax - 340f, by, 300f, 52f), "Cancelar") ||
+            if (TrenchGUI.Button(new Rect(r.xMax - 340f, by, 300f, 52f), "Cancelar", dark: true) ||
                 (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) || TrenchGUI.PadBack()) Close();
             TrenchGUI.End();
         }

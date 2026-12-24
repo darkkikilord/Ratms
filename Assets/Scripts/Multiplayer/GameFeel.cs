@@ -246,7 +246,7 @@ namespace Ratms.Networking
         private void DrawEquipPop(Camera cam, float s)
         {
             float t = Time.time - popAt;
-            if (popRat == null || t > PopLife) return;
+            if (popRat == null || t > PopLife || (WeaponsMenuUI.AnyOpen)) return;   // con el arsenal abierto ya está la ficha
             var icon = WeaponsMenuUI.IconOf(popWeapon);
             string name = WeaponsMenuUI.ShortName(popWeapon);
             Vector3 sp = cam.WorldToScreenPoint(popRat.position + Vector3.up * 1.9f);
@@ -257,16 +257,16 @@ namespace Ratms.Networking
             float rise = Mathf.Max(0f, t - 0.9f) * 30f * s;
             float sc = s * pop;
             if (nameStyle == null)
-                nameStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, font = Ratms.UI.TrenchGUI.Stencil, clipping = TextClipping.Overflow };
+                nameStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, font = Ratms.UI.Flat.Heavy.font, clipping = TextClipping.Overflow };
             nameStyle.fontSize = Mathf.Max(8, Mathf.RoundToInt(24 * sc));
             float iconBox = 64f * sc;
             float w = Mathf.Max(iconBox, nameStyle.CalcSize(new GUIContent(name)).x) + 24f * sc;
             float h = iconBox + 34f * sc;
             var r = new Rect(sp.x - w * 0.5f, Screen.height - sp.y - h - rise, w, h);
             var c = GUI.color;
-            GUI.color = new Color(0.1f, 0.08f, 0.06f, 0.78f * alpha);
+            GUI.color = new Color(1f, 0.98f, 0.94f, 0.95f * alpha);
             GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = new Color(1f, 0.8f, 0.3f, alpha);
+            GUI.color = new Color(0.85f, 0.2f, 0.17f, alpha);
             GUI.DrawTexture(new Rect(r.x, r.yMax - 3f * sc, r.width, 3f * sc), Texture2D.whiteTexture);
             GUI.color = new Color(1f, 1f, 1f, alpha);
             if (icon != null)
@@ -277,7 +277,7 @@ namespace Ratms.Networking
                 GUI.DrawTextureWithTexCoords(new Rect(r.center.x - iw * 0.5f, r.y + 4f * sc + (iconBox - ih) * 0.5f, iw, ih), tex,
                     new Rect(tr.x / tex.width, tr.y / tex.height, tr.width / tex.width, tr.height / tex.height));
             }
-            nameStyle.normal.textColor = new Color(1f, 0.92f, 0.6f, alpha);
+            nameStyle.normal.textColor = new Color(0.1f, 0.09f, 0.14f, alpha);
             GUI.Label(new Rect(r.x, r.yMax - 32f * sc, r.width, 28f * sc), name, nameStyle);
             GUI.color = c;
         }

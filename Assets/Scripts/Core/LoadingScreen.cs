@@ -38,7 +38,6 @@ namespace Ratms.UI
         private float shownAt, hideAt = -1f, alpha;
         private string tip;
         private Texture2D ratTex;
-        private GUIStyle tipStyle;
         private bool subscribed;
         private const float MaxShow = 12f;
 
@@ -126,13 +125,12 @@ namespace Ratms.UI
             GUI.color = new Color(1f, 1f, 1f, alpha);
 
             float vw = TrenchGUI.VW, vh = TrenchGUI.VH;
-            GUI.color = new Color(0.16f, 0.11f, 0.07f, alpha * 0.9f);
-            GUI.DrawTexture(new Rect(0f, 0f, vw, vh), Texture2D.whiteTexture);
+            Flat.Fill(new Rect(0f, 0f, vw, vh), Flat.Cream);
             GUI.color = new Color(1f, 1f, 1f, alpha);
 
             float t = Time.unscaledTime - shownAt;
             int dots = 1 + (int)(t * 2.5f) % 3;
-            TrenchGUI.Title(new Rect(0f, vh * 0.5f - 70f, vw, 60f), Loc.T("Cavando trincheras") + new string('.', dots));
+            Flat.Txt(new Rect(0f, vh * 0.5f - 110f, vw, 96f), Loc.T("Cavando trincheras") + new string('.', dots), Flat.Heavy, 80, Flat.Ink, TextAnchor.MiddleCenter);
 
             // Rata corriendo de lado a lado (con saltitos)
             if (ratTex == null)
@@ -154,13 +152,7 @@ namespace Ratms.UI
                 GUI.color = new Color(1f, 1f, 1f, alpha);
             }
 
-            if (tipStyle == null)
-                tipStyle = new GUIStyle(GUI.skin.label)
-                {
-                    alignment = TextAnchor.MiddleCenter, fontSize = 24, wordWrap = true,
-                    font = TrenchGUI.Typewriter, normal = { textColor = new Color(1f, 0.88f, 0.62f) },
-                };
-            GUI.Label(new Rect(vw * 0.5f - 500f, vh * 0.5f + 140f, 1000f, 70f), Loc.T(tip), tipStyle);
+            Flat.Para(new Rect(vw * 0.5f - 560f, vh * 0.5f + 140f, 1120f, 110f), tip, 32, Flat.Ink, TextAnchor.UpperCenter);
 
             GUI.color = prev;
             TrenchGUI.End();

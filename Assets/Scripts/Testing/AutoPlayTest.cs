@@ -211,6 +211,8 @@ namespace Ratms.Testing
             if (role == "hongo") { yield return RunMushroom(); yield break; }   // 0.99.7
             if (role == "soplete") { yield return RunTorch(); yield break; }   // 0.99.7
             if (role == "big" || role == "bigfx") { yield return RunBig(role == "bigfx"); yield break; }   // 0.99.6
+            if (role == "menufotos") { yield return RunMenuPhotos(); yield break; }   // 0.99.8
+            if (role == "ventanas") { yield return RunWindows(); yield break; }
             if (role == "menuart") { yield return RunMenuArt(); yield break; }
             if (role == "pools") { yield return RunPools(); yield break; }   // 0.99.3
             if (role == "shapes") { yield return RunShapes(); yield break; }

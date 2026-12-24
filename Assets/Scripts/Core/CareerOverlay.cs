@@ -13,7 +13,7 @@ namespace Ratms.UI
     {
         private static CareerOverlay instance;
         public static bool IsOpen => instance != null;
-        private Vector2 scroll;
+        private int page;
 
         public static void Open()
         {
@@ -37,7 +37,7 @@ namespace Ratms.UI
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: CareerOverlay.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             GUI.depth = -40;
-            TrenchGUI.Begin();
+            TrenchGUI.Begin(1540f, 1000f);
             TrenchGUI.Dim(0.55f);
             var r = new Rect((TrenchGUI.VW - 1500f) * 0.5f, (TrenchGUI.VH - 960f) * 0.5f, 1500f, 960f);
             TrenchGUI.Panel(r);
@@ -46,7 +46,7 @@ namespace Ratms.UI
 
             // --- Estadísticas ---
             float x = r.x + 40f, y = r.y + 96f, w = 440f;
-            TrenchGUI.Label(new Rect(x, y, w, 34f), "Estadísticas");
+            TrenchGUI.Heading(new Rect(x, y, w, 34f), "Estadísticas");
             y += 44f;
             void Row(string label, string value)
             {
@@ -74,52 +74,39 @@ namespace Ratms.UI
             int got = 0;
             foreach (var a in Career.All) if (Career.IsUnlocked(a.id)) got++;
             y += 10f;
-            var c0 = GUI.color;
-            GUI.color = new Color(1f, 0.82f, 0.3f);
-            TrenchGUI.Label(new Rect(x, y, w, 34f), Loc.F("Logros: {0} de {1}", got, Career.All.Length));
-            GUI.color = c0;
+            TrenchGUI.Label(new Rect(x, y, w, 34f), Loc.F("Logros: {0} de {1}", got, Career.All.Length), Flat.Red);
 
             // --- Logros (2 columnas) ---
             float gx = r.x + 520f, gy = r.y + 96f, gw = r.width - 560f;
-            var view = new Rect(gx, gy, gw, r.height - 200f);
-            int rows = (Career.All.Length + 1) / 2;
-            float cellH = 84f, colW = (gw - 30f) * 0.5f;
-            scroll = GUI.BeginScrollView(view, scroll, new Rect(0f, 0f, gw - 20f, rows * cellH), false, false, GUIStyle.none, GUI.skin.verticalScrollbar);
-            for (int i = 0; i < Career.All.Length; i++)
+            const float cellH = 96f;
+            float colW = (gw - 12f) * 0.5f;
+            int rows = Mathf.FloorToInt((r.height - 200f) / cellH), per = rows * 2, pages = (Career.All.Length + per - 1) / per;
+            page = Mathf.Clamp(page, 0, pages - 1);
+            for (int k = 0; k < per && page * per + k < Career.All.Length; k++)
             {
-                var a = Career.All[i];
+                var a = Career.All[page * per + k];
                 bool done = Career.IsUnlocked(a.id);
-                var cell = new Rect((i % 2) * (colW + 10f), (i / 2) * cellH, colW, cellH - 8f);
-                var c = GUI.color;
-                GUI.color = done ? new Color(0.55f, 0.42f, 0.12f, 0.55f) : new Color(0f, 0f, 0f, 0.35f);
-                GUI.DrawTexture(cell, Texture2D.whiteTexture);
-                GUI.color = done ? new Color(1f, 0.85f, 0.35f) : new Color(0.75f, 0.75f, 0.7f);
-                TrenchGUI.Label(new Rect(cell.x + 12f, cell.y + 4f, cell.width - 24f, 32f), (done ? "★ " : "") + Loc.T(a.name));
-                if (a.hat.HasValue)
-                {
-                    // Premio a la derecha del título (abajo no cabía junto a la descripción).
-                    var al = TrenchGUI.SmallStyle.alignment;
-                    TrenchGUI.SmallStyle.alignment = TextAnchor.MiddleRight;
-                    GUI.color = done ? new Color(1f, 0.85f, 0.35f) : new Color(0.85f, 0.7f, 0.4f);
-                    TrenchGUI.Small(new Rect(cell.x + 12f, cell.y + 6f, cell.width - 24f, 28f), Loc.F("Premio: {0}", Loc.T(RatLook.HatName(a.hat.Value))));
-                    TrenchGUI.SmallStyle.alignment = al;
-                }
-                GUI.color = done ? new Color(1f, 0.95f, 0.8f) : new Color(0.7f, 0.7f, 0.66f);
-                TrenchGUI.Small(new Rect(cell.x + 12f, cell.y + 36f, cell.width - 24f, 26f), Loc.T(a.desc));
-                if (!done)
-                {
-                    int p = Mathf.Min(a.progress(d), a.goal);
-                    var bar = new Rect(cell.x + 12f, cell.y + cellH - 20f, cell.width - 24f, 6f);
-                    GUI.color = new Color(0f, 0f, 0f, 0.5f);
-                    GUI.DrawTexture(bar, Texture2D.whiteTexture);
-                    GUI.color = new Color(0.9f, 0.7f, 0.25f);
-                    GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * p / Mathf.Max(1f, a.goal), bar.height), Texture2D.whiteTexture);
-                }
-                GUI.color = c;
+                var cell = new Rect(gx + k % 2 * (colW + 12f), gy + k / 2 * cellH, colW, cellH - 10f);
+                Flat.Fill(cell, done ? Flat.Yellow : Flat.Sand);
+                string prize = a.hat.HasValue ? Loc.F("Premio: {0}", Loc.T(RatLook.HatName(a.hat.Value))) : "";
+                float pw = prize.Length > 0 ? Mathf.Min(cell.width * 0.45f, Flat.Wide(prize, Flat.Body, 22)) : 0f;
+                Flat.Txt(new Rect(cell.x + 14f, cell.y + 6f, cell.width - pw - 40f, 36f), a.name, Flat.Heavy, 28, Flat.Ink, TextAnchor.MiddleLeft);
+                if (pw > 0f) Flat.Txt(new Rect(cell.xMax - pw - 12f, cell.y + 8f, pw, 32f), prize, Flat.Body, 22, done ? Flat.Ink : Flat.Red, TextAnchor.MiddleRight);   // el premio, a la derecha del título
+                Flat.Txt(new Rect(cell.x + 14f, cell.y + 42f, cell.width - 28f, 28f), a.desc, Flat.Body, 23, done ? Flat.Ink : Flat.Soft, TextAnchor.MiddleLeft);
+                if (done) continue;
+                var bar = new Rect(cell.x, cell.yMax - 7f, cell.width, 7f);
+                Flat.Fill(bar, Flat.SandLo);
+                Flat.Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Min(a.progress(d), a.goal) / Mathf.Max(1f, a.goal), bar.height), Flat.Red);
             }
-            GUI.EndScrollView();
+            if (pages > 1)
+            {
+                int step = TrenchGUI.Stepper(new Rect(gx, r.yMax - 84f, 300f, 56f), "", $"{page + 1} / {pages}", 0f);
+                float wheel = Event.current.type == EventType.ScrollWheel ? Event.current.delta.y : 0f;
+                if (wheel != 0f) { step = wheel > 0f ? 1 : -1; Event.current.Use(); }
+                page = Mathf.Clamp(page + step, 0, pages - 1);
+            }
 
-            if (TrenchGUI.Button(new Rect(r.x + r.width * 0.5f - 160f, r.yMax - 84f, 320f, 56f), "Volver")) Close();
+            if (TrenchGUI.Button(new Rect(r.xMax - 260f, r.yMax - 84f, 220f, 56f), "Volver", dark: true)) Close();
             TrenchGUI.End();
         }
     }

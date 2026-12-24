@@ -263,7 +263,7 @@ namespace Ratms.Networking
             if (tm == null || !tm.IsSpawned || tm.CurrentGame == GameMode.Normal || tm.GameEnded.Value) return;
             TrenchGUI.Begin();
             if (style == null)
-                style = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.UpperLeft, font = TrenchGUI.Typewriter, normal = { textColor = new Color(1f, 0.85f, 0.45f) } };
+                style = new GUIStyle(GUI.skin.label) { fontSize = 21, alignment = TextAnchor.UpperLeft, font = Flat.Body.font, normal = { textColor = Color.white } };
             string text = Loc.T("Modo") + ": " + Loc.T(MatchRules.GameName(tm.CurrentGame));
             if (tm.CurrentGame == GameMode.Colina)
             {

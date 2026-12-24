@@ -43,14 +43,14 @@ namespace Ratms.Networking
             if (tm == null || !tm.IsSpawned || !tm.PunishPending) { sent = false; lastTeam = -1; return; }
             if (tm.PunishTeam.Value != lastTeam) { lastTeam = tm.PunishTeam.Value; openedAt = Time.unscaledTime; sent = false; }
             GUI.depth = -40;   // por encima de la pantalla de victoria
-            TrenchGUI.Begin();
+            TrenchGUI.Begin(1140f, 510f);
             string team = tm.TeamDisplayName(tm.PunishTeam.Value).ToUpperInvariant();
             float left = Mathf.Max(0f, 14f - (Time.unscaledTime - openedAt));
 
             if (!IChoose(tm) || sent)
             {
-                // Los demás: un cartelito arriba
-                var r0 = new Rect((TrenchGUI.VW - 760f) * 0.5f, 120f, 760f, 60f);
+                // Los demás: un cartelito abajo del todo (arriba tapaba quién ha ganado)
+                var r0 = new Rect((TrenchGUI.VW - 760f) * 0.5f, TrenchGUI.VH - 72f, 760f, 60f);
                 TrenchGUI.Panel(r0);
                 TrenchGUI.Label(new Rect(r0.x + 20f, r0.y + 12f, r0.width - 40f, 36f), Loc.F("{0} está eligiendo el castigo…  {1}", team, Mathf.CeilToInt(left)));
                 TrenchGUI.End();
@@ -61,7 +61,7 @@ namespace Ratms.Networking
             TrenchGUI.Dim(0.5f);
             var r = new Rect((TrenchGUI.VW - 1100f) * 0.5f, (TrenchGUI.VH - 470f) * 0.5f, 1100f, 470f);
             TrenchGUI.Panel(r);
-            TrenchGUI.Title(new Rect(r.x, r.y + 16f, r.width, 50f), Loc.F("¡{0}, ELIGE EL CASTIGO!", team));
+            TrenchGUI.Title(new Rect(r.x, r.y + 16f, r.width, 50f), Loc.F("¡{0}, elige el castigo!", team));
             TrenchGUI.Small(new Rect(r.x + 40f, r.y + 72f, r.width - 80f, 30f),
                 tm.PunishForRematch.Value ? Loc.T("Os habéis quedado sin ratas: este modificador fastidiará la primera ronda de la revancha.")
                                           : Loc.T("Os habéis quedado sin ratas: este modificador fastidiará a los que quedan durante una ronda."));

@@ -5,22 +5,17 @@ using UnityEngine;
 namespace Ratms.UI
 {
     /// <summary>
-    ///  ESTILO COMÚN de los menús hechos con IMGUI (Jugar, Opciones, Pausa,
-    ///  Lobby, Mi equipo...). 0.19: rehecho para que parezca de TRINCHERA de
-    ///  verdad y no "rectángulos de colores":
-    ///   · Paneles de CAJA DE MUNICIÓN: chapa verde oliva con grano, bisel,
-    ///     tornillos en las esquinas y letras de plantilla.
-    ///   · Botones de TABLÓN DE MADERA (vetas, clavos, luz arriba/sombra abajo)
-    ///     que se iluminan y "levantan" al pasar el ratón.
-    ///   · Fuentes con personalidad: Black Ops One (plantilla militar) para
-    ///     títulos y botones y Special Elite (máquina de escribir) para textos.
-    ///     Están en Resources/Fonts (licencias en LICENCIAS.txt).
-    ///   · TODO texto que pasa por aquí se TRADUCE solo (<see cref="Loc.T"/>):
-    ///     los menús escriben en español y salen en el idioma elegido.
+    ///  ESTILO COMÚN de los menús hechos con IMGUI (Jugar, Pausa, Controles, Victoria...).
+    ///  0.99.8: rehecho como «PRIMERA LÍNEA» (ver <see cref="Flat"/>): paneles crema lisos,
+    ///  rojo para lo elegido, tinta para lo secundario e interruptores.
+    ///   · TODO texto que pasa por aquí se TRADUCE solo (<see cref="Loc.T"/>): los menús
+    ///     escriben en español y salen en el idioma elegido.
+    ///   · Lleva el foco del mando (<see cref="NavItem"/>).
     ///
-    ///  Uso: dentro de OnGUI → <c>TrenchGUI.Begin()</c> (escala a 1080p),
-    ///  dibujar con Panel/Title/Button/Choice/Toggle/Slider y <c>End()</c>.
-    ///  Las texturas se generan por código (sin imágenes en el proyecto).
+    ///  Uso: dentro de OnGUI → <c>TrenchGUI.Begin(ancho, alto)</c> (escala a 1080p; con las
+    ///  medidas de la ventana, se encoge lo justo para que quepa), dibujar con
+    ///  Panel/Title/Button/Choice/Toggle/Slider y <c>End()</c>.
+    ///  Sobre fondos oscuros, poner <see cref="OnDark"/> a true después de Begin.
     /// </summary>
     public static class TrenchGUI
     {
@@ -28,17 +23,15 @@ namespace Ratms.UI
         public static float VW => Screen.width / Scale;
         public static float VH => Screen.height / Scale;
 
-        public static GUIStyle TitleStyle, LabelStyle, SmallStyle, ButtonStyle, SelectedStyle, BigButtonStyle, FieldStyle;
-        private static GUIStyle shadowStyle;
-        private static Texture2D panelTex, plankTex, plankHoverTex, plankDownTex, brassTex, darkTex, fillTex, boltTex, knobTex;
-        private static float builtFor = -1f;
+        /// <summary>Alineación, tamaño y color de los textos (quien los cambie, que los deje como estaban).</summary>
+        public static GUIStyle TitleStyle, LabelStyle, SmallStyle, FieldStyle;
+        /// <summary>Letras claras: para escribir encima de algo oscuro. Begin() lo apaga.</summary>
+        public static bool OnDark;
         private static Matrix4x4 saved;
 
         public static readonly Color Gold = new Color(0.98f, 0.80f, 0.36f);
         public static readonly Color Paper = new Color(0.94f, 0.90f, 0.80f);
         public static readonly Color Blood = new Color(0.85f, 0.22f, 0.18f);
-        private static readonly Color Ink = new Color(0.10f, 0.07f, 0.04f, 0.85f);
-
         // ------------------------------------------------------------------
         //  FUENTES (las comparte el menú principal de uGUI vía MenuDressing)
         // ------------------------------------------------------------------
@@ -58,13 +51,22 @@ namespace Ratms.UI
             typewriter = Resources.Load<Font>("Fonts/SpecialElite-Regular");
         }
 
-        public static void Begin()
+        /// <summary>
+        ///  Empieza a dibujar en unidades de 1080p. Con <paramref name="needW"/> y
+        ///  <paramref name="needH"/> (lo que mide la ventana) la escala baja lo justo para que
+        ///  quepa entera, también con la letra grande o el modo tele.
+        /// </summary>
+        public static void Begin(float needW = 0f, float needH = 0f)
         {
             // 0.22: también por ancho, para ventanas estrechas (4:3, 5:4...)
             // donde los paneles anchos (victoria, opciones) se salían por los lados.
             Scale = Mathf.Max(0.5f, Mathf.Min(Screen.height / 1080f, Screen.width / 1440f));
             // 0.30 accesibilidad: "Tamaño de los textos" (80 %-130 %)
             Scale *= Mathf.Max(Accessibility.UiScale, Accessibility.TvMode ? 1.3f : 0f);   // 0.96: modo tele
+            if (needW > 0f) Scale = Mathf.Min(Scale, Screen.width / needW);
+            if (needH > 0f) Scale = Mathf.Min(Scale, Screen.height / needH);
+            Flat.S = Scale;
+            OnDark = false;
             Ensure();
             saved = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(Scale, Scale, 1f));
@@ -76,22 +78,11 @@ namespace Ratms.UI
         //  PIEZAS
         // ------------------------------------------------------------------
 
-        /// <summary>Panel de caja de munición: sombra, chapa con bisel y tornillos.</summary>
+        /// <summary>Panel crema liso con una sombra debajo.</summary>
         public static void Panel(Rect r)
         {
-            if (Event.current.type != EventType.Repaint) return;
-            var c = GUI.color;
-            // Sombra suave debajo
-            GUI.color = new Color(0f, 0f, 0f, 0.45f);
-            GUI.DrawTexture(new Rect(r.x + 10f, r.y + 14f, r.width, r.height), fillTex);
-            GUI.color = c;
-            // Marco de latón y chapa (la textura ya trae el bisel: se estira con 9-slice)
-            GUI.DrawTexture(new Rect(r.x - 5f, r.y - 5f, r.width + 10f, r.height + 10f), brassTex);
-            DrawSliced(r, panelTex, 14);
-            // Tornillos en las esquinas
-            foreach (var p in new[] { new Vector2(r.x + 9f, r.y + 9f), new Vector2(r.xMax - 23f, r.y + 9f),
-                                      new Vector2(r.x + 9f, r.yMax - 23f), new Vector2(r.xMax - 23f, r.yMax - 23f) })
-                GUI.DrawTexture(new Rect(p.x, p.y, 14f, 14f), boltTex);
+            Flat.Fill(new Rect(r.x + 8f, r.y + 10f, r.width, r.height), new Color(0.05f, 0.04f, 0.08f, 0.35f));
+            Flat.Fill(r, Flat.Cream);
         }
 
         /// <summary>Oscurece todo lo de detrás (para menús encima de la partida).</summary>
@@ -99,114 +90,88 @@ namespace Ratms.UI
         {
             // 0.96: lo de detrás deja de poder elegirse con el mando (la ventana de encima manda)
             if (Event.current.type == EventType.Repaint) { NavTick(); navNow.Clear(); }
-            var c = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, alpha);
-            GUI.DrawTexture(new Rect(0f, 0f, VW, VH), fillTex);
-            GUI.color = c;
+            Flat.Fill(new Rect(0f, 0f, VW, VH), new Color(0.05f, 0.04f, 0.08f, alpha));
         }
 
-        /// <summary>Título de plantilla dorado con sombra y una raya de latón debajo.</summary>
+        private static Color TextColor(GUIStyle st)
+        {
+            var c = st.normal.textColor;
+            return OnDark && c == (Color)Flat.Ink ? Color.white : c;
+        }
+
+        /// <summary>"OPCIONES" → "Opciones" (las claves de traducción antiguas van en mayúsculas).</summary>
+        private static string Sentence(string t)
+        {
+            bool letter = false;
+            foreach (char ch in t) { if (char.IsLower(ch)) return t; if (char.IsLetter(ch)) letter = true; }
+            if (!letter || t.Length < 5) return t;   // siglas y teclas se quedan como están
+            var sb = new System.Text.StringBuilder(t.Length);
+            bool first = true;
+            foreach (char ch in t) { sb.Append(first ? ch : char.ToLowerInvariant(ch)); if (char.IsLetter(ch)) first = false; }
+            return sb.ToString();
+        }
+
+        /// <summary>Título gordo, a la izquierda (salvo que TitleStyle diga otra cosa).</summary>
         public static void Title(Rect r, string text)
         {
-            text = Loc.T(text);
-            Shadowed(r, text, TitleStyle, 3f);
-            if (Event.current.type == EventType.Repaint)
-            {
-                var size = TitleStyle.CalcSize(new GUIContent(text));
-                float w = Mathf.Min(r.width - 40f, size.x + 60f);
-                var c = GUI.color;
-                GUI.color = new Color(Gold.r, Gold.g, Gold.b, 0.55f);
-                GUI.DrawTexture(new Rect(r.center.x - w * 0.5f, r.yMax + 2f, w, 2f), fillTex);
-                GUI.color = c;
-            }
+            bool left = TitleStyle.alignment == TextAnchor.MiddleLeft;
+            Flat.Txt(new Rect(r.x + 40f, r.y, r.width - 80f, r.height), Sentence(Loc.T(text)), Flat.Heavy, TitleStyle.fontSize, TextColor(TitleStyle), left ? TextAnchor.MiddleLeft : TitleStyle.alignment);
         }
 
-        public static void Label(Rect r, string text) => Shadowed(r, Loc.T(text), LabelStyle, 2f);
-        public static void Small(Rect r, string text) => GUI.Label(r, Loc.T(text), SmallStyle);
-
-        /// <summary>Campo de texto con un texto de ejemplo en gris cuando está vacío.</summary>
-        public static string Field(Rect r, string value, int maxLength, string placeholder)
+        public static void Label(Rect r, string text)
         {
-            string v = GUI.TextField(r, value ?? "", maxLength, FieldStyle);
-            if (string.IsNullOrEmpty(v) && Event.current.type == EventType.Repaint)
-            {
-                var c = SmallStyle.normal.textColor;
-                SmallStyle.normal.textColor = new Color(0.75f, 0.68f, 0.5f, 0.45f);
-                GUI.Label(new Rect(r.x + 14f, r.y + (r.height - 26f) * 0.5f, r.width - 20f, 28f), Loc.T(placeholder), SmallStyle);
-                SmallStyle.normal.textColor = c;
-            }
-            return v;
+            if (LabelStyle.wordWrap) Flat.Para(r, text, LabelStyle.fontSize, TextColor(LabelStyle), LabelStyle.alignment);
+            else Flat.Txt(r, text, Flat.Body, LabelStyle.fontSize, TextColor(LabelStyle), LabelStyle.alignment);
         }
+        public static void Label(Rect r, string text, Color col) => Flat.Txt(r, text, Flat.Body, LabelStyle.fontSize, col, LabelStyle.alignment);
 
-        /// <summary>Tablón de madera. <paramref name="selected"/> = de latón (opción elegida).</summary>
-        public static bool Button(Rect r, string text, bool selected = false, bool big = false, bool? check = null)
+        /// <summary>Texto pequeño, en varias líneas si hace falta.</summary>
+        public static void Small(Rect r, string text) => Flat.Para(r, text, SmallStyle.fontSize, TextColor(SmallStyle), SmallStyle.alignment);
+        public static void Small(Rect r, string text, Color col) => Flat.Para(r, text, SmallStyle.fontSize, col, SmallStyle.alignment);
+
+        /// <summary>Encabezado de un apartado.</summary>
+        public static void Heading(Rect r, string text) => Flat.Txt(r, Sentence(Loc.T(text)), Flat.Heavy, 32, OnDark ? Color.white : (Color)Flat.Ink, TextAnchor.MiddleLeft);
+
+        /// <summary>
+        ///  Botón liso. <paramref name="selected"/> o <paramref name="big"/> = rojo (elegido, o lo principal);
+        ///  <paramref name="dark"/> = tinta (volver, salir); con <paramref name="check"/>, interruptor a la derecha.
+        /// </summary>
+        public static bool Button(Rect r, string text, bool selected = false, bool big = false, bool? check = null, bool dark = false)
         {
-            text = Loc.T(text);
+            text = Sentence(Loc.T(text));
             var e = Event.current;
             string key = text + "@" + (int)r.x + "," + (int)r.y;
             bool focused = NavFocused(key, r, false);
             bool hover = GUI.enabled && (r.Contains(e.mousePosition) && !Pad.Active || focused);
-            bool down = hover && GUIUtility.hotControl != 0 && e.button == 0 && Input.GetMouseButton(0);
-            // Al pasar el ratón el tablón "se levanta" y crece un poco; al pulsar se hunde.
-            var rr = hover && !down ? new Rect(r.x - 2f, r.y - 3f, r.width + 4f, r.height + 2f) : down ? new Rect(r.x + 1f, r.y + 2f, r.width - 2f, r.height - 2f) : r;
-            if (e.type == EventType.Repaint && hover)
-            {
-                // 0.51: "tic" al llegar a un botón nuevo
-                if (key != hoverKey || Time.unscaledTime - hoverSeen > 0.2f) Sfx.Play(Sfx.Id.Hover, 0.45f, 0.05f);
-                hoverKey = key; hoverSeen = Time.unscaledTime;
-            }
             if (e.type == EventType.Repaint)
             {
-                var c = GUI.color;
-                GUI.color = new Color(0f, 0f, 0f, 0.4f);
-                GUI.DrawTexture(new Rect(r.x + 3f, r.y + 4f, r.width, r.height), fillTex);
-                GUI.color = c;
-                DrawSliced(rr, selected ? brassTex : down ? plankDownTex : hover ? plankHoverTex : plankTex, 8);
-                // Clavos en los extremos
-                if (rr.width > 90f)
+                if (hover)
                 {
-                    float ny = rr.y + rr.height * 0.5f - 4f;
-                    if (!check.HasValue) GUI.DrawTexture(new Rect(rr.x + 7f, ny, 8f, 8f), boltTex);
-                    GUI.DrawTexture(new Rect(rr.xMax - 15f, ny, 8f, 8f), boltTex);
+                    // 0.51: "tic" al llegar a un botón nuevo
+                    if (key != hoverKey || Time.unscaledTime - hoverSeen > 0.2f) Sfx.Play(Sfx.Id.Hover, 0.45f, 0.05f);
+                    hoverKey = key; hoverSeen = Time.unscaledTime;
                 }
-                // 0.84: casilla de marcar (interruptores): marco oscuro y, si está activa, relleno dorado
+                bool red = !check.HasValue && (selected || big), ink = !red && dark;
+                Color back = red ? hover ? Flat.RedHi : Flat.Red : ink ? hover ? Flat.InkHi : Flat.Ink : hover ? Flat.SandHi : Flat.Sand;
+                Color letters = red || ink ? Flat.White : Flat.Ink;
+                if (!GUI.enabled) { back = Flat.SandLo; letters = Flat.Soft; }
+                Flat.Fill(r, back);
+                // 0.51: destello al pulsar
+                float ft = Time.unscaledTime - flashAt;
+                if (key == flashKey && ft < 0.25f) Flat.Fill(r, new Color(1f, 1f, 1f, 0.6f * (1f - ft / 0.25f)));
+                if (hover && !red && !ink) Flat.Frame(r, Flat.Ink, 3f);
+                int size = Mathf.RoundToInt(Mathf.Min(big ? 34f : 28f, r.height * 0.66f));
                 if (check.HasValue)
                 {
-                    float bs = Mathf.Min(22f, rr.height - 12f);
-                    var box = new Rect(rr.x + 10f, rr.y + (rr.height - bs) * 0.5f, bs, bs);
-                    GUI.DrawTexture(box, darkTex);
-                    if (check.Value)
-                    {
-                        var c2 = GUI.color;
-                        GUI.color = Gold;
-                        GUI.DrawTexture(new Rect(box.x + 4f, box.y + 4f, box.width - 8f, box.height - 8f), fillTex);
-                        GUI.color = c2;
-                    }
+                    float sh = Mathf.Min(30f, r.height - 12f), sw = sh * 1.8f;
+                    Flat.Switch(new Rect(r.xMax - sw - 10f, r.center.y - sh * 0.5f, sw, sh), check.Value, hover);
+                    Flat.Txt(new Rect(r.x + 12f, r.y, r.width - sw - 30f, r.height), text, Flat.Body, size, letters, TextAnchor.MiddleLeft);
                 }
+                else Flat.Txt(new Rect(r.x + 10f, r.y, r.width - 20f, r.height), text, Flat.Body, size, letters, TextAnchor.MiddleCenter);
+                if (focused) FocusFrame(r);
             }
-            // 0.51: destello al pulsar
-            float ft = Time.unscaledTime - flashAt;
-            if (e.type == EventType.Repaint && key == flashKey && ft < 0.25f)
-            {
-                var c = GUI.color;
-                GUI.color = new Color(1f, 0.95f, 0.7f, 0.45f * (1f - ft / 0.25f));
-                GUI.DrawTexture(rr, fillTex);
-                GUI.color = c;
-            }
-            var style = selected ? SelectedStyle : big ? BigButtonStyle : ButtonStyle;
-            float pad = check.HasValue ? Mathf.Min(22f, rr.height - 12f) + 16f : 14f;
-            var tr = new Rect(rr.x + pad, rr.y, rr.width - pad - 14f, rr.height);
-            Shadowed(tr, text, style, 2f, hover && !selected ? Color.white : style.normal.textColor);
             bool clicked = GUI.Button(r, GUIContent.none, GUIStyle.none);
             if (!clicked && focused && GUI.enabled && NavConfirm()) clicked = true;   // 0.96: ✕ / A con el foco del mando
-            if (focused && e.type == EventType.Repaint)
-            {
-                // Marco dorado que late alrededor del botón con el foco
-                var c = GUI.color;
-                GUI.color = new Color(1f, 0.85f, 0.35f, 0.55f + 0.3f * Mathf.Sin(Time.unscaledTime * 6f));
-                DrawFrame(new Rect(rr.x - 4f, rr.y - 4f, rr.width + 8f, rr.height + 8f), 3f);
-                GUI.color = c;
-            }
             if (clicked)
             {
                 Sfx.Play(Sfx.Id.Whack, 0.25f, 0.15f);
@@ -218,14 +183,19 @@ namespace Ratms.UI
         private static string hoverKey, flashKey;
         private static float hoverSeen = -10f, flashAt = -10f;
 
-        /// <summary>Fila "Etiqueta: [a] [b] [c]" con la opción elegida resaltada. Devuelve la nueva elección.</summary>
+        /// <summary>Marco que late alrededor de lo que tiene el foco del mando.</summary>
+        private static void FocusFrame(Rect r)
+            => Flat.Frame(new Rect(r.x - 6f, r.y - 6f, r.width + 12f, r.height + 12f), Color.Lerp(Flat.Ink, Flat.Yellow, 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f)), 4f);
+
+        /// <summary>Fila "Etiqueta: [a] [b] [c]" con la opción elegida en rojo. Devuelve la nueva elección.</summary>
         public static int Choice(Rect r, string label, string[] options, int current, float labelWidth = 230f)
         {
-            Label(new Rect(r.x, r.y, labelWidth, r.height), label);
-            float bx = r.x + labelWidth, bw = (r.width - labelWidth) / options.Length;
+            Label(new Rect(r.x, r.y, labelWidth - 8f, r.height), label);
+            const float g = 6f;
+            float bx = r.x + labelWidth, bw = (r.width - labelWidth - g * (options.Length - 1)) / options.Length;
             int result = current;
             for (int i = 0; i < options.Length; i++)
-                if (Button(new Rect(bx + i * bw + 3f, r.y, bw - 6f, r.height), options[i], i == current))
+                if (Button(new Rect(bx + i * (bw + g), r.y, bw, r.height), options[i], i == current))
                     result = i;
             return result;
         }
@@ -233,59 +203,52 @@ namespace Ratms.UI
         /// <summary>Selector "Etiqueta:  ◀  valor  ▶". Devuelve -1, 0 o +1 según la flecha pulsada.</summary>
         public static int Stepper(Rect r, string label, string value, float labelWidth = 230f)
         {
-            Label(new Rect(r.x, r.y, labelWidth, r.height), label);
-            float bx = r.x + labelWidth, bw = r.width - labelWidth;
+            Label(new Rect(r.x, r.y, labelWidth - 8f, r.height), label);
+            float bx = r.x + labelWidth, bw = r.width - labelWidth, aw = Mathf.Min(64f, r.height * 1.3f);
             int result = 0;
-            if (Button(new Rect(bx + 3f, r.y, 64f, r.height), "◀")) result = -1;
-            if (Button(new Rect(bx + bw - 67f, r.y, 64f, r.height), "▶")) result = 1;
-            var st = LabelStyle.alignment;
-            LabelStyle.alignment = TextAnchor.MiddleCenter;
-            Label(new Rect(bx + 70f, r.y, bw - 140f, r.height), value);
-            LabelStyle.alignment = st;
+            string key = (int)r.x + "," + (int)r.y;
+            Flat.Frame(new Rect(bx, r.y, bw, r.height), Flat.Sand, 2f);
+            if (Flat.ArrowButton(new Rect(bx, r.y, aw, r.height), -1, "◀@" + key)) result = -1;
+            if (Flat.ArrowButton(new Rect(bx + bw - aw, r.y, aw, r.height), 1, "▶@" + key)) result = 1;
+            Flat.Txt(new Rect(bx + aw + 8f, r.y, bw - aw * 2f - 16f, r.height), value, Flat.Body, Mathf.RoundToInt(Mathf.Min(28f, r.height * 0.66f)), TextColor(LabelStyle), TextAnchor.MiddleCenter);
             return result;
         }
 
-        /// <summary>Interruptor Sí/No.</summary>
+        /// <summary>Interruptor: el texto a la izquierda y el botón a la derecha del todo, con una raya debajo.</summary>
         public static bool Toggle(Rect r, string label, bool value, float labelWidth = 300f)
         {
-            int v = Choice(r, label, new[] { "Sí", "No" }, value ? 0 : 1, labelWidth);
-            return v == 0;
+            bool ok = Flat.Hit(r, "sw:" + label + "@" + (int)r.x + "," + (int)r.y, out bool hot);
+            float sh = Mathf.Min(44f, r.height - 10f), sw = sh * 1.95f;
+            Flat.Fill(new Rect(r.x, r.yMax - 1f, r.width, 2f), Flat.Sand);
+            Label(new Rect(r.x, r.y, r.width - sw - 16f, r.height), label);
+            var box = new Rect(r.xMax - sw, r.center.y - sh * 0.5f, sw, sh);
+            Flat.Switch(box, value, hot);
+            Flat.Focus(box);
+            return ok ? !value : value;
         }
 
-        /// <summary>0.84: interruptor compacto: un tablón con casilla; de latón y marcado si está activo.</summary>
+        /// <summary>0.84: interruptor compacto dentro de su propia casilla.</summary>
         public static bool Check(Rect r, string label, bool value)
-            => Button(r, label, selected: value, check: value) ? !value : value;
+            => Button(r, label, check: value) ? !value : value;
 
         /// <summary>Barra deslizante 0..1 con porcentaje.</summary>
         public static float Slider(Rect r, string label, float value, float labelWidth = 230f)
         {
-            Label(new Rect(r.x, r.y, labelWidth, r.height), label);
-            var bar = new Rect(r.x + labelWidth, r.y + r.height * 0.5f - 9f, r.width - labelWidth - 90f, 18f);
-            if (Event.current.type == EventType.Repaint)
-            {
-                GUI.DrawTexture(new Rect(bar.x - 2f, bar.y - 2f, bar.width + 4f, bar.height + 4f), brassTex);
-                GUI.DrawTexture(bar, darkTex);
-                var c = GUI.color;
-                GUI.color = Gold;
-                GUI.DrawTexture(new Rect(bar.x, bar.y + 3f, bar.width * Mathf.Clamp01(value), bar.height - 6f), fillTex);
-                GUI.color = c;
-                GUI.DrawTexture(new Rect(bar.x + bar.width * Mathf.Clamp01(value) - 11f, bar.y - 5f, 22f, 28f), knobTex);
-            }
-            float nv = GUI.HorizontalSlider(new Rect(bar.x, bar.y - 6f, bar.width, bar.height + 12f), value, 0f, 1f, GUIStyle.none, GUIStyle.none);
+            Label(new Rect(r.x, r.y, labelWidth - 8f, r.height), label);
+            var bar = new Rect(r.x + labelWidth, r.y + r.height * 0.5f - 8f, r.width - labelWidth - 90f, 16f);
+            float v = Mathf.Clamp01(value);
+            Flat.Fill(bar, Flat.SandLo);
+            Flat.Fill(new Rect(bar.x, bar.y, bar.width * v, bar.height), Flat.Red);
+            Flat.Fill(new Rect(bar.x + bar.width * v - 8f, bar.y - 14f, 16f, 44f), Flat.Ink);
+            float nv = GUI.HorizontalSlider(new Rect(bar.x, bar.y - 14f, bar.width, 44f), value, 0f, 1f, GUIStyle.none, GUIStyle.none);
             // 0.96: con el foco del mando, izquierda/derecha mueven la barra
             if (NavFocused("slider:" + label + "@" + (int)r.x + "," + (int)r.y, bar, true))
             {
-                if (Event.current.type == EventType.Repaint)
-                {
-                    var c = GUI.color;
-                    GUI.color = new Color(1f, 0.85f, 0.35f, 0.55f + 0.3f * Mathf.Sin(Time.unscaledTime * 6f));
-                    DrawFrame(new Rect(bar.x - 8f, bar.y - 9f, bar.width + 16f, bar.height + 18f), 3f);
-                    GUI.color = c;
-                }
+                if (Event.current.type == EventType.Repaint) FocusFrame(new Rect(bar.x - 6f, bar.y - 14f, bar.width + 12f, 44f));
                 int step = NavSlide();
                 if (step != 0) { nv = Mathf.Clamp01(Mathf.Round((nv + step * 0.05f) * 20f) / 20f); GUI.changed = true; }
             }
-            Shadowed(new Rect(bar.xMax + 14f, r.y, 80f, r.height), $"{Mathf.RoundToInt(nv * 100f)}%", LabelStyle, 2f);
+            Flat.Txt(new Rect(bar.xMax + 10f, r.y, 80f, r.height), $"{Mathf.RoundToInt(nv * 100f)}%", Flat.Body, LabelStyle.fontSize, TextColor(LabelStyle), TextAnchor.MiddleRight);
             return nv;
         }
 
@@ -409,226 +372,19 @@ namespace Ratms.UI
             return true;
         }
 
-        private static void DrawFrame(Rect r, float t)
-        {
-            GUI.DrawTexture(new Rect(r.x, r.y, r.width, t), fillTex);
-            GUI.DrawTexture(new Rect(r.x, r.yMax - t, r.width, t), fillTex);
-            GUI.DrawTexture(new Rect(r.x, r.y, t, r.height), fillTex);
-            GUI.DrawTexture(new Rect(r.xMax - t, r.y, t, r.height), fillTex);
-        }
-
-        /// <summary>Texto con sombra (se lee sobre cualquier fondo).</summary>
-        private static void Shadowed(Rect r, string text, GUIStyle style, float off, Color? color = null)
-        {
-            if (Event.current.type != EventType.Repaint) return;
-            // 0.84: sin saltos de línea, el texto que no cabe se encoge (hasta un 55 %)
-            // en vez de partirse ("Ning|uno") o montarse encima de las flechas.
-            int size0 = style.fontSize;
-            if (!style.wordWrap && size0 > 0 && r.width > 0f)
-            {
-                float tw = style.CalcSize(new GUIContent(text)).x;
-                if (tw > r.width) style.fontSize = Mathf.Max(Mathf.RoundToInt(size0 * 0.55f), Mathf.FloorToInt(size0 * r.width / tw));
-            }
-            shadowStyle.font = style.font;
-            shadowStyle.fontSize = style.fontSize;
-            shadowStyle.fontStyle = style.fontStyle;
-            shadowStyle.alignment = style.alignment;
-            shadowStyle.wordWrap = style.wordWrap;
-            shadowStyle.clipping = style.clipping;
-            shadowStyle.normal.textColor = Ink;
-            shadowStyle.Draw(new Rect(r.x + off, r.y + off, r.width, r.height), new GUIContent(text), false, false, false, false);
-            var c = style.normal.textColor;
-            if (color.HasValue) style.normal.textColor = color.Value;
-            style.Draw(r, new GUIContent(text), false, false, false, false);
-            style.normal.textColor = c;
-            style.fontSize = size0;
-        }
-
-        /// <summary>Dibuja una textura en 9 trozos: las esquinas no se deforman al estirar.</summary>
-        private static void DrawSliced(Rect r, Texture2D t, int border)
-        {
-            float b = Mathf.Min(border, r.width * 0.5f, r.height * 0.5f);
-            float u = border / (float)t.width, v = border / (float)t.height;
-            float[] xs = { r.x, r.x + b, r.xMax - b, r.xMax };
-            float[] ys = { r.y, r.y + b, r.yMax - b, r.yMax };
-            float[] us = { 0f, u, 1f - u, 1f };
-            float[] vs = { 1f, 1f - v, v, 0f };   // la Y de las texturas va al revés que la de la GUI
-            for (int i = 0; i < 3; i++)
-                for (int j = 0; j < 3; j++)
-                {
-                    var dst = new Rect(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]);
-                    if (dst.width <= 0f || dst.height <= 0f) continue;
-                    var uv = new Rect(us[i], vs[j + 1], us[i + 1] - us[i], vs[j] - vs[j + 1]);
-                    GUI.DrawTextureWithTexCoords(dst, t, uv);
-                }
-        }
-
-        // ------------------------------------------------------------------
-        //  ESTILOS Y TEXTURAS
         // ------------------------------------------------------------------
         private static void Ensure()
         {
-            if (TitleStyle != null && Mathf.Approximately(builtFor, Scale) && panelTex != null) return;
-            builtFor = Scale;
+            if (TitleStyle != null) return;
             LoadFonts();
-            BuildTextures();
-
-            TitleStyle = new GUIStyle(GUI.skin.label) { font = stencil, fontSize = 44, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Overflow };
-            TitleStyle.normal.textColor = Gold;
-            LabelStyle = new GUIStyle(GUI.skin.label) { font = stencil, fontSize = 23, alignment = TextAnchor.MiddleLeft, wordWrap = false, clipping = TextClipping.Overflow };
-            LabelStyle.normal.textColor = Paper;
-            if (stencil == null) LabelStyle.fontStyle = TitleStyle.fontStyle = FontStyle.Bold;
-            SmallStyle = new GUIStyle(GUI.skin.label) { font = typewriter, fontSize = 18, wordWrap = true, alignment = TextAnchor.UpperLeft };
-            SmallStyle.normal.textColor = new Color(0.86f, 0.82f, 0.70f);
-
-            // Los botones dibujan su fondo a mano (tablón); el estilo es solo para el texto.
-            ButtonStyle = new GUIStyle(GUI.skin.label) { font = stencil, fontSize = 22, alignment = TextAnchor.MiddleCenter, clipping = TextClipping.Clip, wordWrap = false };
-            ButtonStyle.normal.textColor = new Color(0.98f, 0.90f, 0.70f);
-            if (stencil == null) ButtonStyle.fontStyle = FontStyle.Bold;
-            SelectedStyle = new GUIStyle(ButtonStyle);
-            SelectedStyle.normal.textColor = new Color(0.20f, 0.12f, 0.04f);
-            BigButtonStyle = new GUIStyle(ButtonStyle) { fontSize = 30 };
-            shadowStyle = new GUIStyle(GUI.skin.label);
-
-            FieldStyle = new GUIStyle(GUI.skin.textField) { font = typewriter, fontSize = 24, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(14, 14, 6, 6) };
-            FieldStyle.normal.background = FieldStyle.focused.background = FieldStyle.hover.background = darkTex;
-            FieldStyle.normal.textColor = FieldStyle.focused.textColor = FieldStyle.hover.textColor = Gold;
-        }
-
-        private static void BuildTextures()
-        {
-            if (panelTex != null) return;
-            fillTex = Solid(Color.white);
-            darkTex = Solid(new Color(0.07f, 0.06f, 0.05f, 1f));
-            panelTex = Crate(160, 160);
-            plankTex = Plank(128, 40, 1f, 7);
-            plankHoverTex = Plank(128, 40, 1.22f, 7);
-            plankDownTex = Plank(128, 40, 0.8f, 7);
-            brassTex = Brass(64, 32);
-            boltTex = Bolt(16);
-            knobTex = Knob(22, 28);
-        }
-
-        private static Texture2D NewTex(int w, int h)
-        {
-            return new Texture2D(w, h, TextureFormat.RGBA32, false)
-            {
-                hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear,
-            };
-        }
-
-        private static Texture2D Solid(Color c)
-        {
-            var t = NewTex(1, 1);
-            t.SetPixel(0, 0, c);
-            t.Apply();
-            return t;
-        }
-
-        /// <summary>Chapa verde oliva de caja de munición: grano, manchas de óxido y bisel.</summary>
-        private static Texture2D Crate(int w, int h)
-        {
-            var t = NewTex(w, h);
-            var px = new Color[w * h];
-            var baseC = new Color(0.20f, 0.22f, 0.15f);
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float n = Mathf.PerlinNoise(x * 0.09f, y * 0.09f) * 0.5f + Mathf.PerlinNoise(x * 0.4f + 50f, y * 0.4f) * 0.25f;
-                    float rust = Mathf.Clamp01((Mathf.PerlinNoise(x * 0.05f + 7f, y * 0.05f + 3f) - 0.62f) * 4f);
-                    Color c = baseC * (0.8f + n * 0.4f);
-                    c = Color.Lerp(c, new Color(0.30f, 0.17f, 0.08f), rust * 0.6f);
-                    // Bisel: luz arriba/izquierda, sombra abajo/derecha
-                    int edge = Mathf.Min(Mathf.Min(x, w - 1 - x), Mathf.Min(y, h - 1 - y));
-                    if (edge < 4) c *= (x < 4 || y >= h - 4) ? 1.35f : 0.55f;
-                    else if (edge < 6) c *= 0.75f;
-                    c.a = 0.97f;
-                    px[y * w + x] = c;
-                }
-            t.SetPixels(px);
-            t.Apply();
-            return t;
-        }
-
-        /// <summary>Tablón de madera: vetas horizontales, nudos, luz arriba y sombra abajo.</summary>
-        private static Texture2D Plank(int w, int h, float bright, int seed)
-        {
-            var t = NewTex(w, h);
-            var px = new Color[w * h];
-            var wood = new Color(0.42f, 0.28f, 0.15f) * bright;
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float grain = Mathf.PerlinNoise(x * 0.03f + seed, y * 0.45f) ;
-                    float lines = Mathf.Abs(Mathf.Sin((y + grain * 9f) * 0.9f));
-                    Color c = wood * (0.78f + grain * 0.3f + lines * 0.08f);
-                    float knot = Vector2.Distance(new Vector2(x, y), new Vector2(w * 0.68f, h * 0.45f));
-                    if (knot < 4f) c *= 0.7f + knot * 0.06f;
-                    if (y >= h - 3) c *= 1.3f;          // canto de arriba iluminado
-                    if (y < 3) c *= 0.5f;               // sombra de abajo
-                    if (x < 2 || x >= w - 2) c *= 0.6f; // cortes de los extremos
-                    c.a = 1f;
-                    px[y * w + x] = c;
-                }
-            t.SetPixels(px);
-            t.Apply();
-            return t;
-        }
-
-        /// <summary>Latón cepillado (marcos y opción elegida).</summary>
-        private static Texture2D Brass(int w, int h)
-        {
-            var t = NewTex(w, h);
-            var px = new Color[w * h];
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    float k = 0.85f + Mathf.PerlinNoise(x * 0.5f, y * 0.04f) * 0.25f + (y / (float)h) * 0.2f;
-                    Color c = new Color(0.78f, 0.58f, 0.22f) * k;
-                    if (y >= h - 2) c *= 1.25f;
-                    if (y < 2 || x < 1 || x >= w - 1) c *= 0.55f;
-                    c.a = 1f;
-                    px[y * w + x] = c;
-                }
-            t.SetPixels(px);
-            t.Apply();
-            return t;
-        }
-
-        /// <summary>Tornillo/clavo redondo con brillo.</summary>
-        private static Texture2D Bolt(int n)
-        {
-            var t = NewTex(n, n);
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float dx = x + 0.5f - n * 0.5f, dy = y + 0.5f - n * 0.5f;
-                    float d = Mathf.Sqrt(dx * dx + dy * dy) / (n * 0.5f);
-                    float light = Mathf.Clamp01(0.55f + (-dx + dy) / n * 0.9f);
-                    Color c = Color.Lerp(new Color(0.25f, 0.2f, 0.12f), new Color(0.95f, 0.85f, 0.6f), light);
-                    c.a = Mathf.Clamp01((1f - d) * 4f);
-                    t.SetPixel(x, y, c);
-                }
-            t.Apply();
-            return t;
-        }
-
-        /// <summary>Asa del deslizador: una "chapa" de latón.</summary>
-        private static Texture2D Knob(int w, int h)
-        {
-            var t = NewTex(w, h);
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                {
-                    bool edge = x == 0 || y == 0 || x == w - 1 || y == h - 1;
-                    Color c = new Color(0.85f, 0.66f, 0.28f) * (0.8f + y / (float)h * 0.4f);
-                    if (edge) c = new Color(0.2f, 0.13f, 0.05f);
-                    if (x == w / 2 && y > 5 && y < h - 5) c *= 0.6f;   // ranura
-                    c.a = 1f;
-                    t.SetPixel(x, y, c);
-                }
-            t.Apply();
-            return t;
+            GUIStyle Make(int size, TextAnchor a) { var s = new GUIStyle(GUI.skin.label) { fontSize = size, alignment = a, wordWrap = false }; s.normal.textColor = Flat.Ink; return s; }
+            TitleStyle = Make(50, TextAnchor.MiddleLeft);
+            LabelStyle = Make(28, TextAnchor.MiddleLeft);
+            SmallStyle = Make(22, TextAnchor.UpperLeft);
+            var bg = new Texture2D(1, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+            bg.SetPixel(0, 0, Flat.Sand); bg.Apply();
+            FieldStyle = new GUIStyle(GUI.skin.textField) { font = Flat.Body.font, fontSize = 24, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(14, 14, 4, 4), border = new RectOffset() };
+            foreach (var st in new[] { FieldStyle.normal, FieldStyle.focused, FieldStyle.hover, FieldStyle.active }) { st.background = bg; st.textColor = Flat.Ink; }
         }
 
         // ============================================================
@@ -641,73 +397,6 @@ namespace Ratms.UI
         /// <summary>Se avisa cuando cambian los volúmenes (OptionsMenu lo aplica al mezclador).</summary>
         public static event Action OnVolumesChanged;
 
-        /// <summary>Altura que ocupa <see cref="OptionsBlock"/> (para dimensionar la ventana).</summary>
-        public const float OptionsBlockHeight = 17 * 49f + 16f;   // 0.99.2: + "Luces" (filas de 49 para que siga cabiendo)   // 0.97: + "Narrador"   // 0.82: + "Enviar estadísticas anónimas"   // 0.39: + "Frases de memes y política"   // idioma, 4 volúmenes, 5 sí/no, controles, pantalla y resolución (+ separaciones)
-
-        /// <summary>Dibuja el bloque de opciones en <paramref name="area"/>. Devuelve la altura usada.</summary>
-        public static float OptionsBlock(Rect area)
-        {
-            float y = area.y, h = 42f, gap = 49f;
-            int lang = Choice(new Rect(area.x, y, area.width, h), "Idioma", new[] { "Español", "English" }, (int)Loc.Current);
-            if (lang != (int)Loc.Current) Loc.Current = (Loc.Lang)lang;
-            y += gap + 6f;
-            float m = Slider(new Rect(area.x, y, area.width, h), "Volumen general", PlayerPrefs.GetFloat("opt_master", 0.8f)); y += gap;
-            float mu = Slider(new Rect(area.x, y, area.width, h), "Música", PlayerPrefs.GetFloat("opt_music", 0.8f)); y += gap;
-            float sf = Slider(new Rect(area.x, y, area.width, h), "Efectos", PlayerPrefs.GetFloat("opt_sfx", 0.8f)); y += gap;
-            // 0.33: cada rata tiene su voz (RatVoice); se ajusta aparte de los efectos.
-            Ratms.Networking.RatVoice.Volume = Slider(new Rect(area.x, y, area.width, h), "Voces de las ratas", Ratms.Networking.RatVoice.Volume); y += gap;
-            if (!Mathf.Approximately(m, PlayerPrefs.GetFloat("opt_master", 0.8f)) ||
-                !Mathf.Approximately(mu, PlayerPrefs.GetFloat("opt_music", 0.8f)) ||
-                !Mathf.Approximately(sf, PlayerPrefs.GetFloat("opt_sfx", 0.8f)))
-            {
-                PlayerPrefs.SetFloat("opt_master", m); PlayerPrefs.SetFloat("opt_music", mu); PlayerPrefs.SetFloat("opt_sfx", sf);
-                OnVolumesChanged?.Invoke();
-            }
-            y += 6f;
-            const float tw = 380f;   // etiquetas largas ("Risas y frases de las ratas")
-            GoreOn = Toggle(new Rect(area.x, y, area.width, h), "Sangre y vísceras", GoreOn, tw); y += gap;
-            LaughsOn = Toggle(new Rect(area.x, y, area.width, h), "Risas y frases de las ratas", LaughsOn, tw); y += gap;
-            Ratms.Networking.Showtime.NarratorOn = Toggle(new Rect(area.x, y, area.width, h), "Narrador", Ratms.Networking.Showtime.NarratorOn, tw); y += gap;   // 0.97
-            {
-                // 0.39: memes y sátira política (Trump, Venezuela, España...) — se pueden apagar
-                bool memes = PlayerPrefs.GetInt("opt_memes", 1) == 1;
-                bool now = Toggle(new Rect(area.x, y, area.width, h), "Frases de memes y política", memes, tw); y += gap;
-                if (now != memes) PlayerPrefs.SetInt("opt_memes", now ? 1 : 0);
-            }
-            ShakeOn = Toggle(new Rect(area.x, y, area.width, h), "Temblor de cámara", ShakeOn, tw); y += gap;
-            {
-                bool slow = PlayerPrefs.GetInt("opt_slowmo", 1) == 1;
-                bool now = Toggle(new Rect(area.x, y, area.width, h), "Repetición a cámara lenta", slow, tw); y += gap;
-                if (now != slow) PlayerPrefs.SetInt("opt_slowmo", now ? 1 : 0);
-            }
-            {
-                // 0.82: estadísticas anónimas de armas (Unity Analytics) para equilibrar
-                bool st = Ratms.Networking.WeaponTelemetry.Consent == 1;
-                bool now = Toggle(new Rect(area.x, y, area.width, h), "Enviar estadísticas anónimas", st, tw); y += gap;
-                if (now != st) Ratms.Networking.WeaponTelemetry.Consent = now ? 1 : 0;
-            }
-            Ratms.Networking.ControlHints.Enabled = Toggle(new Rect(area.x, y, area.width, h), "Ayudas de controles", Ratms.Networking.ControlHints.Enabled, tw); y += gap;
-            // 0.30: teclas, armas favoritas y accesibilidad (ventana aparte)
-            if (Button(new Rect(area.x, y, area.width, h), "Controles y accesibilidad…")) ControlsOverlay.Open();
-            y += gap;
-            // 0.99.2: luces 2D (GameLights)
-            int lights = Choice(new Rect(area.x, y, area.width, h), "Luces", new[] { "Todas", "Pocas", "Apagadas" }, Ratms.World.GameLights.Level, tw);
-            if (lights != Ratms.World.GameLights.Level) Ratms.World.GameLights.Level = lights;
-            y += gap;
-            // Pantalla y resolución (DisplaySettings): la completa va a la resolución
-            // elegida, no estira la de la ventana.
-            int mode = Choice(new Rect(area.x, y, area.width, h), "Pantalla", new[] { "Ventana", "Completa" }, DisplaySettings.Fullscreen ? 1 : 0, tw);
-            if (mode != (DisplaySettings.Fullscreen ? 1 : 0)) DisplaySettings.Set(mode == 1, DisplaySettings.Chosen);
-            y += gap;
-            var list = DisplaySettings.Available();
-            var cur = DisplaySettings.Chosen;
-            int idx = Mathf.Max(0, list.IndexOf(cur));
-            string resText = $"{cur.x} × {cur.y}" + (cur == DisplaySettings.Native ? "  (" + Loc.T("nativa") + ")" : "");
-            int step = Stepper(new Rect(area.x, y, area.width, h), "Resolución", resText, tw);
-            if (step != 0 && list.Count > 0)
-                DisplaySettings.Set(DisplaySettings.Fullscreen, list[Mathf.Clamp(idx - step, 0, list.Count - 1)]);   // ▶ = más grande (la lista va de mayor a menor)
-            y += gap;
-            return y - area.y;
-        }
+        public static void VolumesChanged() => OnVolumesChanged?.Invoke();
     }
 }

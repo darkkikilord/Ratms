@@ -391,6 +391,7 @@ namespace Ratms.Networking
             GUI.DrawTexture(full, Texture2D.whiteTexture);
 
             TrenchGUI.Begin();
+            TrenchGUI.OnDark = true;
             float vw = TrenchGUI.VW, vh = TrenchGUI.VH, bar = 76f;
             GUI.color = Color.black;
             GUI.DrawTexture(new Rect(0f, 0f, vw, bar), Texture2D.whiteTexture);
@@ -398,12 +399,12 @@ namespace Ratms.Networking
             bool blink = Mathf.Repeat(Time.unscaledTime, 1f) < 0.6f;
             GUI.color = blink ? new Color(0.9f, 0.12f, 0.1f) : new Color(0.4f, 0.05f, 0.05f);
             GUI.DrawTexture(new Rect(34f, 26f, 22f, 22f), Texture2D.whiteTexture);
-            GUI.color = new Color(1f, 0.9f, 0.6f);
+            GUI.color = Color.white;
             TrenchGUI.Label(new Rect(70f, 16f, 600f, 44f), slow ? "REPETICIÓN  ·  CÁMARA LENTA" : "REPETICIÓN");
             // 0.34: rótulo de la jugada ("¡X revienta a Y!")
             if (!string.IsNullOrEmpty(caption))
             {
-                GUI.color = new Color(1f, 0.85f, 0.4f);
+                GUI.color = Flat.Yellow;
                 var al = TrenchGUI.LabelStyle.alignment;
                 TrenchGUI.LabelStyle.alignment = TextAnchor.MiddleCenter;
                 TrenchGUI.Label(new Rect(0f, vh - bar + 16f, vw, 44f), caption);
@@ -422,11 +423,9 @@ namespace Ratms.Networking
             GUI.depth = -50;
             TrenchGUI.Begin();
             var c = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, 0.7f);
-            var r = new Rect(TrenchGUI.VW * 0.5f - 520f, 96f, 1040f, 44f);
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = new Color(1f, 0.92f, 0.6f);
-            TrenchGUI.Small(new Rect(r.x + 16f, r.y + 7f, r.width - 32f, 30f), toast);
+            var r = new Rect(TrenchGUI.VW * 0.5f - 520f, 96f, 1040f, 48f);
+            TrenchGUI.Panel(r);
+            Flat.Txt(new Rect(r.x + 16f, r.y, r.width - 32f, r.height), toast, Flat.Body, 26, Flat.Ink, TextAnchor.MiddleCenter);
             GUI.color = c;
             TrenchGUI.End();
         }

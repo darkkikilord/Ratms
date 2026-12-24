@@ -47,7 +47,7 @@ namespace Ratms.Networking
         /// <summary>Pinta solo donde ya hay rata (ropa, tatuajes, estampados).</summary>
         private static void OnBody(byte[] mat, sbyte[] sh, int x, int y, byte m, int s = 0)
         {
-            if (x < 0 || y < 0 || x >= U || y >= U) return;
+            if (!wide && (x < 0 || y < 0 || x >= U || y >= U)) return;
             byte cur = At(mat, x, y);
             if (cur == Fur || cur == Belly || cur == Spot || cur == Mange || cur == CosPat) Set(mat, sh, x, y, m, (sbyte)s);
         }
@@ -345,7 +345,7 @@ namespace Ratms.Networking
         /// <summary>Pinta solo sobre la cabeza (pelo, piel, ojos): para máscaras.</summary>
         private static void OnHead(byte[] mat, sbyte[] sh, int x, int y, byte m)
         {
-            if (x < 0 || y < 0 || x >= U || y >= U) return;
+            if (!wide && (x < 0 || y < 0 || x >= U || y >= U)) return;
             byte cur = At(mat, x, y);
             if (cur == Fur || cur == Belly || cur == Pink || cur == Spot || cur == Eye || cur == Pupil || cur == Brow || cur == Whisker || cur == Mange) Set(mat, sh, x, y, m, 0);
         }
@@ -785,8 +785,8 @@ namespace Ratms.Networking
             const byte M = CosPat;
             int w = Mathf.Max(1, (int)it.b);
             float cx = a.bx, cy = a.by + bob;
-            for (int y = 0; y < U; y++)
-                for (int x = 0; x < U; x++)
+            for (int y = 0; y < (wide ? 72 : U); y++)
+                for (int x = wide ? -21 : 0; x < (wide ? 53 : U); x++)
                 {
                     byte cur = At(mat, x, y);
                     if (cur != Fur && cur != Spot) continue;

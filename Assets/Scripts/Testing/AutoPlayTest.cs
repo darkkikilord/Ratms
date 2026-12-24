@@ -88,6 +88,7 @@ namespace Ratms.Testing
             gameScene = GetArg("-autoTestScene") ?? gameScene;
             // Idioma de la prueba: español salvo "-autoTestLang en" (sin guardarlo).
             Ratms.UI.Loc.SetSessionLanguage(GetArg("-autoTestLang") == "en" ? Ratms.UI.Loc.Lang.En : Ratms.UI.Loc.Lang.Es);
+            if (HasArg("-autoTestWeird")) GameSceneSpawnManager.TestAllWeird = true;   // 1.0: multitud de ratas raras
             if (HasArg("-autoTestLava")) TerrainFeatures050.TestForceAll = true;   // 0.99.7: online con lava
             if (System.Enum.TryParse(GetArg("-autoTestMode") ?? "", true, out GameMode forcedMode)) MatchRules.Game = forcedMode;   // 0.25
             else MatchRules.Game = GameMode.Normal;   // 0.50: no usar el modo guardado en este PC (con "Colina" la prueba se ganaba sola a los 5 turnos)
@@ -184,6 +185,8 @@ namespace Ratms.Testing
             MatchRules.OverrideRatsPerTeam = 1;
             // Online de verdad con EQUIPOS: 2 ratas por jugador (lo decide el host).
             if (role == "host" || role == "client") MatchRules.OverrideRatsPerTeam = 2;
+            if (role == "host" || role == "rematchhost") TeamProfile.TestPresets = 0;        // 1.0: ratas del creador por la red
+            if (role == "client" || role == "rematchclient") TeamProfile.TestPresets = 4;
 
             if (role == "rematchhost") { yield return RunRematchHost(); yield break; }
             if (role == "rematchclient") { yield return RunRematchClient(); yield break; }
@@ -356,6 +359,23 @@ namespace Ratms.Testing
         // =========================================================
         // MULTIJUGADOR REAL: HOST + CLIENTE (dos ejecutables)
         // =========================================================
+        /// <summary>1.0: las ratas del OTRO han llegado con su cuerpo del creador, tal cual, y con la vida que les toca.</summary>
+        private void CheckWeirdOnline(int first)
+        {
+            foreach (var m in FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None))
+            {
+                if (m.IsOwner || m.IsTestDummy) continue;
+                int hit = -1;
+                for (int k = first; k < first + 4; k++)
+                {
+                    var (l, s) = TeamProfile.TestRat(k);
+                    if (m.LookCode.Value == l && m.Style.Pack() == s.Pack()) hit = k;
+                }
+                Check($"Online: la rata del otro '{m.RatName.Value}' es {(hit < 0 ? "?" : RatPresets.All[hit % RatPresets.All.Length].name)} · {m.Body.summary}", hit >= 0, "Online: una rata del creador llega cambiada");
+            }
+            Check("Versiones: 0.99.10 > 0.99.9, 1.0 > 0.99.10, 0.99.9 = 0.99.9", VersionCheck.Newer("v0.99.10", "v0.99.9") && VersionCheck.Newer("v1.0", "v0.99.10") && !VersionCheck.Newer("v0.99.9", "v0.99.9") && !VersionCheck.Newer("v0.99.9", "v0.99.10"), "Versiones: mal comparadas");
+        }
+
         private IEnumerator RunHostMulti()
         {
             Log("Papel: HOST (partida de 2 jugadores)");
@@ -418,6 +438,7 @@ namespace Ratms.Testing
                 Log($"Ratas: {mineN} mías + {theirsN} del cliente {(mineN == 2 && theirsN == 2 ? "✓" : "⚠")} · equipos {string.Join(", ", all.Select(m => m.TeamIndex.Value).Distinct())}");
                 if (mineN != 2 || theirsN != 2) Problem($"Multijugador: se esperaban 2 ratas por jugador ({mineN} + {theirsN})");
             }
+            CheckWeirdOnline(4);
             yield return Capture("M01_host_partida");
             StartCoroutine(PoolWatcher("anfitrión"));   // 0.99.3
             StartCoroutine(BigWatcher());   // 0.99.6
@@ -466,7 +487,14 @@ namespace Ratms.Testing
                     mine.TestPressFire();
                     Log("Host: dos tiros de escopeta");
                 }
-                else Log("Host: paso el turno sin hacer nada");
+                else
+                {
+                    // 1.0: antes dejaba correr el minuto entero y a veces la prueba no cabía en su tiempo
+                    if (myTurns == 2) yield return WaitFor(() => sawReclaim || GameOver(), 25f, "que vuelva el cliente", fatal: false);
+                    yield return new WaitForSeconds(4f);   // el agua se compara 3 s después de empezar el turno
+                    Log("Host: paso el turno sin hacer nada");
+                    if (IsMyTurn(nm)) NetworkTurnManager.Instance.EndTurnServerRpc();
+                }
                 myTurns++;
                 yield return WaitFor(() => !IsMyTurn(nm) || GameOver(), 45f, "que acabe mi turno (host)", fatal: false);
             }
@@ -530,6 +558,7 @@ namespace Ratms.Testing
             StartCoroutine(ClientWatcher());
             StartCoroutine(PoolWatcher("cliente"));   // 0.99.3
             yield return new WaitForSeconds(1.5f);
+            CheckWeirdOnline(0);
             yield return Capture("C01_cliente_partida");
             if (Coop) { yield return ClientCoop(nm); yield break; }
 
@@ -939,11 +968,20 @@ namespace Ratms.Testing
             NetworkHealth.ForceInjuries = false;
             float side = rat.FacingRight ? 1f : -1f;
             var erb = enemy.GetComponent<Rigidbody2D>();
-            Vector3 ep = rat.transform.position + new Vector3(side * 0.42f, 0.1f, 0f);
-            enemy.transform.position = ep;
-            if (erb != null) { erb.position = ep; erb.linearVelocity = Vector2.zero; }
-            yield return new WaitForSeconds(0.6f);
             var eh = enemy.GetComponent<NetworkHealth>();
+            // 1.0: hay que comprobar que se ha quedado pegado (si al lado hay pared, el juego lo saca hacia arriba; si hay un hueco, se cae)
+            bool close = false;
+            for (int tries = 0; tries < 4 && !close; tries++)
+            {
+                Vector3 ep = rat.transform.position + new Vector3(side * (tries < 2 ? 0.42f : 0.3f), 0.1f, 0f);
+                enemy.transform.position = ep;
+                if (erb != null) { erb.position = ep; erb.linearVelocity = Vector2.zero; }
+                rat.TestFace(side > 0f);
+                yield return new WaitForSeconds(0.45f);
+                close = !eh.IsDead.Value && !h.IsDead.Value && Vector2.Distance(eh.BodyCenter, h.BodyCenter) < 0.62f;
+                if (!close) side = -side;
+            }
+            if (!close) { Log($"MORDISCO → sin probar: el enemigo no se queda al lado (a {Vector2.Distance(eh.BodyCenter, h.BodyCenter):0.0} u; mi vida {h.CurrentHealth.Value})"); Finish(null); yield break; }
             int ehp0 = eh.CurrentHealth.Value, myHp0 = h.CurrentHealth.Value;
             rat.TestSetAim(0f);
             yield return new WaitForSeconds(0.2f);

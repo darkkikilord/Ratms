@@ -434,11 +434,20 @@ namespace Ratms.UI
             if (buttons != null && stage != null) buttons.position = stage.position;
         }
 
+        /// <summary>1.0: el dibujo puede ser más grande que el de siempre (alas, cuellos largos): se ajusta el cuadro sin mover los pies.</summary>
+        private static void Fit(RectTransform rt, Sprite sp)
+        {
+            const float unit = 32f * S / 48f;
+            rt.sizeDelta = sp.rect.size * unit;
+            rt.pivot = new Vector2((sp.pivot.x + 2.25f) / sp.rect.width, (sp.pivot.y - 1.5f) / sp.rect.height);
+        }
+
         private static void Pose(Rat r, float hop, Color tint, float now, float turn)
         {
             if (r.idle == null) return;
             if (now > r.nextBlink + 0.12f) r.nextBlink = now + 2f + Mathf.Repeat(r.phase * 7.3f + now, 3f);
             r.img.sprite = now >= r.nextBlink ? r.idle[2] : r.idle[(int)Mathf.Repeat(now * 1.4f + r.phase, 2f)];
+            Fit(r.rt, r.img.sprite);
             r.img.color = tint;
             r.rt.anchoredPosition = new Vector2(r.feet.x * S, (-r.feet.y + Mathf.Round(hop)) * S);
             r.rt.localScale = new Vector3((r.left ? -1f : 1f) * Mathf.Max(0.08f, Mathf.Abs(turn)), 1f, 1f);

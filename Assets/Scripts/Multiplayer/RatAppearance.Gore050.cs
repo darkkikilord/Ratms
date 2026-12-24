@@ -26,8 +26,8 @@ namespace Ratms.Networking
         /// </summary>
         private (Half a, Half b) SplitTwo(System.Func<Piece, float, float, bool> inA, bool right)
         {
-            var (mat, shade) = DrawMat(Frame.Idle0, Look, wound, splat, inj);
-            var an = AnatomyOf(Look.body);
+            var (mat, shade) = DrawMat(Frame.Idle0, Look, wound, splat, inj, Style);
+            var an = BodyOf(Look, Style);
             int legsLost = inj & 3, armsLost = (inj >> 2) & 3;
             bool peg = (inj & 32) != 0;
             int yShift = legsLost >= 2 && !peg ? Mathf.Max(1, an.legH) : 0;
@@ -36,7 +36,7 @@ namespace Ratms.Networking
             {
                 group[i] = -1;
                 if (mat[i] == Empty) continue;
-                float x = (i % S + 0.5f) / K, y = (i / S + 0.5f) / K + yShift;
+                float x = (i % S - OX + 0.5f) / K, y = (i / S - OY + 0.5f) / K + yShift;
                 var p = Classify(an, x, y, legsLost >= 1, legsLost >= 2, armsLost >= 1 || Look.oneArm);
                 group[i] = (sbyte)(inA(p, x, y) ? 0 : 1);
             }
@@ -58,8 +58,8 @@ namespace Ratms.Networking
                 PaintCut(pm, ps, cutAt, i => group[i] == g, ribs: false);   // 0.99.3
                 float cx = sx / n, cy = sy / n;
                 if (!right) { Mirror(pm); Mirror(ps); cx = S - cx; }
-                float pivotX = right ? PivotX * K : S - PivotX * K;
-                return new Half { sprite = ToSprite(pm, ps, Look, Team, new Vector2(cx, cy)), offset = new Vector2((cx - pivotX) / PPU, (cy - PivotY * K) / PPU) };
+                float pivotX = right ? PivotX * K + OX : S - PivotX * K - OX;
+                return new Half { sprite = ToSprite(pm, ps, Look, Team, new Vector2(cx, cy)), offset = new Vector2((cx - pivotX) / PPU, (cy - PivotY * K - OY) / PPU) };
             }
             return (Build(0), Build(1));
         }
@@ -106,7 +106,7 @@ namespace Ratms.Networking
         public void GoreSplit(Vector2 body)
         {
             bool right = Right050;
-            var an = AnatomyOf(Look.body);
+            var an = BodyOf(Look, Style);
             float cut = an.by + 0.5f;
             // 0.99.3: el tajo no siempre es recto: va inclinado, distinto en cada rata
             float slope = health != null ? ((health.NetworkObjectId * 13 % 9) - 4f) * 0.16f : 0f;
@@ -147,31 +147,31 @@ namespace Ratms.Networking
         /// <summary>El dibujo de la rata, negro de hollín, con brasas y las costillas asomando.</summary>
         private Sprite CharredSprite(bool right)
         {
-            var (mat, shade) = DrawMat(Frame.Hurt, Look, 0, 0, inj);
-            var an = AnatomyOf(Look.body);
+            var (mat, shade) = DrawMat(Frame.Hurt, Look, 0, 0, inj, Style);
+            var an = BodyOf(Look, Style);
             var rng = new System.Random(Look.variant * 11 + 5);
             for (int i = 0; i < S * S; i++)
             {
                 if (mat[i] == Empty || mat[i] == Whisker) { if (mat[i] == Whisker) mat[i] = Empty; continue; }
-                float x = (i % S + 0.5f) / K, y = (i / S + 0.5f) / K;
-                bool ribs = Mathf.Abs(x - an.bx) < an.brx * 0.55f && (Mathf.Abs(i / S - Mathf.RoundToInt(an.by * K)) % 3 == 0) && Mathf.Abs(y - an.by) < an.bry * 0.5f;
+                float x = (i % S - OX + 0.5f) / K, y = (i / S - OY + 0.5f) / K;
+                bool ribs = Mathf.Abs(x - an.bx) < an.brx * 0.55f && (Mathf.Abs(i / S - OY - Mathf.RoundToInt(an.by * K)) % 3 == 0) && Mathf.Abs(y - an.by) < an.bry * 0.5f;
                 mat[i] = ribs ? Bone : (mat[i] == Eye || mat[i] == Pupil) ? Teeth : rng.Next(18) == 0 ? Ember : Felt;
                 shade[i] = (sbyte)(rng.Next(3) - 1);
             }
             if (!right) { Mirror(mat); Mirror(shade); }
-            return ToSprite(mat, shade, Look, new Color32(40, 34, 32, 255), new Vector2(S * 0.5f, S * 0.35f));
+            return ToSprite(mat, shade, Look, new Color32(40, 34, 32, 255), new Vector2(S * 0.5f, OY + S0 * 0.35f), Style);
         }
 
         /// <summary>Radiografía: la silueta azul oscuro y los huesos blancos.</summary>
         private Sprite XraySprite(bool right)
         {
-            var (mat, _) = DrawMat(Frame.Hurt, Look, 0, 0, inj);
-            var an = AnatomyOf(Look.body);
+            var (mat, _) = DrawMat(Frame.Hurt, Look, 0, 0, inj, Style);
+            var an = BodyOf(Look, Style);
             var px = new Color32[S * S];
             var blue = new Color32(26, 46, 110, 230);
             var bone = new Color32(236, 244, 255, 255);
             for (int i = 0; i < S * S; i++) if (mat[i] != Empty && mat[i] != Whisker) px[i] = blue;
-            void P(float x, float y) { int ix = Mathf.RoundToInt(x * K), iy = Mathf.RoundToInt(y * K); if (ix >= 0 && iy >= 0 && ix < S && iy < S) px[iy * S + ix] = bone; }
+            void P(float x, float y) { int i = Cell(Mathf.RoundToInt(x * K), Mathf.RoundToInt(y * K)); if (i >= 0) px[i] = bone; }
             // Cráneo y ojo
             for (float t = 0f; t < Mathf.PI * 2f; t += 0.2f) P(an.hx + Mathf.Cos(t) * (an.hrx - 0.8f), an.hy + Mathf.Sin(t) * (an.hry - 0.8f));
             P(an.hx + 2f, an.hy); P(an.hx + 2f, an.hy + 1f);
@@ -185,9 +185,7 @@ namespace Ratms.Networking
             for (float t = 0f; t <= 1f; t += 0.08f) P(an.tailX - 8f * t, an.tailY + 3f * t * t);
             if (!right)
                 for (int y = 0; y < S; y++) for (int x = 0; x < S / 2; x++) { int a = y * S + x, b = y * S + S - 1 - x; (px[a], px[b]) = (px[b], px[a]); }
-            var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            tex.SetPixels32(px); tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.35f), PPU, 0, SpriteMeshType.FullRect);
+            return Crop(px, new Vector2(S * 0.5f, OY + S0 * 0.35f));
         }
 
         // ==============================================================
@@ -196,11 +194,11 @@ namespace Ratms.Networking
         public void GoreDrowned(Vector2 body, bool sea)
         {
             bool right = Right050;
-            var (mat, shade) = DrawMat(Frame.Hurt, Look, wound, splat, inj);
+            var (mat, shade) = DrawMat(Frame.Hurt, Look, wound, splat, inj, Style);
             // Ojos en X y piel pálida (se tiñe al dibujar)
             for (int i = 0; i < S * S; i++) if (mat[i] == Eye || mat[i] == Pupil) mat[i] = Brow;
             if (!right) { Mirror(mat); Mirror(shade); }
-            var sprite = ToSprite(mat, shade, Look, Team, new Vector2(S * 0.5f, S * 0.35f));
+            var sprite = ToSprite(mat, shade, Look, Team, new Vector2(S * 0.5f, OY + S0 * 0.35f), Style);
             float sc = Scale050;
             if (sea)
             {
@@ -253,7 +251,7 @@ namespace Ratms.Networking
             {
                 if (nextPulse > 0f)
                 {
-                    var an = AnatomyOf(Look.body);
+                    var an = BodyOf(Look, Style);
                     float side = Right050 ? 1f : -1f;
                     Vector2 wound0 = Pivot050 + new Vector2(side * (an.bx + an.bdx - PivotX), an.by - PivotY) / U * Scale050;
                     StumpSpurt.Attach(transform, wound0, new Vector2(side, 0.9f), 0.8f, 0.5f);
@@ -277,7 +275,7 @@ namespace Ratms.Networking
                 if (guts.gameObject.activeSelf != showGuts) guts.gameObject.SetActive(showGuts);
                 if (showGuts)
                 {
-                    var an = AnatomyOf(Look.body);
+                    var an = BodyOf(Look, Style);
                     bool right = Right050;
                     float bx = (an.bx + an.bdx - PivotX) / U, by = (an.by - an.bry * 0.55f - PivotY) / U;
                     guts.transform.localPosition = new Vector3(right ? bx : -bx, by, 0f);

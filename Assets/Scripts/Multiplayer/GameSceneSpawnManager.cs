@@ -395,7 +395,16 @@ namespace Ratms.Networking
         private readonly System.Random nameRng = new();
 
         /// <summary>0.99: las ratas sin perfil (las demás de la partida local, las de relleno) también van arregladas, pero no todas.</summary>
-        private static (ulong, ulong, ulong) RandomStyle(System.Random rng) => rng.NextDouble() < 0.6 ? RatStyle.Random(rng).Pack() : (0UL, 0UL, 0UL);
+        /// <summary>1.0 (pruebas): todas las ratas al azar salen raras.</summary>
+        public static bool TestAllWeird;
+
+        private static (ulong, ulong, ulong, ulong, ulong) RandomStyle(System.Random rng)
+        {
+            var st = rng.NextDouble() < 0.6 ? RatStyle.Random(rng) : RatStyle.None;
+            if (TestAllWeird) st.build = RatBuild.Random(rng, 0.6f);
+            else if (!Career.TestMode && rng.NextDouble() < 0.2) st.build = RatBuild.Random(rng, 0.2f);   // 1.0: de vez en cuando, una rata rara
+            return st.Pack();
+        }
 
         private string NextRatName()
         {
@@ -441,7 +450,7 @@ namespace Ratms.Networking
             NetworkPlayerMovement.SpawnNextTeam = team;
             NetworkPlayerMovement.SpawnNextName = ratName;
             // 0.24: cada cuerpo con su vida (la diferencia escala con la vida inicial).
-            int bodyHp = NetworkPlayerMovement.SpawnNextLook != 0 ? RatLook.Unpack(NetworkPlayerMovement.SpawnNextLook).Stats.hp : 0;
+            int bodyHp = NetworkPlayerMovement.SpawnNextLook != 0 ? RatBuild.StatsOf(RatLook.Unpack(NetworkPlayerMovement.SpawnNextLook), NetworkPlayerMovement.NextBuild).hp : 0;
             NetworkHealth.SpawnNextMaxHealth = Mathf.Max(10, MatchRules.StartHealth + Mathf.RoundToInt(bodyHp * MatchRules.StartHealth / 100f));
 
             // La primera rata de cada cliente es su "player object"; las demás

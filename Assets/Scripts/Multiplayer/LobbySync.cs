@@ -97,6 +97,7 @@ namespace Ratms.Networking
             {
                 w.WriteValueSafe(d.names[i] ?? ""); w.WriteValueSafe(d.looks[i]);
                 w.WriteValueSafe(d.styles[i].a); w.WriteValueSafe(d.styles[i].b); w.WriteValueSafe(d.styles[i].c);   // 0.99
+                w.WriteValueSafe(d.styles[i].d); w.WriteValueSafe(d.styles[i].e);   // 1.0
             }
         }
 
@@ -110,7 +111,8 @@ namespace Ratms.Networking
                 r.ReadValueSafe(out string n);
                 r.ReadValueSafe(out ulong l);
                 r.ReadValueSafe(out ulong sa); r.ReadValueSafe(out ulong sb); r.ReadValueSafe(out ulong sc);   // 0.99
-                d.names[i] = n; d.looks[i] = l; d.styles[i] = (sa, sb, sc);
+                r.ReadValueSafe(out ulong sd); r.ReadValueSafe(out ulong se);   // 1.0
+                d.names[i] = n; d.looks[i] = l; d.styles[i] = (sa, sb, sc, sd, se);
             }
             return d;
         }
@@ -195,7 +197,7 @@ namespace Ratms.Networking
         {
             var d = TeamProfile.Local();
             var sb = new System.Text.StringBuilder(d.team ?? "");
-            for (int i = 0; i < TeamProfile.Slots; i++) sb.Append('|').Append(d.names[i]).Append(':').Append(d.looks[i]).Append(':').Append(d.styles[i].a).Append('.').Append(d.styles[i].b).Append('.').Append(d.styles[i].c);
+            for (int i = 0; i < TeamProfile.Slots; i++) sb.Append('|').Append(d.names[i]).Append(':').Append(d.looks[i]).Append(':').Append(d.styles[i].a).Append('.').Append(d.styles[i].b).Append('.').Append(d.styles[i].c).Append('.').Append(d.styles[i].d).Append('.').Append(d.styles[i].e);
             sb.Append("|icon:").Append(PlayerIcon.LocalSig);   // 0.51: el icono también se reenvía si cambia
             return sb.ToString();
         }
@@ -346,10 +348,10 @@ namespace Ratms.Networking
             // 0.99.8: el aspecto de la primera rata de cada uno (al final: las versiones de antes lo ignoran)
             foreach (var e in roster)
             {
-                ulong look = 0; (ulong a, ulong b, ulong c) st = default;
+                ulong look = 0; (ulong a, ulong b, ulong c, ulong d, ulong e) st = default;
                 if (profiles.TryGetValue(e.id, out var p)) { look = p.looks[0]; st = p.styles[0]; }
-                w.WriteValueSafe(look); w.WriteValueSafe(st.a); w.WriteValueSafe(st.b); w.WriteValueSafe(st.c);
-                faces[e.id] = (look, RatStyle.Unpack(st.a, st.b, st.c));
+                w.WriteValueSafe(look); w.WriteValueSafe(st.a); w.WriteValueSafe(st.b); w.WriteValueSafe(st.c); w.WriteValueSafe(st.d); w.WriteValueSafe(st.e);
+                faces[e.id] = (look, RatStyle.Unpack(st.a, st.b, st.c, st.d, st.e));
             }
             foreach (var id in nm.ConnectedClientsIds)
                 if (id != nm.LocalClientId)
@@ -384,9 +386,9 @@ namespace Ratms.Networking
             }
             foreach (var e in roster)
             {
-                if (!r.TryBeginRead(32)) break;
-                r.ReadValue(out ulong look); r.ReadValue(out ulong a); r.ReadValue(out ulong b); r.ReadValue(out ulong c);
-                faces[e.id] = (look, RatStyle.Unpack(a, b, c));
+                if (!r.TryBeginRead(48)) break;
+                r.ReadValue(out ulong look); r.ReadValue(out ulong a); r.ReadValue(out ulong b); r.ReadValue(out ulong c); r.ReadValue(out ulong d2); r.ReadValue(out ulong e2);
+                faces[e.id] = (look, RatStyle.Unpack(a, b, c, d2, e2));
             }
         }
     }

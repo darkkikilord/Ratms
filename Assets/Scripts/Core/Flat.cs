@@ -263,14 +263,30 @@ namespace Ratms.UI
         // ------------------------------------------------------------------
         //  RATAS
         // ------------------------------------------------------------------
+        private static readonly System.Collections.Generic.Dictionary<int, Vector2> sizes = new();
+        /// <summary>1.0: lo que ocupa de verdad el dibujo de una rata, en píxeles: (hacia el lado que más sobresale, hacia arriba desde los pies).</summary>
+        public static Vector2 RatSize(ulong look, RatStyle st, int team)
+        {
+            var sp = RatAppearance.IdleFrames(look, RatAppearance.ColorForTeam(team), st)[0];
+            if (sizes.TryGetValue(sp.GetInstanceID(), out var v)) return v;
+            if (sizes.Count > 200) sizes.Clear();
+            var px = sp.texture.GetPixels32();
+            int w = sp.texture.width, h = sp.texture.height, x0 = w, x1 = 0, y1 = 0;
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (px[y * w + x].a > 40) { x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x + 1); y1 = y + 1; }
+            return sizes[sp.GetInstanceID()] = new Vector2(Mathf.Max(8f, sp.pivot.x - x0, x1 - sp.pivot.x), Mathf.Max(8f, y1 - sp.pivot.y));
+        }
+
         /// <summary>Una rata de pie en (cx, feet), con <paramref name="px"/> unidades por píxel, respirando.</summary>
-        public static void Rat(float cx, float feet, float px, ulong look, RatStyle st, int team, float phase = 0f, bool walking = false, bool shadow = true)
+        public static void Rat(float cx, float feet, float px, ulong look, RatStyle st, int team, float phase = 0f, bool walking = false, bool shadow = true, bool fitBig = true)
         {
             if (Event.current.type != EventType.Repaint) return;
             float now = Time.unscaledTime + phase;
-            var frames = walking ? RatAppearance.WalkFrames(look, RatAppearance.ColorForTeam(team), st) : RatAppearance.IdleFrames(look, RatAppearance.ColorForTeam(team), st);
-            int fi = walking ? (int)(now * 7f) % 4 : Mathf.Repeat(now, 4.2f) > 4.05f ? 2 : (int)(now * 1.6f) % 2;
-            var spr = frames[Mathf.Min(fi, frames.Length - 1)];
+            var spr = walking ? RatAppearance.WalkFrames(look, RatAppearance.ColorForTeam(team), st)[(int)(now * 7f) % 4]
+                : Mathf.Repeat(now, 4.2f) > 4.05f ? RatAppearance.IdleFrames(look, RatAppearance.ColorForTeam(team), st)[2] : RatAppearance.IdleNow(look, RatAppearance.ColorForTeam(team), st, now);
+            // 1.0: las grandes (alas, cuellos, cienpiés) se encogen para no tapar los carteles ni al de al lado. Se mide siempre el mismo dibujo: al aletear no cambia de tamaño
+            var fit = RatAppearance.IdleFrames(look, RatAppearance.ColorForTeam(team), st)[0];
+            if (fitBig && fit.rect.height > 50f) px *= Mathf.Min(1f, 40f / (fit.rect.height - fit.pivot.y));
+            if (fitBig && fit.rect.width > 50f) px *= Mathf.Min(1f, 26f / Mathf.Max(fit.pivot.x, fit.rect.width - fit.pivot.x));
             px = Mathf.Max(1f, Mathf.Floor(px * S)) / S;   // píxeles enteros
             var sr = spr.rect;
             if (shadow)

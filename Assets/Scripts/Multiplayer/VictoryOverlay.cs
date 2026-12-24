@@ -41,7 +41,7 @@ namespace Ratms.Networking
         private int bursts;
 
         // --- Podio ---
-        private struct Podium { public ulong look; public string name; public bool alive; }
+        private struct Podium { public ulong look; public RatStyle style; public string name; public bool alive; }
         private readonly List<Podium> podium = new();
         private float podiumCachedAt = -10f;
 
@@ -118,7 +118,7 @@ namespace Ratms.Networking
             {
                 if (m == null || !m.IsSpawned || m.IsTestDummy || m.TeamIndex.Value != winnerTeam) continue;
                 var h = m.GetComponent<NetworkHealth>();
-                podium.Add(new Podium { look = m.LookCode.Value, name = m.RatName.Value.ToString(), alive = h != null && !h.IsDead.Value });
+                podium.Add(new Podium { look = m.LookCode.Value, style = m.Style, name = m.RatName.Value.ToString(), alive = h != null && !h.IsDead.Value });
             }
             podium.Sort((a, b) => b.alive.CompareTo(a.alive));
             if (podium.Count > 4) podium.RemoveRange(4, podium.Count - 4);
@@ -317,20 +317,23 @@ namespace Ratms.Networking
                 float hop = 0f, rot = 0f;
                 if (p.alive)
                 {
-                    var frames = RatAppearance.WalkFrames(p.look, team);
+                    var frames = RatAppearance.WalkFrames(p.look, team, p.style);   // 1.0: con su ropa (antes salían sin ella)
                     spr = frames[(int)(now * 8f + i) % frames.Length];
                     hop = Mathf.Abs(Mathf.Sin(now * 5f + i * 1.3f)) * 26f;     // botes de celebración
                     rot = Mathf.Sin(now * 5f + i * 1.3f) * 8f;
                 }
-                else spr = RatAppearance.Preview(p.look, team);
+                else spr = RatAppearance.Preview(p.look, team, p.style);
                 float cx = area.x + 20f + slot * (i + 0.5f);
-                var rr = new Rect(cx - size * 0.5f, basis.y - size + 8f - hop, size, size);
+                // 1.0: el dibujo puede ser más grande que el de siempre (alas, cuellos): se mide desde los pies
+                float zoom = size / 48f; Vector2 pv = spr.pivot; bool faceLeft = cx > area.center.x;
+                if (spr.rect.height > 50f) zoom = Mathf.Min(zoom, (basis.y - area.y - 10f) / (spr.rect.height + 12f));
+                float back = faceLeft ? spr.rect.width - pv.x : pv.x;
+                var rr = new Rect(cx - back * zoom, basis.y + 8f - hop - (spr.rect.height - pv.y + 1.5f) * zoom, spr.rect.width * zoom, spr.rect.height * zoom);
                 var tr = spr.textureRect;
                 var m0 = GUI.matrix;
-                if (Mathf.Abs(rot) > 0.01f) GUIUtility.RotateAroundPivot(rot, new Vector2(rr.center.x, rr.yMax) * TrenchGUI.Scale);
+                if (Mathf.Abs(rot) > 0.01f) GUIUtility.RotateAroundPivot(rot, new Vector2(cx, rr.yMax) * TrenchGUI.Scale);
                 GUI.color = p.alive ? Color.white : new Color(0.45f, 0.45f, 0.45f, 0.75f);
                 // Las de la derecha miran a la izquierda: todas hacia el centro.
-                bool faceLeft = cx > area.center.x;
                 var uv = new Rect(tr.x / spr.texture.width, tr.y / spr.texture.height, tr.width / spr.texture.width, tr.height / spr.texture.height);
                 if (faceLeft) uv = new Rect(uv.xMax, uv.y, -uv.width, uv.height);
                 GUI.DrawTextureWithTexCoords(rr, spr.texture, uv);

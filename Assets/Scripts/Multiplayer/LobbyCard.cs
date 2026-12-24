@@ -228,7 +228,9 @@ namespace Ratms.Networking
 
                 float tagY = y + rowH - tagH - 12f, feet = tagY - 16f, room = feet - (y + plateH);
                 var (look, style) = LobbySync.FaceOf(e.id);
-                Flat.Rat(cx, feet, Mathf.Clamp(Mathf.Min(room / 24f, cw / 22f), 3f, 12f), look, style, team, i * 0.7f);
+                // 1.0: medida por el dibujo de verdad: ni tapa el cartel ni pisa a la de al lado
+                var size = Flat.RatSize(look, style, team);
+                Flat.Rat(cx, feet, Mathf.Clamp(Mathf.Min((room - 10f) / size.y, cw * 0.54f / size.x), 2f, 12f), look, style, team, i * 0.7f, fitBig: false);
 
                 // Placa: raya del color del equipo, nombre y quién es
                 string sub = Loc.T(isHost ? "Anfitrión" : "Invitado") + (me ? " " + Loc.T("(tú)") : "") + (e.side >= 0 ? " · " + Loc.T(MatchRules.LocalTeamNames[e.side % MatchRules.LocalTeamNames.Length]) : "");

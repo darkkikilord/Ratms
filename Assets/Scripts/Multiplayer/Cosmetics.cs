@@ -85,6 +85,8 @@ namespace Ratms.Networking
             new("Gorro de papel de aluminio", HOdd, 10), new("Nido de pájaro", HOdd, 11), new("Tiburón", HOdd, 12, unlock: "drown"), new("Patito de goma", HOdd, 13),
             new("Caca sonriente", HOdd, 14), new("Calabaza", HOdd, 16), new("Huevo frito", HOdd, 17), new("Semáforo", HOdd, 9),
             new("Queso en la cabeza", HOdd, 15), new("Sombrero pirata de oro", HOdd, 18, unlock: "pirate"),
+            // 1.0
+            new("Cuervo posado", HOdd, 30), new("Cuernecitos de demonio", HOdd, 31),
         };
 
         // Gafas: a = forma (0 redondas · 1 cuadradas · 2 de aviador · 3 estrella · 4 corazón · 5 de gato · 6 3D · 7 de pasta gorda · 8 de sol enormes · 9 de natación · 10 de esquí · 11 de soldador · 12 visera)
@@ -103,6 +105,8 @@ namespace Ratms.Networking
             new("Nariz de payaso", FGadget, 0), new("Ojos saltones de broma", FGadget, 1), new("Parche de lujo", FGadget, 2), new("Ojo láser", FGadget, 3, unlock: "sniper"),
             new("Monóculo de oro", FGadget, 4), new("Gafas de realidad virtual", FGadget, 5), new("Visor de francotirador", FGadget, 6, unlock: "sniper"), new("Tirita en la nariz", FGadget, 7),
             new("Ceja partida", FGadget, 8),
+            // 1.0
+            new("Máscara de la peste", FMask, 30),
         };
 
         public static readonly Item[] Mouths =
@@ -135,6 +139,8 @@ namespace Ratms.Networking
             new("Barril de san bernardo", BPack, 6), new("Guitarra a la espalda", BThing, 0), new("Espada a la espalda", BThing, 1), new("Carcaj de flechas", BThing, 2),
             new("Paraguas a la espalda", BThing, 3), new("Capa de colores", BThing, 4), new("Caja de regalo", BPack, 7), new("Antena parabólica", BThing, 5),
             new("Cometa", BThing, 6),
+            // 1.0
+            new("Las crías", BThing, 30), new("La muertecita", BThing, 31), new("Lápida a cuestas", BThing, 32), new("Alas de demonio", BWings, 33),
         };
 
         public static readonly Item[] Hands =
@@ -148,6 +154,8 @@ namespace Ratms.Networking
             new("Sartén", KHand, 24), new("Llave inglesa", KHand, 25), new("Trofeo", KHand, 26, unlock: "champion"), new("Maletín", KHand, 27),
             new("Libro", KHand, 28), new("Vela", KHand, 29), new("Pancarta", KHand, 30), new("Hueso", KHand, 31),
             new("Megáfono", KHand, 32), new("Mando de consola", KHand, 33), new("Bolsa de dinero", KHand, 34),
+            // 1.0
+            new("Sierra de cirujano", KHand, 50), new("Tridente", KHand, 51),
         };
 
         // Camisetas: a = estampado (0 lisa · 1 rayas · 2 rayas verticales · 3 lunares · 4 cuadros · 5 número · 6 flores · 7 camuflaje · 8 presidiario · 9 logo · 10 rayas de lado · 11 árbitro · 12 marinero · 13 jersey navideño · 14 tirantes)
@@ -168,6 +176,8 @@ namespace Ratms.Networking
             new("Tutú", OCostume, 12), new("Traje de neopreno", OCostume, 13), new("Traje de protección química", OCostume, 14), new("Mono naranja", OCostume, 15),
             new("Bañador de rayas antiguo", OCostume, 16), new("Traje de vaquero con estrella", OCostume, 17), new("Traje de bombero", OCostume, 18), new("Disfraz de esqueleto", OCostume, 19),
             new("Disfraz de plátano", OCostume, 20), new("Chaqueta de general con medallas", OCostume, 21, unlock: "champion"), new("Traje dorado de campeón", OCostume, 22, unlock: "champion"),
+            // 1.0
+            new("Camisa de fuerza", OCostume, 30), new("Su propio ataúd", OCostume, 31), new("Novia cadáver", OCostume, 32), new("Muñeco de vudú", OCostume, 33), new("Bata de hospital", OCostume, 34), new("Traje de kebab", OCostume, 35),
         };
 
         public static readonly Item[] Shoes =
@@ -177,6 +187,8 @@ namespace Ratms.Networking
             new("Sandalias", SShoe, 8), new("Botas de agua", SShoe, 9), new("Zapatillas de ballet", SShoe, 10), new("Botas de fútbol", SShoe, 11),
             new("Calcetines de rayas", SShoe, 12), new("Plataformas", SShoe, 13), new("Botas de hierro", SShoe, 14), new("Chanclas", SShoe, 15),
             new("Zapatos de payaso", SShoe, 16), new("Patines de hielo", SShoe, 17), new("Zapatos de charol", SShoe, 18), new("Botas militares", SShoe, 19),
+            // 1.0
+            new("Zapatos de cemento", SShoe, 30), new("Pantuflas de gato", SShoe, 31),
         };
 
         public static readonly Item[] Tails =
@@ -188,6 +200,8 @@ namespace Ratms.Networking
             new("Borla", TDeco, 16), new("Diamante", TDeco, 17), new("Llave", TDeco, 18), new("Estrella", TDeco, 19),
             new("Hoja", TDeco, 20), new("Chupete", TDeco, 21), new("Corazón", TDeco, 22), new("Calavera", TDeco, 23),
             new("Muelle", TDeco, 24),
+            // 1.0
+            new("Bola de presidiaria", TDeco, 30), new("Cepo en la cola", TDeco, 31),
         };
 
         public static readonly Item[] Tattoos =

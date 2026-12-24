@@ -17,6 +17,7 @@ param(
     [switch]$Rematch,   # 0.36.1: prueba de la revancha online
     [string]$Biome = "",
     [switch]$Coop,
+    [int]$Port = 0,     # 1.0: otro puerto, para lanzar varias a la vez
     [switch]$Lava,      # 0.99.7: mapa con lava y una MOAB
     [string]$UnityExe = "C:\Program Files\Unity\Hub\Editor\6000.0.50f1\Editor\Unity.exe",
     [int]$TimeoutSeconds = 300
@@ -41,6 +42,7 @@ if (-not $SkipBuild) {
 }
 
 $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
+if ($Port) { $stamp += "_$Port" }
 $hostDir = Join-Path $autoDir "Multi_${stamp}_host"
 $clientDir = Join-Path $autoDir "Multi_${stamp}_cliente"
 New-Item -ItemType Directory -Force $hostDir, $clientDir | Out-Null
@@ -51,6 +53,7 @@ function Start-Game($role, $dir, $x) {
         "-logFile", "`"$(Join-Path $dir 'player.log')`"")
     if ($Biome -and $role -eq "host") { $a += @("-autoTestBiome", $Biome) }
     if ($Lava) { $a += @("-autoTestLava") }
+    if ($Port) { $a += @("-autoTestPort", $Port) }
     if ($Coop) { $a += @("-autoTestCoop") }   # 0.26: host y cliente en el mismo bando   # el cliente lo recibe por red
     Start-Process -FilePath $buildExe -PassThru -ArgumentList $a
 }

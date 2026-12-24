@@ -48,8 +48,15 @@ namespace Ratms.Networking
         /// <summary>Compara versiones tipo "v0.95" (true si a es más nueva que b).</summary>
         public static bool Newer(string a, string b)
         {
-            float Num(string v) { if (string.IsNullOrEmpty(v)) return 0f; float.TryParse(v.TrimStart('v', 'V'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float f); return f; }
-            return Num(a) > Num(b);
+            // 1.0: tramo a tramo. Antes se leía como un solo número y «0.99.9» no lo es: valía 0 y nunca había versión más nueva.
+            int[] Num(string v) => System.Array.ConvertAll((v ?? "").TrimStart('v', 'V').Split('.'), s => int.TryParse(s, out int n) ? n : 0);
+            int[] x = Num(a), y = Num(b);
+            for (int i = 0; i < Mathf.Max(x.Length, y.Length); i++)
+            {
+                int p = i < x.Length ? x[i] : 0, q = i < y.Length ? y[i] : 0;
+                if (p != q) return p > q;
+            }
+            return false;
         }
     }
 }

@@ -150,9 +150,9 @@ namespace Ratms.Networking
             int spots = wound == 1 ? 4 : 8, chin = Hi(hy - a.hry);   // en la cara no: se tiene que leer
             for (int k = 0, tries = 0; k < spots && tries < 500; tries++)
             {
-                int x = r.Next(S), y = r.Next(5, S);
+                int x = r.Next(S0), y = r.Next(5, S0);
                 if (y > chin && x > a.hx * K - 3f) continue;
-                if (!Skin(mat[y * S + x])) continue;
+                if (!Skin(mat[(y + OY) * S + x + OX])) continue;
                 Px(mat, sh, x, y, Blood); Px(mat, sh, x + 1, y, Blood, 1, onlyIfSolid: true);
                 if (r.Next(2) == 0) Px(mat, sh, x, y + 1, Blood, -1, onlyIfSolid: true);
                 if (wound == 2) Run(mat, sh, x, y - 1, 1 + r.Next(4));
@@ -167,8 +167,8 @@ namespace Ratms.Networking
             int blobs = level == 1 ? 6 : level == 2 ? 12 : 20;
             for (int k = 0, tries = 0; k < blobs && tries < 700; tries++)
             {
-                int x = r.Next(S), y = r.Next(4, S);
-                byte m = mat[y * S + x];
+                int x = r.Next(S0), y = r.Next(4, S0);
+                byte m = mat[(y + OY) * S + x + OX];
                 if (m == Empty || m == Eye || m == Pupil || m == Blood || m == Whisker) continue;
                 int w = 1 + r.Next(level >= 2 ? 3 : 2);
                 PxRect(mat, sh, x, y, w, w, Blood, 0, onlyIfSolid: true);

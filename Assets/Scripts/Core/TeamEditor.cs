@@ -19,7 +19,7 @@ namespace Ratms.UI
         /// <summary>0.99.4: desde el menú principal se llama «PERSONALIZACIÓN».</summary>
         public string Title = "MI EQUIPO";
 
-        public const int BodyTab = RatStyle.SlotCount;
+        public const int BodyTab = RatStyle.SlotCount, CreatorTab = BodyTab + 1;
         private const int Cols = 6, Rows = 3, PerPage = Cols * Rows;
 
         private static readonly System.Random rng = new();
@@ -96,6 +96,7 @@ namespace Ratms.UI
         private void Update()
         {
             Controls.BlockGameplayThisFrame();
+            if (tab == CreatorTab) { PresetThumbs(); return; }
             if (tab >= RatStyle.SlotCount) return;
             var slot = (RatStyle.Slot)tab;
             Filter();
@@ -103,13 +104,14 @@ namespace Ratms.UI
             var st = TeamProfile.Style(rat);
             ulong look = LookOf(rat);
             var bare = st; bare.SetItem(slot, 0);
-            string sig = look + "/" + bare.Pack() + "/" + st.Color(slot) + "/" + st.outfit2Col;
+            string sig = look + "/" + st.Item(slot) + "/" + bare.Pack() + "/" + st.Color(slot) + "/" + st.outfit2Col;
             watch.Restart();
             for (int k = page * PerPage; k < Mathf.Min(list.Count, (page + 1) * PerPage) && watch.ElapsedMilliseconds < 5; k++)
             {
                 int idx = list[k];
                 if (thumbs.TryGetValue(idx, out var old)) { if (old.sig == sig) continue; Free(old); }
                 var one = st; one.SetItem(slot, (byte)idx);
+                if (idx != st.Item(slot) && RatAppearance.SuggestedColor(slot, idx) is (byte c1, byte c2)) { one.SetColor(slot, c1); if (slot == RatStyle.Slot.Outfit) one.outfit2Col = c2; }
                 var spr = RatAppearance.Thumb(look, RatAppearance.ColorForTeam(0), one);
                 thumbs[idx] = new Thumb { sig = sig, spr = spr, box = Opaque(spr) };
             }
@@ -159,6 +161,8 @@ namespace Ratms.UI
 
         // ---------------------------------------------------------------- izquierda
         private Texture2D meadow, iconTex;
+        private Sprite stillOf;           // para no medir el dibujo en cada fotograma
+        private RectInt stillBox;
         private string iconSig;
 
         private void DrawLeft(float w, ulong look, RatStyle st)
@@ -180,10 +184,13 @@ namespace Ratms.UI
             float baseY = VH - 1080f;   // en pantallas altas, lo de abajo se queda abajo
             // La rata
             bool walking = Time.unscaledTime < walkUntil;
-            var frames = walking ? RatAppearance.WalkFrames(look, RatAppearance.ColorForTeam(0), st) : RatAppearance.IdleFrames(look, RatAppearance.ColorForTeam(0), st);
-            int fi = walking ? (int)(Time.unscaledTime * 7f) % 4 : Mathf.Repeat(Time.unscaledTime, 4.2f) > 4.05f ? 2 : (int)(Time.unscaledTime * 1.6f) % 2;
-            var spr = frames[Mathf.Min(fi, frames.Length - 1)];
-            float px = Mathf.Floor(Mathf.Min(18f, w / 50f) * s) / s, feet = 812f + baseY;
+            var spr = walking ? RatAppearance.WalkFrames(look, RatAppearance.ColorForTeam(0), st)[(int)(Time.unscaledTime * 7f) % 4] : RatAppearance.IdleNow(look, RatAppearance.ColorForTeam(0), st, Time.unscaledTime);
+            // Las altas o con alas se enseñan más de lejos, para que quepan (según la quieta: que no cambie de tamaño al moverse)
+            var still = RatAppearance.Preview(look, RatAppearance.ColorForTeam(0), st);
+            if (still != stillOf) { stillOf = still; stillBox = Opaque(still); }
+            float feet = 812f + baseY, px = Mathf.Min(18f, w / 50f, (feet - 250f) / Mathf.Max(1f, stillBox.yMax - still.pivot.y));
+            px = Mathf.Min(px, (w - cx - 10f) / Mathf.Max(1f, stillBox.xMax - still.pivot.x), (cx - 10f) / Mathf.Max(1f, still.pivot.x - stillBox.x));
+            px = Mathf.Max(1f, Mathf.Floor(px * s)) / s;
             var sr = spr.rect;
             var c = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.28f);
@@ -214,22 +221,22 @@ namespace Ratms.UI
             }
 
             // Nombre y cómo es
-            var stats = RatLook.Unpack(look).Stats;
+            var stats = RatBuild.StatsOf(RatLook.Unpack(look), st.build);
             string how = TeamProfile.Look(rat) == 0 ? Loc.T("Aleatoria en cada partida") : string.IsNullOrEmpty(stats.summary) ? "" : Loc.T(stats.summary);
             string size = stats.HitScale >= 1.12f ? Loc.T("blanco grande") : stats.HitScale <= 0.9f ? Loc.T("blanco pequeño") : "";
             if (size.Length > 0 && TeamProfile.Look(rat) != 0) how += (how.Length > 0 ? " · " : "") + size;
             string name = TeamProfile.RatName(rat);
-            string how2 = "";
-            int cut = how.IndexOf(" · ", StringComparison.Ordinal);
-            if (cut > 0) cut = how.IndexOf(" · ", cut + 3, StringComparison.Ordinal);
-            if (cut > 0) { how2 = how.Substring(cut + 3); how = how.Substring(0, cut); }   // largo: en dos líneas, para no tapar a la rata
-            float nw = Mathf.Clamp(Mathf.Max(Wide(how2, Body, 28) + 50f, Wide(name.Length > 0 ? name : Loc.T("Nombre al azar"), Heavy, 48) + 70f, Wide(how, Body, 28) + 50f), 240f, w - m * 2f);
-            float ny = (how2.Length > 0 ? 684f : 716f) + baseY;
-            Fill(new Rect(m, ny, nw, how2.Length > 0 ? 146f : how.Length > 0 ? 114f : 84f), Cream);
-            Txt(new Rect(m + 24f, ny + 102f, nw - 40f, 34f), how2, Body, 28, Ink, TextAnchor.MiddleLeft);
+            // De dos en dos por línea, para no tapar a la rata
+            var bits = how.Split(new[] { " · " }, StringSplitOptions.RemoveEmptyEntries); int lines = (bits.Length + 1) / 2;
+            string Line(int i) => i * 2 + 1 < bits.Length ? bits[i * 2] + " · " + bits[i * 2 + 1] : bits[i * 2];
+            float nw = Wide(name.Length > 0 ? name : Loc.T("Nombre al azar"), Heavy, 48) + 70f;
+            for (int i = 0; i < lines; i++) nw = Mathf.Max(nw, Wide(Line(i), Body, 28) + 50f);
+            nw = Mathf.Clamp(nw, 240f, w - m * 2f);
+            float nh = lines == 0 ? 84f : 82f + lines * 32f, ny = 830f - nh + baseY;
+            Fill(new Rect(m, ny, nw, nh), Cream);
             string edited = Edit(new Rect(m + 24f, ny + 10f, nw - 40f, 62f), name, 16, "Nombre al azar", 48, Heavy);
             if (edited != name) TeamProfile.SetRatName(rat, edited);
-            if (how.Length > 0) Txt(new Rect(m + 24f, ny + 70f, nw - 40f, 34f), how, Body, 28, Ink, TextAnchor.MiddleLeft);
+            for (int i = 0; i < lines; i++) Txt(new Rect(m + 24f, ny + 70f + i * 32f, nw - 40f, 34f), Line(i), Body, 28, Ink, TextAnchor.MiddleLeft);
 
             // Las cuatro
             float gap = 16f, cw = Mathf.Min(170f, (w - m * 2f - gap * 3f) / 4f), cy = 856f + baseY;
@@ -254,14 +261,14 @@ namespace Ratms.UI
         {
             // Pestañas (saltan de línea solas)
             float x = a.x, y = 48f;
-            for (int t = 0; t <= RatStyle.SlotCount + 1; t++)
+            for (int t = 0; t <= CreatorTab + 1; t++)
             {
-                string label = t < RatStyle.SlotCount ? Cosmetics.SlotName((RatStyle.Slot)t) : t == BodyTab ? "Cuerpo" : "Pintar";
+                string label = t < RatStyle.SlotCount ? Cosmetics.SlotName((RatStyle.Slot)t) : t == BodyTab ? "Cuerpo" : t == CreatorTab ? "Creador" : "Pintar";
                 float bw = Wide(Loc.T(label), Body, 28) + 28f;
                 if (x + bw > a.xMax + 1f) { x = a.x; y += 62f; }
                 if (Button(new Rect(x, y, bw, 52f), label, t == tab, 28, "pest" + t))
                 {
-                    if (t <= BodyTab) SetTab(t);
+                    if (t <= CreatorTab) SetTab(t);
                     else
                     {
                         var pe = gameObject.AddComponent<PixelEditor>();
@@ -275,25 +282,33 @@ namespace Ratms.UI
             }
             y += 52f + 22f;
 
-            if (tab == BodyTab) DrawBody(a, y, look, st); else DrawItems(a, y, st);
+            if (tab == CreatorTab) DrawCreator(a, y, look, st); else if (tab == BodyTab) DrawBody(a, y, look, st); else DrawItems(a, y, st);
 
             // Abajo del todo: siempre en el mismo sitio
             float b = 3f, g = 12f, w3 = (a.width - g * 2f) / b, by = VH - 304f;
-            bool isBody = tab == BodyTab;
+            bool isBody = tab == BodyTab, isBuild = tab == CreatorTab;
             if (Button(new Rect(a.x, by, w3, 64f), isBody ? "Otra rata" : "Al azar", false, 32))
             {
-                if (isBody) SetLook(RatLook.Random(rng)); else SetStyle(RatStyle.Random(rng));
+                if (isBody) SetLook(RatLook.Random(rng));
+                else if (isBuild) { Fix(look); st.build = RatBuild.Random(rng, 0.28f); SetStyle(st); }
+                else { var rs = RatStyle.Random(rng); KeepBody(ref rs, st); SetStyle(rs); }
             }
             bool always = isBody && TeamProfile.Look(rat) == 0;
-            if (Button(new Rect(a.x + w3 + g, by, w3, 64f), isBody ? "Distinta cada partida" : "Quitar todo", always, 32))
+            if (Button(new Rect(a.x + w3 + g, by, w3, 64f), isBody ? "Distinta cada partida" : isBuild ? "Cuerpo normal" : "Quitar todo", always, 32))
             {
-                if (!isBody) SetStyle(RatStyle.None);
+                if (isBuild) { st.build = default; SetStyle(st); }
+                else if (!isBody) { var none = RatStyle.None; KeepBody(ref none, st); SetStyle(none); }
                 else if (always) TeamProfile.SetLook(rat, look);
                 else { TeamProfile.SetLook(rat, 0); ghost[rat] = RatLook.Random(rng).Pack(); }
             }
             if (Button(new Rect(a.x + (w3 + g) * 2f, by, w3, 64f), "Copiar al equipo", false, 32))
             {
-                for (int i = 0; i < TeamProfile.Slots; i++) { if (isBody) TeamProfile.SetLook(i, look); else TeamProfile.SetStyle(i, st); }
+                for (int i = 0; i < TeamProfile.Slots; i++) 
+                {
+                    var other = TeamProfile.Style(i);
+                    if (isBody || isBuild) { TeamProfile.SetLook(i, look); KeepBody(ref other, st); TeamProfile.SetStyle(i, other); }   // el cuerpo, y cada una con su ropa
+                    else { var same = st; KeepBody(ref same, other); TeamProfile.SetStyle(i, same); }                                // la ropa, y cada una con su cuerpo
+                }
                 Notice("¡Todo el equipo va igual!");
             }
             by += 76f;
@@ -313,11 +328,11 @@ namespace Ratms.UI
                 var r = new Rect(a.x + k * (w3 + g), by, w3, 50f);
                 if (Hit(r, "conj" + k, out bool hot))
                 {
-                    if (saving) { var (p0, p1, p2) = st.Pack(); PlayerPrefs.SetString(key, $"{p0},{p1},{p2}"); saving = false; Notice("Conjunto guardado"); }
+                    if (saving) { PlayerPrefs.SetString(key, TeamProfile.StyleText(st)); saving = false; Notice("Conjunto guardado"); }
                     else if (has)
                     {
                         var p = PlayerPrefs.GetString(key, "").Split(',');
-                        if (p.Length == 3 && ulong.TryParse(p[0], out var p0) && ulong.TryParse(p[1], out var p1) && ulong.TryParse(p[2], out var p2)) SetStyle(RatStyle.Unpack(p0, p1, p2));
+                        if (p.Length >= 3) SetStyle(TeamProfile.ParseStyle(p));
                     }
                 }
                 Fill(r, saving ? Yellow : hot && has ? SandHi : Cream);
@@ -346,7 +361,12 @@ namespace Ratms.UI
                 var r = new Rect(a.x + k % Cols * (cw + gap), gy + k / Cols * (ch + gap), cw, ch);
                 if (Hit(r, "prenda" + k, out bool hot))
                 {
-                    if (open) { st.SetItem(slot, (byte)idx); SetStyle(st); }
+                    if (open)
+                    {
+                        // 1.0: al ponérsela por primera vez, del color que mejor le va
+                        if (idx != cur && RatAppearance.SuggestedColor(slot, idx) is (byte c1, byte c2)) { st.SetColor(slot, c1); if (slot == RatStyle.Slot.Outfit) st.outfit2Col = c2; }
+                        st.SetItem(slot, (byte)idx); SetStyle(st);
+                    }
                     else if (Cosmetics.Get(slot, idx) is Cosmetics.Item it) Notice(Loc.F("Se desbloquea con el logro «{0}»", Loc.T(AchievementName(it.unlock))));
                 }
                 if (hot) over = idx;
@@ -416,6 +436,119 @@ namespace Ratms.UI
         {
             foreach (var a in Career.All) if (a.id == id) return a.name;
             return id;
+        }
+
+        // ---------------------------------------------------------------- creador (1.0)
+        private int group;                // 0 cuerpo · 1 cabeza · 2 piel · 3 ratas ya hechas
+        private int paint;                // qué color se está cambiando
+        private static readonly string[] Groups = { "Cuerpo", "Cabeza", "Piel", "Ratas ya hechas" };
+
+        /// <summary>Para las pruebas: qué parte del creador se ve.</summary>
+        public void ShowGroup(int g) { SetTab(CreatorTab); group = g; }
+
+        /// <summary>Si salía al azar, se queda con la que se está viendo.</summary>
+        private void Fix(ulong look) { if (TeamProfile.Look(rat) == 0) TeamProfile.SetLook(rat, look); }
+        private static void KeepBody(ref RatStyle to, RatStyle from)
+        {
+            to.build = from.build; to.headSize = from.headSize; to.bellySize = from.bellySize; to.legSize = from.legSize; to.tailSize = from.tailSize;
+        }
+
+        private void PresetThumbs()
+        {
+            if (group != 3) return;
+            watch.Restart();
+            for (int k = 0; k < RatPresets.All.Length && watch.ElapsedMilliseconds < 5; k++)
+            {
+                if (thumbs.ContainsKey(k)) continue;
+                var (l, st) = RatPresets.Make(RatPresets.All[k], RatLook.Unpack(LookOf(rat)));
+                var spr = RatAppearance.Thumb(l.Pack(), RatAppearance.ColorForTeam(0), st);
+                thumbs[k] = new Thumb { sig = "", spr = spr, box = Opaque(spr) };
+            }
+        }
+
+        private void DrawCreator(Rect a, float y, ulong look, RatStyle st)
+        {
+            float bw = (a.width - 30f) / 4f;
+            for (int i = 0; i < 4; i++)
+                if (Button(new Rect(a.x + i * (bw + 10f), y, bw, 48f), Groups[i], group == i, 26, "grupo" + i)) { group = i; DropThumbs(); }
+            y += 62f;
+            float bottom = VH - 304f - 20f;
+            if (group == 3) { DrawPresets(a, y, bottom, look); return; }
+
+            int n = 0; foreach (var p in RatBuild.Parts) if ((int)p.group == group && !p.color) n++;
+            float g = 20f, w = (a.width - g) * 0.5f, h = Mathf.Min(66f, (bottom - y) / 7f);
+            int k = 0;
+            foreach (var p in RatBuild.Parts)
+            {
+                if ((int)p.group != group || p.color) continue;
+                int perCol = Mathf.CeilToInt(n / 2f), v = p.get(st.build);
+                var r = new Rect(a.x + k / perCol * (w + g), y + k % perCol * h, w, h - 8f); k++;
+                Fill(r, Sand);
+                int nv = v;
+                if (Button(new Rect(r.xMax - 226f, r.y, 40f, r.height), "‹", false, 34, "cmenos" + p.name)) nv = p.options != null ? Wrap(v, -1, p.max + 1) : Mathf.Max(p.min, v - 1);
+                if (Button(new Rect(r.xMax - 40f, r.y, 40f, r.height), "›", false, 34, "cmas" + p.name)) nv = p.options != null ? Wrap(v, 1, p.max + 1) : Mathf.Min(p.max, v + 1);
+                Txt(new Rect(r.x + 12f, r.y, r.width - 244f, r.height), p.get(default) > 0 ? Loc.T(p.name) + ": " + v : p.name, Body, 26, Soft, TextAnchor.MiddleLeft);
+                var vr = new Rect(r.xMax - 184f, r.y, 142f, r.height);
+                if (p.options != null) Txt(vr, p.options[Mathf.Clamp(v, 0, p.max)], Body, 26, Ink, TextAnchor.MiddleCenter);
+                else
+                {
+                    // Barra: se puede arrastrar
+                    int zero = p.get(default); float cell = vr.width / (p.max - p.min + 1);
+                    var bar = new Rect(vr.x, vr.center.y - 9f, vr.width, 18f);
+                    Fill(bar, Cream);
+                    Fill(new Rect(vr.x + (Mathf.Min(v, zero) - p.min) * cell, bar.y, (Mathf.Abs(v - zero) + 1) * cell, bar.height), v == zero ? Soft : Yellow);
+                    Fill(new Rect(vr.x + (v - p.min) * cell, vr.y + 8f, Mathf.Max(6f, cell), vr.height - 16f), Ink);
+                    var e = Event.current;
+                    if ((e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && e.button == 0 && vr.Contains(e.mousePosition))
+                    { nv = Mathf.Clamp(p.min + Mathf.FloorToInt((e.mousePosition.x - vr.x) / cell), p.min, p.max); e.Use(); }
+                }
+                if (nv != v) { Fix(look); st.build = p.set(st.build, nv); SetStyle(st); }
+            }
+            if (group != 2) return;
+
+            // Colores de la piel
+            y += Mathf.CeilToInt(n / 2f) * h + 18f;
+            var cols = System.Array.FindAll(RatBuild.Parts, p => p.color);
+            float cb = (a.width - 20f) / 3f;
+            for (int i = 0; i < cols.Length; i++) if (Button(new Rect(a.x + i * (cb + 10f), y, cb, 48f), cols[i].name, paint == i, 26, "pinta" + i)) paint = i;
+            y += 64f;
+            int have = cols[paint].get(st.build);
+            if (Button(new Rect(a.x, y, cb, 48f), "El de su pelaje", have == 0, 26, "natural")) { st.build = cols[paint].set(st.build, 0); SetStyle(st); }
+            if (have > 0) { string cn = Loc.T(RatStyle.PaletteNames[have - 1]); Txt(new Rect(a.x + cb + 20f, y, 300f, 48f), cn.Substring(0, 1).ToUpperInvariant() + cn.Substring(1), Body, 26, Soft, TextAnchor.MiddleLeft); }
+            y += 64f;
+            const int pc = 16; float sg = 8f, sw = (a.width - sg * (pc - 1)) / pc;
+            for (int i = 0; i < RatStyle.Palette.Length; i++)
+            {
+                var r = new Rect(a.x + i % pc * (sw + sg), y + i / pc * 52f, sw, 44f);
+                if (Hit(r, "pcolor" + i, out bool hot)) { Fix(look); st.build = cols[paint].set(st.build, i + 1); SetStyle(st); }
+                if (i + 1 == have) Frame(new Rect(r.x - 5f, r.y - 5f, r.width + 10f, r.height + 10f), Ink, 4f);
+                else if (hot) Frame(new Rect(r.x - 3f, r.y - 3f, r.width + 6f, r.height + 6f), Soft, 3f);
+                Fill(r, RatStyle.Palette[i]); Frame(r, new Color32(27, 26, 36, 40), 2f); Focus(r);
+            }
+        }
+
+        private void DrawPresets(Rect a, float y, float bottom, ulong look)
+        {
+            const int cols = 4; const float gap = 12f;
+            float cw = (a.width - gap * (cols - 1)) / cols, ch = Mathf.Min(170f, (bottom - 44f - y - gap * 2f) / 3f); int over = -1;
+            for (int k = 0; k < RatPresets.All.Length; k++)
+            {
+                var r = new Rect(a.x + k % cols * (cw + gap), y + k / cols * (ch + gap), cw, ch);
+                if (Hit(r, "hecha" + k, out bool hot))
+                {
+                    var (l, ps) = RatPresets.Make(RatPresets.All[k], RatLook.Unpack(look));
+                    SetLook(l); SetStyle(ps); Notice(RatPresets.All[k].joke);
+                }
+                if (hot) over = k;
+                Fill(r, hot ? SandHi : Sand); Focus(r);
+                if (thumbs.TryGetValue(k, out var th) && th.spr != null)
+                {
+                    var box = th.box; float z = Mathf.Max(1f, Mathf.Floor(Mathf.Min((cw - 8f) / box.width, (ch - 42f) / box.height) * s)) / s;
+                    Pic(new Rect(r.center.x - box.width * z * 0.5f, r.yMax - 34f - box.height * z, box.width * z, box.height * z), th.spr, new Rect(box.x, box.y, box.width, box.height));
+                }
+                Txt(new Rect(r.x + 4f, r.yMax - 34f, r.width - 8f, 32f), RatPresets.All[k].name, Body, 24, Ink, TextAnchor.MiddleCenter);
+            }
+            Txt(new Rect(a.x, bottom - 40f, a.width, 40f), over >= 0 ? RatPresets.All[over].joke : "Elige una para empezar y cámbiale lo que quieras", Body, 26, Soft, TextAnchor.MiddleLeft);
         }
 
         // ---------------------------------------------------------------- cuerpo

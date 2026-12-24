@@ -28,11 +28,33 @@ namespace Ratms.Testing
             {
                 var s = RatStyle.Random(rng, onlyUnlocked: false);
                 s.headSize = (byte)rng.Next(7); s.legSize = (byte)rng.Next(7);
-                var (a, b, c) = s.Pack();
-                var u = RatStyle.Unpack(a, b, c);
+                if (k % 4 != 0) s.build = RatBuild.Random(rng, k % 2 == 0 ? 0.3f : 1f);   // 1.0
+                var (a, b, c, d, e) = s.Pack();
+                var u = RatStyle.Unpack(a, b, c, d, e);
                 if (u.Pack() != s.Pack()) bad++;
             }
             Check($"Estilo → empaqueta y desempaqueta igual (300 al azar, {bad} mal)", bad == 0, "Estilo: el empaquetado pierde datos");
+
+            // ---- 1.0: las piezas ----
+            int badParts = 0;
+            foreach (var part in RatBuild.Parts)
+                for (int v = part.min; v <= part.max; v++)
+                {
+                    var s = RatStyle.None; s.build = part.set(default, v);
+                    var (a, b, c, d, e) = s.Pack();
+                    if (part.get(RatStyle.Unpack(a, b, c, d, e).build) != v) { badParts++; Log($"   ↳ {part.name} {v} → {part.get(RatStyle.Unpack(a, b, c, d, e).build)}"); }
+                }
+            Check($"Creador → las {RatBuild.Parts.Length} piezas se guardan bien ({badParts} mal)", badParts == 0, "Creador: alguna pieza no se guarda");
+            var hatOnly = RatStyle.None; hatOnly.hat = 5; var oldPack = hatOnly.Pack();
+            var old = TeamProfile.ParseStyle($"{oldPack.a},{oldPack.b},{oldPack.c}".Split(','));   // un equipo guardado con la 0.99 (tres números)
+            Check($"Creador → un conjunto de la 0.99 se carga (gorro {old.hat}, cuerpo normal {old.build.IsNone})", old.hat == 5 && old.build.IsNone, "Creador: los conjuntos de antes no se cargan");
+            float hpMin = 999f, hpMax = -999f, spMin = 9f, spMax = 0f;
+            for (int k = 0; k < 2000; k++)
+            {
+                var bs = RatBuild.Random(rng, 0.5f).Apply(RatLook.StatsOf((RatLook.BodyType)(k % RatLook.Bodies)));
+                hpMin = Mathf.Min(hpMin, bs.hp); hpMax = Mathf.Max(hpMax, bs.hp); spMin = Mathf.Min(spMin, bs.speed); spMax = Mathf.Max(spMax, bs.speed);
+            }
+            Check($"Creador → 2000 cuerpos al azar: vida {hpMin:+0;-0}..{hpMax:+0;-0}, velocidad ×{spMin:0.00}..×{spMax:0.00}", hpMin >= -30 && hpMax <= 40 && spMin >= 0.72f && spMax <= 1.35f, "Creador: hay cuerpos que se pasan de la raya");
 
             // ---- Cada objeto se ve ----
             var baseLook = RatLook.Random(new System.Random(77));
@@ -48,7 +70,7 @@ namespace Ratms.Testing
                 var slot = (RatStyle.Slot)si;
                 int n = Cosmetics.CountOf(slot);
                 int cols = 12, rows = Mathf.CeilToInt(n / (float)cols);
-                const int cell = 34, scale = 3;
+                const int cell = 100, scale = 1;   // 1.0: las hay grandes
                 var sheet = new Texture2D(cols * cell * scale, rows * cell * scale, TextureFormat.RGBA32, false);
                 var fill = new Color32[sheet.width * sheet.height];
                 for (int i = 0; i < fill.Length; i++) fill[i] = new Color32(40, 36, 32, 255);
@@ -93,6 +115,7 @@ namespace Ratms.Testing
             if (finished) yield break;
             var saved = new RatStyle[TeamProfile.Slots];
             for (int i = 0; i < TeamProfile.Slots; i++) { saved[i] = TeamProfile.Style(i); TeamProfile.SetStyle(i, RatStyle.Random(new System.Random(900 + i), onlyUnlocked: false)); }
+            ulong keepLook = 0;
             var host = new GameObject("PruebaEditor");
             var te = host.AddComponent<TeamEditor>();
             yield return new WaitForSecondsRealtime(1.2f);
@@ -104,6 +127,16 @@ namespace Ratms.Testing
             te.Show(2, (int)RatStyle.Slot.Shoes);
             yield return new WaitForSecondsRealtime(1.2f);
             yield return Capture("C20c_calzado");
+            for (int g = 0; g < 4; g++)
+            {
+                var (pl, ps) = RatPresets.Make(RatPresets.All[g == 0 ? 0 : g * 2], RatLook.Unpack(TeamEditor.ShownLook(0)));
+                if (g == 0) keepLook = TeamProfile.Look(0);
+                TeamProfile.SetLook(0, pl.Pack()); TeamProfile.SetStyle(0, ps);
+                te.Show(0, 0); te.ShowGroup(g);
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Capture($"C22_creador_{g}");
+            }
+            TeamProfile.SetLook(0, keepLook);
             te.Show(3, TeamEditor.BodyTab);
             yield return new WaitForSecondsRealtime(0.6f);
             yield return Capture("C20d_cuerpo");
@@ -149,6 +182,34 @@ namespace Ratms.Testing
                 CameraFollow.Instance?.SetZoom(3.2f);
                 yield return new WaitForSeconds(1.2f);
                 yield return Capture("C21_ratas_vestidas");
+            }
+            // ---- 1.0: las ratas ya hechas, en la partida: se ven, andan, tienen su vida y se despiezan ----
+            var sceneRats = new List<NetworkPlayerMovement>();
+            foreach (var m in NetworkPlayerMovement.All) if (m != null && !m.GetComponent<NetworkHealth>().IsDead.Value) sceneRats.Add(m);
+            for (int from = 0; from < RatPresets.All.Length; from += 4)
+            {
+                for (int i = 0; i < 4 && i < sceneRats.Count; i++)
+                {
+                    var pr = RatPresets.All[(from + i) % RatPresets.All.Length];
+                    var (pl, ps) = RatPresets.Make(pr, RatLook.Unpack(sceneRats[i].LookCode.Value));
+                    sceneRats[i].LookCode.Value = pl.Pack();
+                    (sceneRats[i].StyleA.Value, sceneRats[i].StyleB.Value, sceneRats[i].StyleC.Value, sceneRats[i].StyleD.Value, sceneRats[i].StyleE.Value) = ps.Pack();
+                    var rb = sceneRats[i].GetComponent<Rigidbody2D>();
+                    if (i > 0) { rb.position = sceneRats[0].GetComponent<Rigidbody2D>().position + new Vector2(i * 1.25f, 0.6f); rb.linearVelocity = Vector2.zero; }
+                    sceneRats[i].GetComponent<RatAppearance>().SetLook(pl.Pack(), ps);
+                    Log($"   {pr.name}: {sceneRats[i].Body.summary} · blanco ×{sceneRats[i].Body.hitW:0.00}/×{sceneRats[i].Body.hitH:0.00}");
+                }
+                CameraFollow.Instance?.FocusOnImpact(sceneRats[0].transform.position + Vector3.right * 1.9f, 3f);
+                CameraFollow.Instance?.SetZoom(3f);
+                yield return new WaitForSeconds(1.1f);
+                yield return Capture($"C23_hechas_{from / 4}");
+            }
+            foreach (var pr in RatPresets.All)
+            {
+                var (pl, ps) = RatPresets.Make(pr, baseLook);
+                var pieces = RatAppearance.Slice(pl, team, 0, 0, 0, true, ps);
+                Check($"Despiece de {pr.name} → {pieces.Count} trozos", pieces.Count >= 4, $"Despiece: {pr.name} no se rompe en trozos");
+                foreach (var pc in pieces) if (pc.sprite != null) { Destroy(pc.sprite.texture); Destroy(pc.sprite); }
             }
             for (int i = 0; i < TeamProfile.Slots; i++) TeamProfile.SetStyle(i, saved[i]);
             MatchRules.OverrideMapEvents = null;

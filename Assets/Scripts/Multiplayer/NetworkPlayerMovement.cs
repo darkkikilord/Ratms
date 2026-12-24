@@ -363,6 +363,7 @@ namespace Ratms.Networking
         }
 
         /// <summary>Fija el ángulo de apuntado (-90 abajo … +90 arriba). Solo AutoPlayTest.</summary>
+        public void TestFace(bool right) { if (IsOwner) facingRight.Value = right; }
         public void TestSetAim(float degrees)
         {
             if (IsOwner) aimAngle.Value = Mathf.Clamp(degrees, -90f, 90f);
@@ -445,23 +446,25 @@ namespace Ratms.Networking
         /// <summary>Aspecto de la rata (ver <see cref="RatLook"/>): anatomía, pelaje, casco... 0 = al azar.</summary>
         public readonly NetworkVariable<ulong> LookCode = new(0);
         /// <summary>0.99: estilo (objetos de personalización), en tres trozos (ver <see cref="RatStyle.Pack"/>).</summary>
-        public readonly NetworkVariable<ulong> StyleA = new(0), StyleB = new(0), StyleC = new(0);
+        public readonly NetworkVariable<ulong> StyleA = new(0), StyleB = new(0), StyleC = new(0), StyleD = new(0), StyleE = new(0);
         /// <summary>0.99: estilo para la próxima rata que nazca (lo pone el que reparte las ratas).</summary>
-        public static (ulong a, ulong b, ulong c) SpawnNextStyle;
-        public RatStyle Style => RatStyle.Unpack(StyleA.Value, StyleB.Value, StyleC.Value);
+        public static (ulong a, ulong b, ulong c, ulong d, ulong e) SpawnNextStyle;
+        public static RatBuild NextBuild => RatBuild.Unpack(SpawnNextStyle.d, SpawnNextStyle.e);
+        public RatStyle Style => RatStyle.Unpack(StyleA.Value, StyleB.Value, StyleC.Value, StyleD.Value, StyleE.Value);
 
         /// <summary>0.24: ventajas del cuerpo de esta rata (vida, velocidad, salto, golpe, caída, empujón).</summary>
         public RatLook.BodyStats Body
         {
             get
             {
-                if (bodyCode != LookCode.Value || !bodyKnown || bodySize != SizeMul.Value)
+                if (bodyCode != LookCode.Value || !bodyKnown || bodySize != SizeMul.Value || buildD != StyleD.Value || buildE != StyleE.Value)
                 {
                     bodyCode = LookCode.Value;
                     bodyKnown = true;
                     bodySize = SizeMul.Value;
+                    buildD = StyleD.Value; buildE = StyleE.Value;
                     // Las dianas de las pruebas, siempre de tamaño y fuerza normales (resultados comparables)
-                    bodyStats = bodyCode != 0 && !IsTestDummy ? RatLook.Unpack(bodyCode).Stats : RatLook.StatsOf((RatLook.BodyType)255);
+                    bodyStats = bodyCode != 0 && !IsTestDummy ? RatBuild.StatsOf(RatLook.Unpack(bodyCode), RatBuild.Unpack(buildD, buildE)) : RatLook.StatsOf((RatLook.BodyType)255);
                     bodyStats = ScaleBody(bodyStats, bodySize);   // 0.50: rayo encogedor / agrandador
                 }
                 return bodyStats;
@@ -469,7 +472,7 @@ namespace Ratms.Networking
         }
         private RatLook.BodyStats bodyStats;
         private float bodySize = 1f;
-        private ulong bodyCode;
+        private ulong bodyCode, buildD, buildE;
         private bool bodyKnown;
 
         /// <summary>Equipo, nombre y aspecto para la PRÓXIMA rata que se spawnee (servidor). Ver GameSceneSpawnManager.</summary>
@@ -600,8 +603,8 @@ namespace Ratms.Networking
             {
                 LookCode.Value = SpawnNextLook != 0 ? SpawnNextLook : RatLook.Random(new System.Random()).Pack();
                 SpawnNextLook = 0;
-                (StyleA.Value, StyleB.Value, StyleC.Value) = SpawnNextStyle;   // 0.99
-                SpawnNextStyle = (0, 0, 0);
+                (StyleA.Value, StyleB.Value, StyleC.Value, StyleD.Value, StyleE.Value) = SpawnNextStyle;   // 0.99
+                SpawnNextStyle = (0, 0, 0, 0, 0);
             }
 
             // Re-resuelve las refs visuales por si el prefab las tiene mal cacheadas
@@ -618,6 +621,7 @@ namespace Ratms.Networking
             AlignColliderWithFeet();
             ApplyBodyHitbox();   // 0.30: la gigante es más grande de verdad (y la enana, más pequeña)
             LookCode.OnValueChanged += (_, _) => ApplyBodyHitbox();
+            StyleD.OnValueChanged += (_, _) => ApplyBodyHitbox(); StyleE.OnValueChanged += (_, _) => ApplyBodyHitbox();   // 1.0
             SizeMul.OnValueChanged += (_, _) => ApplyBodyHitbox();   // 0.50: rayos de tamaño
 
             // SUAVIDAD: el dueño es quien simula la física de su rata.
@@ -662,7 +666,7 @@ namespace Ratms.Networking
                 // 0.99: su estilo, y si cambia (llega tarde por red), se redibuja
                 if (!IsTestDummy) ap.SetStyle(Style);
                 void Restyle(ulong _, ulong __) { if (ap != null && !IsTestDummy) ap.SetStyle(Style); }
-                StyleA.OnValueChanged += Restyle; StyleB.OnValueChanged += Restyle; StyleC.OnValueChanged += Restyle;
+                StyleA.OnValueChanged += Restyle; StyleB.OnValueChanged += Restyle; StyleC.OnValueChanged += Restyle; StyleD.OnValueChanged += Restyle; StyleE.OnValueChanged += Restyle;
             }
 
             // Si SOY yo (y aún no hay turnos repartidos), que la cámara me

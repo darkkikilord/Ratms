@@ -48,7 +48,7 @@ namespace Ratms.Networking
                 }
                 return;
             }
-            var chunks = Slice(Look, Team, wound, splat, inj, right);
+            var chunks = Slice(Look, Team, wound, splat, inj, right, Style);
             Vector3 origin = sr.transform.position;
             Vector3 sc = sr.transform.lossyScale;
             float scale = Mathf.Max(0.3f, (Mathf.Abs(sc.x) + Mathf.Abs(sc.y)) * 0.5f);
@@ -81,7 +81,7 @@ namespace Ratms.Networking
             if (want == Piece.Count) return;   // la cabeza (ojo) ya la pinta Fx.LimbOff
             bool right = movement == null || movement.FacingRight;
             // Del dibujo SIN mutilaciones: la extremidad que se cae aún estaba entera.
-            foreach (var c in Slice(Look, Team, wound, splat, 0, right))
+            foreach (var c in Slice(Look, Team, wound, splat, 0, right, Style))
             {
                 if (c.piece != want) { if (c.sprite != null) DestroySprite(c.sprite); continue; }
                 Vector3 sc = sr.transform.lossyScale;
@@ -108,10 +108,10 @@ namespace Ratms.Networking
         ///  cuya forma de la anatomía le queda más cerca; donde dos trozos se
         ///  tocan queda el corte: sangre, carne viva y la punta del hueso.
         /// </summary>
-        public static List<Chunk> Slice(RatLook look, Color32 team, int wound, int splat, byte inj, bool facingRight)
+        public static List<Chunk> Slice(RatLook look, Color32 team, int wound, int splat, byte inj, bool facingRight, RatStyle? style = null)
         {
-            var (mat, shade) = DrawMat(Frame.Idle0, look, wound, splat, inj);
-            var a = AnatomyOf(look.body);
+            var (mat, shade) = DrawMat(Frame.Idle0, look, wound, splat, inj, style);   // 1.0: con su ropa y sus piezas
+            var a = BodyOf(look, style ?? RatStyle.None);
             int legsLost = inj & 3, armsLost = (inj >> 2) & 3;
             bool peg = (inj & 32) != 0;
             bool frontLegGone = legsLost >= 1 && !(peg || look.pegLeg);   // pata de palo: sale volando igual
@@ -126,7 +126,7 @@ namespace Ratms.Networking
                     int i = y * S + x;
                     owner[i] = 255;
                     if (mat[i] == Empty) continue;
-                    owner[i] = (byte)Classify(a, (x + 0.5f) / K, (y + 0.5f) / K + yShift, frontLegGone, backLegGone, armGone);
+                    owner[i] = (byte)Classify(a, (x - OX + 0.5f) / K, (y - OY + 0.5f) / K + yShift, frontLegGone, backLegGone, armGone);
                 }
 
             var result = new List<Chunk>();
@@ -163,13 +163,13 @@ namespace Ratms.Networking
                     Mirror(pm); Mirror(ps);
                     cx = S - cx;
                 }
-                var sprite = ToSprite(pm, ps, look, team, new Vector2(cx, cy));
-                float pivotX = facingRight ? PivotX * K : S - PivotX * K;
+                var sprite = ToSprite(pm, ps, look, team, new Vector2(cx, cy), style);
+                float pivotX = facingRight ? PivotX * K + OX : S - PivotX * K - OX;
                 result.Add(new Chunk
                 {
                     piece = (Piece)k,
                     sprite = sprite,
-                    offset = new Vector2((cx - pivotX) / PPU, (cy - PivotY * K) / PPU),
+                    offset = new Vector2((cx - pivotX) / PPU, (cy - PivotY * K - OY) / PPU),
                     pixels = n,
                 });
             }

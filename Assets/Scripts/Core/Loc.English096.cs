@@ -7,6 +7,32 @@ namespace Ratms.UI
     {
         private static IEnumerable<(string es, string en)> English096() => new (string, string)[]
         {
+            // 1.0: creador de ratas
+            ("Creador", "Creator"), ("Piel", "Skin"), ("Ratas ya hechas", "Ready-made rats"), ("Cuerpo normal", "Normal body"), ("El de su pelaje", "From its fur"),
+            ("Elige una para empezar y cámbiale lo que quieras", "Pick one to start with and change whatever you like"),
+            ("Ancho", "Width"), ("Alto", "Height"), ("Largo de las patas", "Leg length"), ("Tipo de pata", "Leg type"), ("Brazos", "Arms"), ("Largo de los brazos", "Arm length"), ("Tipo de brazo", "Arm type"),
+            ("Colas", "Tails"), ("Largo de la cola", "Tail length"), ("Grosor de la cola", "Tail thickness"), ("Punta de la cola", "Tail tip"), ("Cabezas", "Heads"), ("Tamaño de la cabeza", "Head size"),
+            ("Hocico", "Snout"), ("Nariz", "Nose"), ("Cuántos ojos", "How many eyes"), ("Ojo especial", "Special eye"), ("Orejas especiales", "Special ears"), ("Tamaño de las orejas", "Ear size"),
+            ("Dientes", "Teeth"), ("Rareza", "Oddity"), ("Otra rareza", "Another oddity"), ("En la piel", "On the skin"), ("Las partes de más", "The extra parts"),
+            ("Color de la barriga", "Belly colour"), ("Color de la piel", "Skin colour"), ("Color de los ojos", "Eye colour"),
+            ("De rata", "Rat"), ("De palo", "Peg leg"), ("De pollo", "Chicken"), ("De araña", "Spider"), ("De cabra", "Goat"), ("Ruedas", "Wheels"), ("Tentáculos", "Tentacles"), ("Muelles", "Springs"),
+            ("Garfio", "Hook"), ("Pinza", "Claw"), ("Tentáculo", "Tentacle"), ("Muñón", "Stump"), ("Hueso pelado", "Bare bone"), ("Normal", "Normal"), ("Aguijón", "Stinger"), ("Maza", "Mace"),
+            ("Una mano", "A hand"), ("Un ojo", "An eye"), ("Una serpiente", "A snake"), ("De cerdo", "Pig"), ("De payaso", "Clown"), ("Trompa", "Trunk"), ("De calavera", "Skull"), ("No", "No"),
+            ("Cíclope", "Cyclops"), ("Botón cosido", "Sewn button"), ("Cuenca vacía", "Empty socket"), ("De resaca", "Hungover"), ("De serpiente", "Snake"), ("De conejo", "Rabbit"), ("De elefante", "Elephant"),
+            ("De gato", "Cat"), ("Torcidos", "Crooked"), ("Paletas", "Buck teeth"), ("Colmillos", "Fangs"), ("De piraña", "Piranha"), ("De oro", "Gold"), ("Ninguno", "None"), ("De sable", "Sabre"),
+            ("Con aparato", "Braces"), ("Ninguna", "None"), ("Sesos al aire", "Exposed brain"), ("Ojos en antenas", "Eyes on stalks"), ("Cuernos", "Horns"), ("Cuchillo clavado", "Stuck knife"), ("Púas", "Spikes"),
+            ("Joroba", "Hump"), ("Alas rotas", "Broken wings"), ("Aleta de tiburón", "Shark fin"), ("Cuerno de unicornio", "Unicorn horn"), ("Nada", "Nothing"), ("Remiendos", "Patches"),
+            ("Costillas al aire", "Exposed ribs"), ("Moho y setas", "Mould and mushrooms"), ("Escamas", "Scales"), ("De otras, cosidas", "Other rats', sewn on"), ("Suyas", "Its own"),
+            ("vida", "health"), ("rápida", "fast"), ("lenta", "slow"), ("salta mucho", "jumps high"), ("salta poco", "jumps low"), ("pega fuerte", "hits hard"), ("pega flojo", "hits weakly"),
+            ("cae bien", "falls well"), ("cae fatal", "falls badly"), ("cuesta moverla", "hard to move"), ("sale volando", "goes flying"), ("equilibrada", "balanced"),
+            ("Lucifer ratuno", "Ratty Lucifer"), ("Cienpiés", "Centipede"), ("Doña Pescuezo", "Lady Neck"), ("El pulpo", "The octopus"), ("Cadáver con prisa", "Corpse in a hurry"), ("Gallinácea", "Poultry"),
+            ("Tía Araña", "Auntie Spider"), ("Marquesa de Alcantarilla", "Sewer Marquise"), ("Tanqueta", "Tankette"), ("Caracola", "Snailette"),
+            ("Cayó del cielo. Rebotó dos veces.", "Fell from heaven. Bounced twice."), ("Cada pata es de alguien que ya no la necesita.", "Every leg belonged to someone who no longer needs it."),
+            ("Ve venir las bazucas desde el lunes.", "Has seen the bazookas coming since Monday."), ("Abraza mucho. Suelta poco.", "Hugs a lot. Lets go rarely."),
+            ("La enterraron ayer. Tenía cosas que hacer.", "Buried yesterday. Had things to do."), ("El injerto era de lo que había en la cocina.", "The graft was whatever was in the kitchen."),
+            ("Teje jerséis. No preguntes de qué.", "Knits jumpers. Don't ask out of what."), ("Queda poco de la original.", "Not much of the original left."),
+            ("El título es robado. El moho, propio.", "The title is stolen. The mould is all hers."), ("Frena mal, pero siempre encima de alguien.", "Brakes badly, but always on top of someone."),
+            ("Tiene ojos hasta en la cola. Y le lloran.", "Has eyes even on the tail. And they weep."),
             // 0.99.8: menús de Primera línea
             ("Así se verá la partida", "This is how matches will look"), ("Sonido", "Sound"), ("Imagen e idioma", "Display and language"), ("Créditos", "Credits"),
             ("Controles y accesibilidad", "Controls and accessibility"), ("Un juego de", "A game by"), ("Hecho con", "Made with"), ("Letras", "Fonts"),

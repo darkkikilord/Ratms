@@ -7,7 +7,7 @@ namespace Ratms.Networking
     ///  <see cref="RatLook"/>): una ranura por sitio del cuerpo, cada una con su
     ///  objeto (0 = nada, se queda lo de <see cref="RatLook"/>) y su COLOR (de una
     ///  paleta de 32), más las proporciones (cabeza, barriga, patas y cola).
-    ///  Viaja por red en tres <c>ulong</c> (<see cref="Pack"/>); 0,0,0 = sin estilo.
+    ///  Viaja por red en cinco <c>ulong</c> (<see cref="Pack"/>); 0,0,0 = sin estilo.
     /// </summary>
     public struct RatStyle
     {
@@ -19,11 +19,13 @@ namespace Ratms.Networking
         public byte hatCol, faceCol, mouthCol, neckCol, backCol, handCol, outfitCol, outfit2Col, shoesCol, tailCol, tattooCol, patternCol;
         // Proporciones: 0..6, 3 = normal
         public byte headSize, bellySize, legSize, tailSize;
+        /// <summary>1.0: las piezas del cuerpo (creador de ratas). Por defecto, la de siempre.</summary>
+        public RatBuild build;
 
         public static RatStyle None => new RatStyle { headSize = 3, bellySize = 3, legSize = 3, tailSize = 3 };
 
         public bool IsNone => hat == 0 && face == 0 && mouth == 0 && neck == 0 && back == 0 && hand == 0 && outfit == 0
-                              && shoes == 0 && tail == 0 && tattoo == 0 && pattern == 0 && headSize == 3 && bellySize == 3 && legSize == 3 && tailSize == 3;
+                              && shoes == 0 && tail == 0 && tattoo == 0 && pattern == 0 && headSize == 3 && bellySize == 3 && legSize == 3 && tailSize == 3 && build.IsNone;
 
         public byte Item(Slot s) => s switch
         {
@@ -90,9 +92,9 @@ namespace Ratms.Networking
         // ------------------------------------------------------------
         private const ulong HasStyle = 1UL << 63;
 
-        public (ulong a, ulong b, ulong c) Pack()
+        public (ulong a, ulong b, ulong c, ulong d, ulong e) Pack()
         {
-            if (IsNone) return (0, 0, 0);
+            if (IsNone) return (0, 0, 0, 0, 0);
             ulong A = 0, B = 0, C = 0; int s;
             void Put(ref ulong w, uint v, int bits) { w |= ((ulong)v & ((1UL << bits) - 1)) << s; s += bits; }
             s = 0;
@@ -103,10 +105,11 @@ namespace Ratms.Networking
             Put(ref B, shoes, 6); Put(ref B, shoesCol, 5); Put(ref B, tail, 6); Put(ref B, tailCol, 5); Put(ref B, tattoo, 6); Put(ref B, tattooCol, 5);
             s = 0;
             Put(ref C, pattern, 7); Put(ref C, patternCol, 5); Put(ref C, headSize, 3); Put(ref C, bellySize, 3); Put(ref C, legSize, 3); Put(ref C, tailSize, 3);
-            return (A, B, C | HasStyle);
+            var (D, E) = build.Pack();   // 1.0
+            return (A, B, C | HasStyle, D, E);
         }
 
-        public static RatStyle Unpack(ulong A, ulong B, ulong C)
+        public static RatStyle Unpack(ulong A, ulong B, ulong C, ulong D = 0, ulong E = 0)
         {
             if ((C & HasStyle) == 0) return None;
             var r = new RatStyle(); int s;
@@ -121,13 +124,14 @@ namespace Ratms.Networking
             r.pattern = (byte)Get(C, 7); r.patternCol = (byte)Get(C, 5);
             r.headSize = (byte)Mathf.Min(6, (int)Get(C, 3)); r.bellySize = (byte)Mathf.Min(6, (int)Get(C, 3));
             r.legSize = (byte)Mathf.Min(6, (int)Get(C, 3)); r.tailSize = (byte)Mathf.Min(6, (int)Get(C, 3));
+            r.build = RatBuild.Unpack(D, E);
             // Objetos fuera de catálogo (de una versión más nueva): nada
             for (int i = 0; i < SlotCount; i++) if (r.Item((Slot)i) > Cosmetics.CountOf((Slot)i)) r.SetItem((Slot)i, 0);
             return r;
         }
 
         /// <summary>Clave corta para cachés de dibujo.</summary>
-        public long Hash { get { var (a, b, c) = Pack(); return (long)(a * 31 ^ b * 1000003 ^ c * 7919); } }
+        public long Hash { get { var (a, b, c, d, e) = Pack(); return (long)(a * 31 ^ b * 1000003 ^ c * 7919 ^ d * 0x9E3779B97F4A7C15UL ^ (e * 0xC2B2AE3D27D4EB4FUL + (e >> 29))); } }
 
         /// <summary>Un estilo al azar (solo con objetos desbloqueados).</summary>
         public static RatStyle Random(System.Random rng, bool onlyUnlocked = true)
@@ -148,6 +152,7 @@ namespace Ratms.Networking
                     break;
                 }
                 r.SetColor(slot, (byte)rng.Next(Palette.Length));
+                if (rng.NextDouble() < 0.6 && RatAppearance.SuggestedColor(slot, r.Item(slot)) is (byte c1, byte _)) r.SetColor(slot, c1);   // 1.0: casi siempre, del color que mejor le va
             }
             r.outfit2Col = (byte)rng.Next(Palette.Length);
             return r;

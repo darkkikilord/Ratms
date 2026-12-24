@@ -150,6 +150,7 @@ namespace Ratms.World.Scenery
                         if (kind == Ambient.Dust) col.a *= 0.4f + 0.6f * Mathf.Max(0f, Mathf.Sin(time * 0.9f + p));
                         break;
                 }
+                if (kind is not (Ambient.Embers or Ambient.Fireflies)) { float al = col.a; col *= Ratms.World.SkyLife.Scenery; col.a = al; }   // 1.0: anochece
                 sr[i].color = col;
             }
         }

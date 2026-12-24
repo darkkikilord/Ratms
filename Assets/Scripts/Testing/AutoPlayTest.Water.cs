@@ -144,13 +144,14 @@ namespace Ratms.Testing
             var cojo = diana();
             if (cojo != null)
             {
-                int before = BodyParts.ActiveCount;
+                int Loose() => BodyParts.ActiveCount + (NetworkTurnManager.Instance != null ? NetworkTurnManager.Instance.LimbCount : 0);   // 0.99.12: las que se pueden coser van aparte
+                int before = Loose();
                 cojo.InjureServer(NetworkHealth.ZoneLegs);
                 yield return new WaitForSeconds(0.5f);
                 yield return Capture("W07a_pata_volando");
                 yield return new WaitForSeconds(2f);
                 yield return CloseupWithColliders(rat, "W07b_pata_en_suelo", 3f, overlay: false);
-                Check($"Pata arrancada → trozos nuevos: {BodyParts.ActiveCount - before}", BodyParts.ActiveCount - before >= 1,
+                Check($"Pata arrancada → trozos nuevos: {Loose() - before}", Loose() - before >= 1,
                       "Mutilación: la pata no aparece en el suelo");
             }
 

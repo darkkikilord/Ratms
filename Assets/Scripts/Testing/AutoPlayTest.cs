@@ -106,6 +106,7 @@ namespace Ratms.Testing
             // 0.70: la forma de mapa guardada en este PC (p. ej. "al azar") hacía que la prueba
             // general a veces empezara al borde de un precipicio. La forma clásica, salvo en su prueba.
             if (GetArg("-autoTestRole") != "shapes") MatchRules.OverrideMapShape = Ratms.World.MapShape.Normal;
+            NetworkTurnManager.TestDusk = false;   // 1.0: de día, salvo en su prueba
             MatchRules.OverrideMapEvents = false;   // 0.98: sin eventos del mapa en las pruebas (la de eventos los fuerza a mano)
             // 0.80: en la prueba general, sin barriles (uno al lado del cráter de prueba lo agrandaba y la rata no salía)
             if (string.IsNullOrEmpty(GetArg("-autoTestRole"))) MatchRules.OverrideBarrels = 0;
@@ -179,6 +180,7 @@ namespace Ratms.Testing
             if (role == "gallery") { yield return RunGallery(); yield break; }
             if (role == "items") { yield return RunItems(); yield break; }
             if (role == "mutil") { yield return RunMutilations(); yield break; }
+            if (role == "vivo") { yield return RunLiving(); yield break; }   // 1.0
             if (role == "bichos") { yield return RunBeasts(); yield break; }   // 1.0
             if (role == "sonido") { yield return RunSound(); yield break; }   // 1.0
             if (role == "poco") { yield return RunGradual(); yield break; }   // 0.99.13

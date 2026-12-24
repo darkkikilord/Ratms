@@ -68,6 +68,7 @@ Shader "Ratms/Iluminado"
             SHAPE_LIGHT(0)
             #endif
 
+            #include "Nubes.hlsl"
             half3 Light(float2 uv)
             {
                 #if USE_SHAPE_LIGHT_TYPE_0
@@ -132,7 +133,7 @@ Shader "Ratms/Iluminado"
                     half dot1 = step(0.86, frac(sin(dot(g, float2(12.9898, 78.233))) * 43758.5453));
                     c.rgb += half3(0.42, 0.20, 0.20) * dot1 * saturate(max(l.r, max(l.g, l.b)) * 0.45);
                 }
-                l = max(l, _Floor);
+                l = max(l * Nube(i.positionWS.xy), _Floor);   // 1.0: sombras de nubes
                 return half4(c.rgb * l, c.a);
             }
             ENDHLSL

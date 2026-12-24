@@ -26,25 +26,21 @@ namespace Ratms.World.Scenery
             var list = new List<LayerArt>();
             // ---------- 1) Montañas azules muy lejos ----------
             {
-                var p = new Pix(600, 160, true);
-                // Cordillera facetada: la ladera que mira a la izquierda recibe la luz
-                var hs = new float[600];
-                for (int x = 0; x < 600; x++) hs[x] = 40 + Pix.Fbm(x / 70f, 0.3f, 3, 9) * 60f + (float)Math.Pow(Math.Abs(Math.Sin(x / 600.0 * Math.PI * 5)), 3) * 46f;
-                for (int x = 0; x < 600; x++)
-                {
-                    float slope = hs[(x + 1) % 600] - hs[(x + 599) % 600];
-                    for (int y = 0; y < hs[x]; y++)
-                    {
-                        var c = slope > 0.15f ? H(0x9ab4d0) : slope < -0.15f ? H(0x7690b2) : H(0x8aa4c4);
-                        if (y > hs[x] - 7 && hs[x] > 105) c = slope > 0 ? H(0xf4f8fc) : H(0xd0dcec);   // nieve en los picos
-                        p.Set(x, y, c);
-                    }
-                }
-                p.Haze(H(0xc8d8e4), 0.35f);
-                p.Mist(H(0xd8e4ec), 0, 50, 0.6f);
+                // 1.0: montañas de verdad (Lucy): sol, tres cordilleras que se pierden en la bruma, aristas,
+                // canales con nieve y niebla en los valles. Antes eran cinco conos lisos.
+                var p = new Pix(960, 200, true);
+                p.Glow(250, 128, 70, H(0xfff4c8), 0.55f); p.Ellipse(250, 128, 15, 15, H(0xfff2c0)); p.Ellipse(250, 128, 12, 12, H(0xfffbe8));
+                Range(p, 101, 11, 62, 126, 1.05f, H(0xb4c6da), H(0x98acc6), H(0xe6eef6), 104);
+                p.Mist(H(0xdce6ee), 20, 88, 0.75f);
+                Range(p, 202, 8, 66, 166, 1.35f, H(0x97adc8), H(0x6d84a6), H(0xf6fafe), 112);
+                p.Mist(H(0xd2dee8), 10, 74, 0.72f);
+                Range(p, 303, 9, 40, 84, 0.72f, H(0x7f9a98), H(0x5f7c80), H(0xf6fafe), 900);
+                Pines(p, 404, 46, H(0x55726c));
+                p.Mist(H(0xcfdcdc), 0, 52, 0.62f);
                 var l = new LayerArt { name = "montes", tex = p, ppu = 12f, depth = 0.95f, baseY = -1f, fill = H(0xc0d0da) };
-                for (int i = 0; i < 5; i++) { var c = l.Add(40 + i * 120, 120 + (i * 29) % 34, Motion.Drift, Cloud(r, 100 + r.Next(60))); c.speed = 0.25f + i * 0.08f; }
-                var z = l.Add(200, 128, Motion.Drift, Zeppelin()); z.speed = 0.35f;
+                for (int i = 0; i < 7; i++) { var c = l.Add(40 + i * 137, 124 + (i * 31) % 52, Motion.Drift, Cloud(r, 90 + r.Next(80))); c.speed = 0.22f + i * 0.06f; }
+                for (int i = 0; i < 3; i++) { var b = l.Add(150 + i * 310, 96 + i * 13, Motion.Drift, Birds(i)); b.speed = 0.3f + i * 0.1f; }
+                var z = l.Add(200, 150, Motion.Drift, Zeppelin()); z.speed = 0.35f;
                 list.Add(l);
             }
             // ---------- 2) Colinas con pueblo, iglesia y molino ----------
@@ -106,6 +102,59 @@ namespace Ratms.World.Scenery
                 list.Add(l);
             }
             return list;
+        }
+
+        /// <summary>
+        ///  Una cordillera: picos de atrás adelante, cada uno con su arista quebrada (a la izquierda da el
+        ///  sol, a la derecha no), espolones, vetas de roca y nieve que baja por los canales.
+        /// </summary>
+        private static void Range(Pix p, int seed, int count, float low, float high, float steep, Color32 lit, Color32 dark, Color32 snow, float snowAt)
+        {
+            float step = p.W / (float)count;
+            for (int pass = 0; pass < 2; pass++)   // primero los de detrás (más bajos y claros), luego los de delante
+                for (int i = 0; i < count; i++)
+                {
+                    int id = seed + i * 7 + pass * 1000;
+                    float px = (i + 0.5f * pass + (Pix.Hash(id, 1) - 0.5f) * 0.55f) * step, py = low + (high - low) * (pass == 0 ? 0.35f + 0.4f * Pix.Hash(id, 2) : 0.5f + 0.5f * Pix.Hash(id, 2));
+                    float sl = steep * (0.8f + 0.45f * Pix.Hash(id, 3)), sr = steep * (0.8f + 0.45f * Pix.Hash(id, 4));
+                    Color32 l = pass == 0 ? Pix.Mix(lit, H(0xd4e0ea), 0.3f) : lit, d = pass == 0 ? Pix.Mix(dark, H(0xc4d2e0), 0.3f) : dark;
+                    int reach = (int)(py / Math.Min(sl, sr)) + 12;
+                    for (int dx = -reach; dx <= reach; dx++)
+                    {
+                        float ax = Math.Abs(dx), s = dx < 0 ? sl : sr;
+                        // El perfil: se abre hacia abajo y va a dentelladas
+                        float jag = (Pix.Noise(dx / 9f, id, 5) - 0.5f) * Math.Min(16f, ax * 0.55f) + (Pix.Noise(dx / 3f, id, 6) - 0.5f) * Math.Min(5f, ax * 0.4f);
+                        float top = py - ax * s * (1f - Math.Min(0.35f, ax * 0.0016f)) + jag;
+                        for (int y = 0; y <= top; y++)
+                        {
+                            float deep = py - y;
+                            float ridge = (Pix.Noise(y / 13f, id, 7) - 0.5f) * Math.Min(34f, deep * 0.75f) + (Pix.Noise(y / 5f, id, 8) - 0.5f) * Math.Min(9f, deep * 0.4f) + deep * (Pix.Hash(id, 9) - 0.5f) * 0.3f;
+                            float side = dx - ridge; bool sun = side < 0f;
+                            // Espolones: aristas menores que bajan en diagonal a cada lado
+                            float spur = Pix.Noise((Math.Abs(side) - deep * 0.42f) / 12f + 50f, y / 38f + id, 10);
+                            float grain = Pix.Noise(dx / 4f, y / 3f, id + 11);
+                            float k = (sun ? 0.86f : 0.12f) + (spur > 0.56f ? -0.34f : spur < 0.36f ? 0.2f : 0f) * (sun ? 1f : 0.75f) + (grain - 0.5f) * 0.22f + (Pix.Bayer(dx & 1023, y) - 0.5f) * 0.16f;
+                            k = k > 0.8f ? 1f : k > 0.5f ? 0.68f : k > 0.24f ? 0.32f : 0f;
+                            var c = Pix.Mix(d, l, k);
+                            if (y > top - 1.5f && sun) c = Pix.Mix(c, H(0xffffff), 0.3f);
+                            // La nieve aguanta más arriba, en los canales y a la sombra
+                            float line = snowAt + (Pix.Noise(dx / 6f, id, 12) - 0.5f) * 30f + (spur > 0.5f ? 9f : -11f) + (sun ? 3f : -4f);
+                            if (y > line) c = k > 0.6f ? snow : k > 0.28f ? Pix.Mix(snow, d, 0.22f) : Pix.Mix(snow, d, 0.5f);
+                            p.Set((int)px + dx, y, c);
+                        }
+                    }
+                }
+        }
+
+        /// <summary>El pinar del pie de los montes: puntas menudas, casi una sombra.</summary>
+        private static void Pines(Pix p, int seed, int baseY, Color32 c)
+        {
+            for (int x = 0; x < p.W; x += 3)
+            {
+                float g = baseY + (Pix.Fbm(x / 90f, 1f, seed, (int)Math.Round(p.W / 90f)) - 0.5f) * 34f; int h = 5 + (int)(Pix.Hash(x, seed) * 8f);
+                p.Rect(x - 1, 0, 4, (int)g, c);
+                for (int k = 0; k < h; k++) { int w = (h - k) / 3; p.Rect(x - w, (int)g + k, w * 2 + 1, 1, k % 3 == 0 ? Pix.Mul(c, 1.1f) : c); }
+            }
         }
 
         public static Pix Cloud(System.Random r, int w)

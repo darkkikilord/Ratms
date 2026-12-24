@@ -76,6 +76,9 @@ namespace Ratms.World
         public static Material Ember => ember != null ? ember : ember = Make("Luz/Brasa", "Brasa");
         /// <summary>0.99.6: tierra que se derrumba.</summary>
         public static Material Falling => falling != null ? falling : falling = Make("Luz/Derrumbe", "Derrumbe");
+        /// <summary>1.0: mallas de colores que reciben luz (hierba y nieve).</summary>
+        public static Material Plain => plain != null ? plain : plain = Make("Luz/Malla", "Malla");
+        private static Material plain;
         private static Material Make(string path, string name)
         {
             var sh = Resources.Load<Shader>(path);
@@ -174,7 +177,7 @@ namespace Ratms.World
             bool playing = bm != null && bm.Current != null;
             bool night = playing && WeatherFx.Current == Weather.Noche;
             Color goal = Color.white;
-            if (playing && (Level < 2 || night)) goal = (Level < 2 ? AmbientOf(bm.Current.type) : Color.white) * WeatherOf(WeatherFx.Current);
+            if (playing && (Level < 2 || night)) goal = (Level < 2 ? AmbientOf(bm.Current.type) : Color.white) * WeatherOf(WeatherFx.Current) * (Level < 2 ? SkyLife.Light : Color.white);   // 1.0: y anochece
             if (night) { goal.r = Mathf.Max(goal.r, 0.16f); goal.g = Mathf.Max(goal.g, 0.18f); goal.b = Mathf.Max(goal.b, 0.30f); }   // la negrura la pone NightOverlay
             goal.a = 1f;
             Ambient = playing ? Color.Lerp(Ambient, goal, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 4f)) : goal;

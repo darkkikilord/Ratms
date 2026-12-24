@@ -201,6 +201,7 @@ namespace Ratms.Networking
         {
             GradualStartServer();   // 0.99.13: antes de repartir la munición
             BeastsStartServer();   // 1.0
+            SkyStartServer();
             InitAmmoServer();
             if (MatchRules.Mode == MatchMode.Practice) return;
             // Barriles repartidos por el mapa, lejos de las ratas.

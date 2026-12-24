@@ -102,6 +102,18 @@ namespace Ratms.World.Scenery
             }
         }
 
+        // ------------------------------------------------------------ 1.0: anochece
+        private readonly List<(SpriteRenderer sr, Color c)> plain = new List<(SpriteRenderer, Color)>();
+        private Color tint = Color.white;
+        /// <summary>Tiñe el paisaje (que no recibe luz). Las lámparas y los halos se quedan como están.</summary>
+        public static void SetTint(Color c)
+        {
+            if (shown == null || shown.sky == null || shown.tint == c) return;
+            shown.tint = c; shown.sky.color = c;
+            foreach (var (sr, own) in shown.plain) if (sr != null) sr.color = own * c;
+            foreach (var v in shown.layers) foreach (var p in v.props) if (p.sr != null && p.art.motion != Motion.Pulse && p.art.motion != Motion.Flicker) { var k = c; k.a = p.sr.color.a; p.sr.color = k; }
+        }
+
         private SpriteRenderer NewRenderer(string name, int order, Transform parent = null)
         {
             var go = new GameObject(name);
@@ -124,7 +136,7 @@ namespace Ratms.World.Scenery
             for (int k = k0; k <= k1; k++)
             {
                 var sr = NewRenderer("tramo", order, v.root);
-                sr.sprite = sprite;
+                sr.sprite = sprite; plain.Add((sr, Color.white));
                 sr.transform.localPosition = new Vector3(k * v.tileW, 0f, 0f);
             }
             float span = (k1 - k0 + 1) * v.tileW;
@@ -172,7 +184,7 @@ namespace Ratms.World.Scenery
         {
             var sr = NewRenderer("relleno", order, parent);
             sr.sprite = SceneryTex.White;
-            sr.color = c;
+            sr.color = c; plain.Add((sr, c));
             sr.transform.localPosition = new Vector3(x + w * 0.5f, y, 0f);
             sr.transform.localScale = new Vector3(w, h, 1f);
         }
@@ -253,7 +265,7 @@ namespace Ratms.World.Scenery
                 sr.transform.position = new Vector3(x, c.y + half * 1.15f, 0f);
                 sr.transform.rotation = Quaternion.Euler(0f, 0f, 18f + Mathf.Sin(t * 0.05f + i) * 4f);
                 sr.transform.localScale = new Vector3(1.2f + (i % 2) * 0.8f, half * 0.55f / 1f, 1f) * (half / refHalf);
-                var col = theme.Shafts; col.a = (byte)(col.a * (0.6f + 0.4f * Mathf.Sin(t * 0.3f + i * 1.7f)));
+                var col = theme.Shafts; col.a = (byte)(col.a * (1f - Ratms.World.SkyLife.Night) * (0.6f + 0.4f * Mathf.Sin(t * 0.3f + i * 1.7f)));
                 sr.color = col;
             }
             if (grade != null)

@@ -74,6 +74,8 @@ namespace Ratms.World
         }
 
         private static TerrainCaveBackdrop current;
+        /// <summary>1.0: hasta qué altura (px) es "dentro de la tierra" en esa columna; por encima se ve el cielo.</summary>
+        public static int InsideUpTo(int x) => current != null && current.line != null && x >= 0 && x < current.line.Length ? current.line[x] : 0;
         private int[] line;          // hasta dónde llega el fondo en cada columna
         private Texture2D shown;
 

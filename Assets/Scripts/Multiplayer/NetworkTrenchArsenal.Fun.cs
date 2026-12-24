@@ -39,12 +39,13 @@ namespace Ratms.Networking
             W.MysteryBox => WeaponArt.MysteryBox(),
             W.HeliGrenade or W.HeliGun or W.Moab => WeaponArt.Radio(),
             W.Worm => WeaponArt.WormThumper(),
+            W.Vacuum => WeaponArt.Vacuum(), W.Rod => WeaponArt.Rod(),   // 1.0
             _ => null,
         };
 
         /// <summary>¿Se empuña apuntando (gira con la mira)?</summary>
         private static bool NewHeldAims(W id) => id == W.Roulette || id == W.Fireworks || id == W.Glue || id == W.ShrinkRay || id == W.GrowRay || id == W.Fan
-                                                 || id == W.RatCannon || id == W.Plunger;
+                                                 || id == W.RatCannon || id == W.Plunger || id == W.Vacuum || id == W.Rod;
 
         /// <summary>Las que se lanzan cargando (parábola de puntos).</summary>
         private static bool NewUsesTrajectory(W id) => id == W.Magnet || id == W.Foam || id == W.Glue || id == W.Hornets || id == W.Limpet || id == W.RatCannon;
@@ -140,6 +141,14 @@ namespace Ratms.Networking
                     if (!fireDown) return false;
                     FanServerRpc(dir);
                     endTurnIn = 4f;
+                    return true;
+                case W.Vacuum:
+                    if (!fireDown) return false;
+                    VacuumServerRpc(dir); endTurnIn = 5f;
+                    return true;
+                case W.Rod:
+                    if (!fireDown) return false;
+                    RodServerRpc(dir); endTurnIn = 5f;
                     return true;
                 case W.ShrinkRay:
                 case W.GrowRay:
@@ -882,7 +891,7 @@ namespace Ratms.Networking
                     break;
                 case 5:   // ¡por la culata!
                     Sfx.Play(Sfx.Id.SniperShot, 1f);
-                    Fx.MuzzleFlash(a, -b);
+                    Fx.MuzzleFlash(a, -b); WeaponFeel.Shot(a, -b, W.Roulette);
                     WorldDamagePopup.SpawnImpact(a + Vector2.up * 1.3f, "¡POR LA CULATA!", new Color(1f, 0.35f, 0.3f));
                     cam?.Shake(0.4f, 0.4f);
                     break;
@@ -926,6 +935,7 @@ namespace Ratms.Networking
                     Sfx.Play(Sfx.Id.BigExplosion, 0.7f);
                     Fx.MuzzleFlash(a, b);
                     Fx.Dust(a, b, 10);
+                    WeaponFeel.Shot(a, b, W.RatCannon);
                     WorldDamagePopup.SpawnImpact(a + Vector2.up * 0.8f, "¡FUEGO!", new Color(1f, 0.6f, 0.3f));
                     cam?.Shake(0.4f, 0.4f);
                     break;

@@ -93,7 +93,7 @@ namespace Ratms.Networking
         private int artVersion = -1;
         private bool lively;
         private static readonly Frame[] IdleOrder = { Frame.Idle0, Frame.Idle2, Frame.Idle3, Frame.Idle1, Frame.Idle4, Frame.Idle5 };
-        private void Redraw() => frames = GetFrames(Look.Pack(), Team, wound, splat, inj, Style);
+        private void Redraw() => frames = GetFrames(LookNow.Pack(), Team, wound, splat, inj, StyleNow);
 
         /// <summary>0.99: estilo (objetos de personalización) de esta rata.</summary>
         public RatStyle Style { get; private set; } = RatStyle.None;
@@ -509,6 +509,7 @@ namespace Ratms.Networking
             if (vis <= 0f) vis = 1f;
             sr.transform.localScale = new Vector3((1f + 0.22f * squash) * sx * vis / Mathf.Max(0.0001f, Mathf.Abs(ls.x)),
                                                   (1f - 0.18f * squash) * sy * vis / Mathf.Max(0.0001f, Mathf.Abs(ls.y)), 1f);
+            HatTick(); WeaponFeel.PoseBody(movement, sr.transform);   // 1.0: la coz
             ApplyEmote();   // 0.37
             Gore050Tick();  // 0.50: reguero, charco y tripas
         }

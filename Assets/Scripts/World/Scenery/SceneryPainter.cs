@@ -68,11 +68,43 @@ namespace Ratms.World.Scenery
             return list;
         }
 
+        /// <summary>
+        ///  1.0 — La tierra es una baldosa de 256×256 que se repite. En algunos ambientes un borde no
+        ///  casaba con el de enfrente y se veía un escalón de tono recto de lado a lado del mapa. Donde
+        ///  no casa (y solo ahí: los ladrillos ya encajan), el final se va deshaciendo a manchas en
+        ///  el reflejo del principio, como el resto de la tierra.
+        /// </summary>
+        public static void CloseSeams(Color32[] p)
+        {
+            const int N = 256, Band = 44;
+            if (p == null || p.Length != N * N) return;
+            static int Diff(Color32 a, Color32 b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
+            for (int axis = 0; axis < 2; axis++)
+            {
+                int At(int along, int across) => axis == 0 ? across * N + along : along * N + across;
+                long seam = 0, normal = 0;
+                for (int i = 0; i < N; i++)
+                {
+                    seam += Diff(p[At(i, N - 1)], p[At(i, 0)]);
+                    for (int k = 1; k < 9; k++) normal += Diff(p[At(i, k * 28)], p[At(i, k * 28 - 1)]);
+                }
+                if (seam * 8 < normal * 1.5f + N * 8 * 3) continue;
+                for (int d = 1; d < Band; d++)
+                    for (int i = 0; i < N; i++)
+                    {
+                        uint h = unchecked((uint)((i >> 1) * 73856093 ^ (d >> 1) * 19349663)); h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+                        float blot = Mathf.PerlinNoise(i * 0.09f + axis * 31f, d * 0.13f + 7f);
+                        if (blot * 0.8f + (h & 1023) / 1024f * 0.2f > 0.15f + 0.7f * d / Band) p[At(i, N - d)] = p[At(i, d)];
+                    }
+            }
+        }
+
         /// <summary>Colorea el mapa entero. Devuelve los colores (sólido = alfa 255, adornos = 254, aire = 0).</summary>
         public static Color32[] Paint(bool[] solid, int w, int h, int seed, SceneryTheme theme, List<Placed> pieces)
         {
             var px = new Color32[w * h];
             var ground = theme.Ground(new System.Random(seed ^ 0x6A0));
+            CloseSeams(ground.P);
             var skin = theme.Skin(new System.Random(seed ^ 0x5C1));
             var edge = theme.Edge;
             var dist = TerrainSkin.DistanceToAir(solid, w, h, 6);

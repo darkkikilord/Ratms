@@ -12,13 +12,17 @@ namespace Ratms.Networking
     /// </summary>
     public class WeaponSkin : MonoBehaviour
     {
+        /// <summary>1.0: los dibujos que cuelgan del prefab (para la coz y la recarga).</summary>
+        public SpriteRenderer Bazooka { get; private set; }
+        public SpriteRenderer Grenade { get; private set; }
+
         private void Start()
         {
             var bazooka = FindDeep(transform, "BazookaVisual");
             var fire = FindDeep(transform, "Firepoint");
             if (bazooka != null && bazooka.TryGetComponent<SpriteRenderer>(out var bsr))
             {
-                bsr.sprite = WeaponArt.Bazooka();
+                Bazooka = bsr; bsr.sprite = WeaponArt.Bazooka();
                 // Escala para que la boca del cañón caiga en el Firepoint.
                 float dist = fire != null ? Vector2.Distance(fire.position, bazooka.position) : 0.45f;
                 float k = Mathf.Clamp(dist / (WeaponArt.BazookaMuzzlePx / 32f), 0.5f, 1.4f);
@@ -28,7 +32,7 @@ namespace Ratms.Networking
             var grenade = FindDeep(transform, "GranadeVisual");
             if (grenade != null && grenade.TryGetComponent<SpriteRenderer>(out var gsr))
             {
-                gsr.sprite = WeaponArt.StickGrenade();
+                Grenade = gsr; gsr.sprite = WeaponArt.StickGrenade();
                 SetWorldScale(grenade, 0.75f);
             }
         }

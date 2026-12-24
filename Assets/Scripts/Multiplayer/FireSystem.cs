@@ -48,6 +48,41 @@ namespace Ratms.Networking
             if (instance == null) return;
             foreach (var f in instance.flames) into.Add(f.pos);
         }
+
+        // ------------------------------------------------------------ 1.0: la aspiradora
+        private static readonly List<Flame> tank = new();
+        public static int CountIn(Vector2 origin, Vector2 dir, float range)
+        {
+            if (instance == null) return 0;
+            int n = 0; var l = instance.flames;
+            for (int i = 0; i < l.Count; i++)
+            {
+                var p = l[i]; Vector2 d = p.pos - origin; float dist = d.magnitude;
+                if (dist > range || dist > 0.5f && Vector2.Dot(d / dist, dir) < 0.75f) continue;
+                n++;
+            }
+            return n;
+        }
+        /// <summary>(Todos) Lo de delante va hacia la boquilla; lo que llega, al depósito.</summary>
+        public static void Suck(Vector2 origin, Vector2 dir, float range)
+        {
+            if (instance == null) return;
+            var l = instance.flames;
+            for (int i = l.Count - 1; i >= 0; i--)
+            {
+                var p = l[i]; Vector2 d = p.pos - origin; float dist = d.magnitude;
+                if (dist > range || dist > 0.5f && Vector2.Dot(d / dist, dir) < 0.75f) continue;
+                if (dist < 0.55f) { tank.Add(p); l.RemoveAt(i); continue; }
+                p.vel = Vector2.Lerp(p.vel, -d / dist * 8f, 0.5f); p.stuck = false;
+                l[i] = p;
+            }
+        }
+        /// <summary>(Todos) Y fuera todo de golpe.</summary>
+        public static void Spit(Vector2 origin, Vector2 dir)
+        {
+            foreach (var p in tank) Spawn(origin + dir * 0.4f, (Vector2)(Quaternion.Euler(0f, 0f, Random.Range(-14f, 14f)) * dir) * Random.Range(7f, 12f), Mathf.Max(1.5f, p.life));
+            tank.Clear();
+        }
         private readonly List<SpriteRenderer> pool = new();
         private float nextDamageTick, nextBurnSound;
         private WaterDeathZone water;

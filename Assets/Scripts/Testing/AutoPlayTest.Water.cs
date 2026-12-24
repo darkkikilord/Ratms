@@ -121,7 +121,8 @@ namespace Ratms.Testing
                 yield return Capture("W04a_tnt_detonador");
                 yield return new WaitForSeconds(DeathBomb.Fuse - 0.9f);
                 yield return Capture("W04b_tnt_bum");
-                yield return new WaitForSeconds(1.2f);
+                yield return WaitFor(() => !tm.DeathBlastsPending, 8f, "que reviente la TNT", fatal: false);   // con el cómic delante, tarda más o menos según cuál toque
+                yield return new WaitForSeconds(0.4f);
                 int lost = neighbour != null ? n0 - neighbour.CurrentHealth.Value : 0;
                 Check($"TNT al morir → pendiente tras morir: {pending} · la vecina pierde {lost}", pending && lost > 0 && !tm.DeathBlastsPending,
                       "TNT al morir: no explota o no daña a la de al lado");

@@ -116,6 +116,7 @@ namespace Ratms.Networking
             if (!IsServer && rb != null)
                 rb.simulated = false;
 
+            if (Variant.Value == 0) WeaponFeel.Shot(transform.position, Vector2.zero, WeaponsMenuUI.WeaponId.Bazooka);   // 1.0: coz
             if (Variant.Value == 0) Sfx.Play(Sfx.Id.Launch);   // 1.0: lo que cae silba solo, según cae (EarSounds)
             // Obús de trinchera (o bomba de avión) que apunta a su trayectoria (local, en todos los clientes).
             ApplySkin();

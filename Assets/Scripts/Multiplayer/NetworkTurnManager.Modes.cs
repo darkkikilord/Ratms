@@ -64,6 +64,13 @@ namespace Ratms.Networking
                     {
                         float cx = terrain.transform.position.x + terrain.WorldSize.x * 0.5f;
                         var s = gen.GetSurfaceWorldPos(cx, 60);
+                        // 0.99.17: si el centro es una charca, la bandera va a la orilla más cercana (salía bajo el agua y ahogaba)
+                        float dry = (WaterDeathZone.Current != null ? WaterDeathZone.Current.SurfaceY : -999f) + 1.5f;
+                        for (float d = 1.5f; d < terrain.WorldSize.x * 0.45f && (!s.HasValue || s.Value.y < dry); d += 1.5f)
+                        {
+                            var a = gen.GetSurfaceWorldPos(cx - d, 20); if (a.HasValue && a.Value.y >= dry) { s = a; break; }
+                            var b = gen.GetSurfaceWorldPos(cx + d, 20); if (b.HasValue && b.Value.y >= dry) { s = b; break; }
+                        }
                         HillPos.Value = s.HasValue ? (Vector2)s.Value : new Vector2(cx, terrain.transform.position.y + terrain.WorldSize.y * 0.5f);
                     }
                     AnnounceClientRpc(Loc.Pack("¡REY DE LA COLINA!\nAcaba tu turno junto a la bandera ({0} puntos para ganar)", HillTarget), new Color(1f, 0.85f, 0.3f));

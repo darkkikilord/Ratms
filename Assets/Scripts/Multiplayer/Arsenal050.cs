@@ -16,7 +16,7 @@ namespace Ratms.Networking
     public static class Arsenal050
     {
         /// <summary>¿Es un arma de la 0.50?</summary>
-        public static bool IsNew(W id) => (int)id >= 51 && (int)id <= 75;
+        public static bool IsNew(W id) => (int)id >= 51 && (int)id <= 77;
 
         /// <summary>¿Ya está hecha? (las que no, no salen en el TAB ni en las cajas)</summary>
         public static bool Ready(W id) => !IsNew(id) || id switch
@@ -26,6 +26,7 @@ namespace Ratms.Networking
             W.RatCannon or W.Cart or W.Plunger or W.Limpet or W.MysteryBox => true,
             W.Jetpack => true,   // 0.84
             W.HeliGrenade or W.HeliGun or W.Moab or W.Worm => true,   // 0.99.6
+            W.Vacuum or W.Rod => true,   // 1.0
             _ => false,
         };
 
@@ -56,6 +57,8 @@ namespace Ratms.Networking
             W.HeliGun => "Helicóptero ametrallador",
             W.Moab => "MOAB",
             W.Worm => "Gusano de arena",
+            W.Vacuum => "Aspiradora de restos",
+            W.Rod => "Caña de pescar",
             _ => null,
         };
 
@@ -86,6 +89,8 @@ namespace Ratms.Networking
             W.HeliGun => "ESPACIO: pides un helicóptero por radio y lo pilotas tú. ← → vuela, W/S apunta y mantén ESPACIO para vaciar el cargador.",
             W.Moab => "Haz clic en el mapa: un avión suelta la madre de todas las bombas. Cráter enorme y radiación varios turnos. ¡Lejos de los tuyos! Solo sale en cajas.",
             W.Worm => "ESPACIO: montas un gusano gigante 5 segundos. Dirígelo con ← → y W/S: cava su túnel y arrolla a quien pille. ¡Ojo, que luego se derrumba!",
+            W.Vacuum => "W/S apunta y ESPACIO: se traga brazos, sangre, agua, fuego y nieve, y lo escupe todo de golpe. Cuanto más sucio esté el suelo, más pega.",
+            W.Rod => "W/S apunta y ESPACIO: engancha una rata, una caja o un brazo suelto y tira hacia ti. Si hay agua por el camino, la rata se cae en ella.",
             _ => null,
         };
 
@@ -114,6 +119,7 @@ namespace Ratms.Networking
             W.Jetpack => WeaponArt.Jetpack(),
             W.HeliGrenade or W.HeliGun or W.Moab => WeaponArt.Radio(),
             W.Worm => WeaponArt.WormThumper(),
+            W.Vacuum => WeaponArt.Vacuum(), W.Rod => WeaponArt.Rod(),
             _ => null,
         };
 
@@ -135,6 +141,7 @@ namespace Ratms.Networking
             W.ShrinkRay => 2, W.GrowRay => 2, W.RatCannon => 1, W.Cart => 1, W.Plunger => 2, W.Limpet => 1,
             W.Jetpack => 2,
             W.HeliGrenade => 1, W.HeliGun => 1, W.Worm => 1, W.Moab => 0,
+            W.Vacuum => 1, W.Rod => 1,
             W.MysteryBox => 0,   // como la bomba bíblica: solo en cajas
             _ => null,
         };
@@ -151,7 +158,7 @@ namespace Ratms.Networking
         /// <summary>Las de la 0.50 que ya existen (para las cajas).</summary>
         public static System.Collections.Generic.IEnumerable<W> ReadyIds()
         {
-            for (int i = 51; i <= 75; i++) if (Ready((W)i)) yield return (W)i;
+            for (int i = 51; i <= 77; i++) if (Ready((W)i)) yield return (W)i;
         }
     }
 }

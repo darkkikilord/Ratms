@@ -308,6 +308,7 @@ namespace Ratms.Networking
         {
             recoil = 1f;
             Fx.Casing(from, to.x > from.x ? -1f : 1f);   // 0.99.6
+            WeaponFeel.Shot(from, to - from, WeaponsMenuUI.WeaponId.MachineGun);
             BulletFx(from, to, hitRat);
         }
 
@@ -451,6 +452,7 @@ namespace Ratms.Networking
                     held.position = new Vector3(hand.x + back.x, hand.y + back.y, 0f);
                     held.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(fwd.y, fwd.x) * Mathf.Rad2Deg + (fwd.x >= 0f ? 1f : -1f) * 8f * recoil);
                     heldSr.flipY = fwd.x < 0f;
+                    WeaponFeel.Held(movement, heldSr, id);
                     // Piloto encendido del lanzallamas.
                     if (id == WeaponsMenuUI.WeaponId.Flamethrower && Random.value < 0.25f)
                         Fx.Sparks((Vector2)hand + fwd * 0.6f, 1, new Color(1f, 0.6f, 0.15f, 1f), 0.2f, 0.6f);

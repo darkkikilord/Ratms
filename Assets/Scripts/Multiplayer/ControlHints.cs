@@ -147,6 +147,8 @@ namespace Ratms.Networking
                         : w == WeaponsMenuUI.WeaponId.RatBomb ? T("ESPACIO: soltar la rata-bomba")
                         : w == WeaponsMenuUI.WeaponId.HeliGrenade || w == WeaponsMenuUI.WeaponId.HeliGun ? T("ESPACIO: llamar al helicóptero")
                         : w == WeaponsMenuUI.WeaponId.Worm ? T("ESPACIO: llamar al gusano")
+                        : w == WeaponsMenuUI.WeaponId.Vacuum ? T("ESPACIO: aspirar y escupir")
+                        : w == WeaponsMenuUI.WeaponId.Rod ? T("ESPACIO: lanzar el anzuelo")
                         : T("ESPACIO: disparar");
             bool noAim = w == WeaponsMenuUI.WeaponId.Dynamite || w == WeaponsMenuUI.WeaponId.Mine || w == WeaponsMenuUI.WeaponId.RatBomb;
             noAim |= w == WeaponsMenuUI.WeaponId.HeliGrenade || w == WeaponsMenuUI.WeaponId.HeliGun || w == WeaponsMenuUI.WeaponId.Worm;

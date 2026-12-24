@@ -68,6 +68,7 @@ namespace Ratms.Networking
             lastWeapon = w;
             if (w == W.None) return;
             popRat = rat.transform; popWeapon = w; popAt = Time.time;
+            WeaponFeel.Equip(rat, w);   // 1.0: cada una se carga a su manera
             Sfx.Play(Sfx.Id.Equip, rat.IsOwner ? 0.7f : 0.35f, 0.08f);
         }
 

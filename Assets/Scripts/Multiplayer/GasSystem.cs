@@ -33,6 +33,41 @@ namespace Ratms.Networking
                 l[i] = p;
             }
         }
+
+        // ------------------------------------------------------------ 1.0: la aspiradora
+        private static readonly List<Puff> tank = new();
+        public static int CountIn(Vector2 origin, Vector2 dir, float range)
+        {
+            if (instance == null) return 0;
+            int n = 0; var l = instance.puffs;
+            for (int i = 0; i < l.Count; i++)
+            {
+                var p = l[i]; Vector2 d = p.pos - origin; float dist = d.magnitude;
+                if (dist > range || dist > 0.5f && Vector2.Dot(d / dist, dir) < 0.75f) continue;
+                n++;
+            }
+            return n;
+        }
+        /// <summary>(Todos) Lo de delante va hacia la boquilla; lo que llega, al depósito.</summary>
+        public static void Suck(Vector2 origin, Vector2 dir, float range)
+        {
+            if (instance == null) return;
+            var l = instance.puffs;
+            for (int i = l.Count - 1; i >= 0; i--)
+            {
+                var p = l[i]; Vector2 d = p.pos - origin; float dist = d.magnitude;
+                if (dist > range || dist > 0.5f && Vector2.Dot(d / dist, dir) < 0.75f) continue;
+                if (dist < 0.55f) { if (p.sr != null) Destroy(p.sr.gameObject); tank.Add(p); l.RemoveAt(i); continue; }
+                p.vel = Vector2.Lerp(p.vel, -d / dist * 6f, 0.5f);
+                l[i] = p;
+            }
+        }
+        /// <summary>(Todos) Y fuera todo de golpe.</summary>
+        public static void Spit(Vector2 origin, Vector2 dir)
+        {
+            foreach (var p in tank) Spawn(origin + dir * 0.4f, (Vector2)(Quaternion.Euler(0f, 0f, Random.Range(-14f, 14f)) * dir) * Random.Range(4f, 8f), p.life, p.size);
+            tank.Clear();
+        }
         private Sprite soft;
         private float nextServerTick;
         private readonly Dictionary<NetworkHealth, float> lastHurt = new();

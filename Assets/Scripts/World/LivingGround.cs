@@ -109,6 +109,18 @@ namespace Ratms.World
             g.MeltAt(at, radius * 1.7f, 1f);
         }
 
+        /// <summary>Un golpe de aire (disparo, aspiradora): tumba la hierba hacia ese lado y no quema nada.</summary>
+        public static void Puff(Vector2 at, Vector2 dir, float reach, float k)
+        {
+            var g = instance; if (g == null || g.land == null) return;
+            for (int i = 0; i < g.grass.Count; i++)
+            {
+                var s = g.grass[i]; if (!s.alive) continue;
+                float m = (g.World(s.x, s.y) - at).magnitude; if (m > reach) continue;
+                s.vel += (dir.x >= 0f ? 1f : -1f) * (1f - m / reach) * 22f * k; g.grass[i] = s;
+            }
+        }
+
         // ================================================================= hierba
         private struct Blade { public float x, y, h, lean, bend, vel, burn, wide; public Color32 c; public bool alive; }
         private readonly List<Blade> grass = new();

@@ -549,6 +549,10 @@ namespace Ratms.World
             // del todo, aunque el ruido empuje el borde hacia fuera.
             float farOut = maxR + scorch;
             float farOutSq = farOut * farOut;
+            // 1.0: explosión ENTERRADA (tierra por encima en todo el ancho): el hueco acaba en
+            // bóveda. El embudo abierto es para poder salir al aire; aquí dejaba un techo recto.
+            int roofY = center.y + Mathf.CeilToInt(funnelTop) + 6, roofX = Mathf.RoundToInt(funnelMaxHalf * 0.6f);
+            bool buried = SolidOrOut(center.x, roofY) && SolidOrOut(center.x - roofX, roofY) && SolidOrOut(center.x + roofX, roofY);
 
             for (int y = ymin; y <= ymax; y++)
             {
@@ -585,6 +589,7 @@ namespace Ratms.World
                         // Menos ruido en el embudo: con el ruido entero, la anchura
                         // subía y bajaba con la altura y dejaba mini-voladizos.
                         float half = (funnelBaseHalf + (dy - funnelStartY)) * (1f + rNoise * 0.4f);
+                        if (buried) { float v = Mathf.Clamp01((dy - funnelStartY) / (funnelTop - funnelStartY)); half = funnelBaseHalf * 1.12f * Mathf.Sqrt(1f - v * v) * (1f + rNoise); }
                         outside = Mathf.Min(outside, Mathf.Abs(dx) - half);
                     }
 

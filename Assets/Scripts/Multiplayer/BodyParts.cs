@@ -126,6 +126,40 @@ namespace Ratms.Networking
             }
         }
 
+        // ------------------------------------------------------------ 1.0: la aspiradora
+        private static readonly List<Bit> tank = new();
+        public static int CountIn(Vector2 origin, Vector2 dir, float range)
+        {
+            if (instance == null) return 0;
+            int n = 0;
+            foreach (var b in instance.bits) { Vector2 d = b.pos - origin; float m = d.magnitude; if (b.fade < 0f && m < range && (m < 0.5f || Vector2.Dot(d / m, dir) > 0.75f)) n++; }
+            return n;
+        }
+        public static void Suck(Vector2 origin, Vector2 dir, float range)
+        {
+            if (instance == null) return;
+            foreach (var b in instance.bits)
+            {
+                if (b.sink >= 0f || b.fade >= 0f || b.sr == null || !b.sr.enabled) { if (b.sr != null && !b.sr.enabled) { b.pos = origin; b.vel = Vector2.zero; } continue; }
+                Vector2 d = origin - b.pos; float m = d.magnitude;
+                if (m > range || m > 0.5f && Vector2.Dot(-d / m, dir) < 0.75f) continue;
+                if (m < 0.55f) { b.sr.enabled = false; tank.Add(b); continue; }
+                b.vel = d / m * 8f + Vector2.up * 0.8f; b.spin = Random.Range(-600f, 600f); b.resting = false;
+            }
+        }
+        public static void Spit(Vector2 origin, Vector2 dir)
+        {
+            foreach (var b in tank)
+            {
+                if (b.sr == null) continue;
+                b.sr.enabled = true; b.pos = origin + dir * 0.4f; b.vel = (Vector2)(Quaternion.Euler(0f, 0f, Random.Range(-15f, 15f)) * dir) * Random.Range(8f, 14f);
+                b.spin = Random.Range(-900f, 900f); b.resting = false; b.bounces = 2; b.bleed = Mathf.Max(b.bleed, 0.5f);
+            }
+            tank.Clear();
+        }
+        /// <summary>SOLO PRUEBAS: suelo limpio.</summary>
+        public static void TestClear() { if (instance != null) for (int i = instance.bits.Count - 1; i >= 0; i--) instance.Remove(i); }
+
         private int CountFading()
         {
             int n = 0;

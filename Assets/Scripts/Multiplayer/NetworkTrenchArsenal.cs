@@ -314,6 +314,7 @@ namespace Ratms.Networking
                 heldSr.flipY = false;
                 heldSr.flipX = fwd.x < 0f;
             }
+            WeaponFeel.Held(movement, heldSr, id);   // 1.0
         }
 
         private void UpdateReticle(bool show)
@@ -956,6 +957,7 @@ namespace Ratms.Networking
             Sfx.Play(Sfx.Id.SniperShot, 1f, 0.05f);
             Vector2 d = (to - from).normalized;
             Fx.MuzzleFlash(from, d);
+            WeaponFeel.Shot(from, d, heldId);
             Fx.Sparks(to, 6, new Color(1f, 0.85f, 0.4f, 1f), 2f, 5f);
             if (hitRat && Fx.GoreOn) Fx.Blood(to, d, 1.2f);
             if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.12f, 0.15f);
@@ -967,7 +969,7 @@ namespace Ratms.Networking
         {
             switch (kind)
             {
-                case 0: Fx.MuzzleFlash(at, dir); Sfx.Play(Sfx.Id.Launch, 0.8f); if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.15f, 0.2f); break;
+                case 0: Fx.MuzzleFlash(at, dir); WeaponFeel.Shot(at, dir, WeaponsMenuUI.WeaponId.Mortar); Sfx.Play(Sfx.Id.Launch, 0.8f); if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.15f, 0.2f); break;
                 case 1: Sfx.Play(Sfx.Id.Swish, 0.9f); Fx.Sparks(at, 3, new Color(0.9f, 0.9f, 1f, 1f), 1f, 3f); break;
                 case 2: Sfx.Play(Sfx.Id.Dig, 0.6f, 0.15f); Fx.Dust(at, -dir, 5); break;
                 // 0.28

@@ -35,6 +35,7 @@ namespace Ratms.Networking
             ["waterballoon"] = new(W.WaterBalloon, 10), ["boomerang"] = new(W.Boomerang, 0), ["fan"] = new(W.Fan, 0), ["magnet"] = new(W.Magnet, 20),
             ["foamcan"] = new(W.Foam, 8), ["nest"] = new(W.Hornets, 0), ["cart"] = new(W.Cart, 0), ["mystery"] = new(W.MysteryBox, 0),
             ["jetpack"] = new(W.Jetpack, 0), ["dynamite"] = new(W.Dynamite, 12),
+            ["vacuum"] = new(W.Vacuum, -24, true, 1.05f), ["fishrod"] = new(W.Rod, -36, true, 1.05f),
         };
 
         public static F DrawHand(string key)

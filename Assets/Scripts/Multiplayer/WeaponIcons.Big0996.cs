@@ -43,6 +43,15 @@ namespace Ratms.Networking
                     f.Line(-17, -6, -8, -6, WormD, 0).Line(-17, 0, -7, -1, WormD, 0).Line(-12, 9, -7, 2, WormD, 0).Line(-3, 15, -3, 4, WormD, 0);
                     f.At(9, 4, -24, 0.42f); WormMouth(f);
                     Rat(f, Fur, Bone, 0.44f, -5, 18); break;
+                case W.Vacuum:
+                    f.At(0, 0, 24); f.Tube(-4, 14, 1, 2.6f, Steel, 2.6f).Poly(Dark, 2, 13, -2, 21, -7, 21, 9, 13, 4);
+                    f.Bar(-13, 8, -4, 11, 2, Gun, 2).Bar(-4, 11, 1, 6, 2, Gun, 2);
+                    f.Ell(-9, -1, 10, 9, Red, 4).Ell(-10, -1, 4.6f, 4.6f, Steel, 2).Ell(-10, -1, 2, 2, Dark, 1, false).Dot(-5, 5, White, 4);
+                    f.Extra(); f.At(0, 0); f.Ell(15, 15, 2, 2, Red).Ell(19, 11, 1.4f, 1.4f, Red).Bar(8, 17, 12, 19, 1.6f, Bone); break;
+                case W.Rod:
+                    f.At(-1, -1, 36); f.Bar(-20, 0, -9, 0, 2.6f, DWood, 2.4f).Bar(-9, 0, 22, 0, 1.6f, Wood, 0.8f).Box(-9, 0, 2, 5, Brass, 0.4f);
+                    f.Ell(-5, -4.4f, 4.4f, 4.4f, Steel, 2).Ell(-5, -4.4f, 1.6f, 1.6f, Red, 1, false).Bar(-5, -8, -2, -10, 1, Gun, 1);
+                    f.Extra(); f.At(0, 0); f.Line(17, 12, 17, -6, White, 3).Bar(17, -6, 17, -10, 1, Steel, 1).Ring(14.4f, -10, 2.6f, 1.4f, Steel, 180, 360).Ell(11, -14, 3.4f, 2.2f, Skin); break;
                 default: return null;
             }
             return f;

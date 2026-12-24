@@ -55,6 +55,12 @@ namespace Ratms.Networking
             "..oooo..");
 
         /// <summary>Gancho y campanilla para llamar al gusano.</summary>
+        /// <summary>1.0: la aspiradora y la caña (el dibujo bueno sale de <see cref="WeaponIcons"/>; esto da el tamaño).</summary>
+        public static Sprite Vacuum() => Make("vacuum", new Vector2(6f, 4f), 32f,
+            "...oooooo...........", "..oBBBBBBo..........", ".oBBBBBBBBo.......oo", ".oBBBBBBBBommmmmmomo", ".oBBBBBBBBommmmmmomo", ".oBBBBBBBBo.......oo", "..oBBBBBBo..........", "...oooooo...........");
+        public static Sprite Rod() => Make("fishrod", new Vector2(5f, 3f), 32f,
+            "..............................", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "...ommmo......................", "...ommmo......................", "....ooo.......................");
+
         public static Sprite WormThumper() => Make("thumper", new Vector2(3f, 1f), 32f,
             ".oooo..",
             "ommmmo.",

@@ -343,6 +343,7 @@ namespace Ratms.Testing
             int c0 = Hp();
             yield return Charge(W.RatCannon, diana().BodyCenter + Vector2.up * 1.6f, 0.75f);
             yield return new WaitForSeconds(0.35f);
+            { var b = rat.GetComponent<Rigidbody2D>(); var hs = new RaycastHit2D[6]; int n = b.Cast(new Vector2(side(), 0f), hs, 1.5f); Log($"(cañón: vel {b.linearVelocity} · viento/estado {b.constraints} · delante: {string.Join(", ", hs.Take(n).Select(q => q.collider.name + " a " + q.distance.ToString("0.00")))})"); }
             yield return Capture("F16_canon");
             yield return new WaitForSeconds(2.5f);
             float flew = Vector2.Distance(me.BodyCenter, p0);
@@ -354,7 +355,9 @@ namespace Ratms.Testing
             p0 = me.BodyCenter;
             int k0 = Hp();
             yield return Press(W.Cart);
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(0.3f);
+            { var b = rat.GetComponent<Rigidbody2D>(); var hs = new RaycastHit2D[6]; int n = b.Cast(new Vector2(side(), 0f), hs, 1.5f); Log($"(carrito: vel {b.linearVelocity} · montada {rat.CartOn.Value} · delante: {string.Join(", ", hs.Take(n).Select(q => q.collider.name + " a " + q.distance.ToString("0.00")))})"); }
+            yield return new WaitForSeconds(0.9f);
             yield return Capture("F17_carrito");
             yield return new WaitForSeconds(1.2f);
             rat.TestStopCart();   // que no se salga del campo de tiro

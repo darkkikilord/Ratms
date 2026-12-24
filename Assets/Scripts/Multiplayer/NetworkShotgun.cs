@@ -127,6 +127,7 @@ namespace Ratms.Networking
         private void ShotFxClientRpc(Vector2 from, Vector2 to, bool hitRat)
         {
             recoil = 1f;
+            WeaponFeel.Shot(from, to - from, WeaponsMenuUI.WeaponId.Shotgun);
             // Trazo del disparo que se desvanece en un instante
             var go = new GameObject("ShotTracer");
             var lr = go.AddComponent<LineRenderer>();
@@ -175,7 +176,8 @@ namespace Ratms.Networking
             float lift = (fwd.x >= 0f ? 1f : -1f) * 25f * kick;
             gun.position = new Vector3(hand.x + back.x, hand.y + back.y, transform.position.z);
             gun.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(fwd.y, fwd.x) * Mathf.Rad2Deg + lift);
-            gun.GetComponent<SpriteRenderer>().flipY = fwd.x < 0f;
+            var gunSr = gun.GetComponent<SpriteRenderer>(); gunSr.flipY = fwd.x < 0f;
+            WeaponFeel.Held(movement, gunSr, WeaponsMenuUI.WeaponId.Shotgun);
 
             if (!sight) return;
             Vector2 origin = Origin();

@@ -67,10 +67,12 @@ namespace Ratms.Networking
             Jetpack = 71,
             // 0.99.6
             HeliGrenade = 72, HeliGun = 73, Moab = 74, Worm = 75,
+            // 1.0
+            Vacuum = 76, Rod = 77,
         }
 
         /// <summary>Número de armas (tamaño del bloque de munición por equipo en la red).</summary>
-        public const int Count = 76;
+        public const int Count = 78;
 
         private struct WeaponEntry
         {
@@ -644,7 +646,7 @@ namespace Ratms.Networking
             ("Animales y trampas", new[] { WeaponId.RatBomb, WeaponId.RabidRat, WeaponId.GrannyRat, WeaponId.StinkRat, WeaponId.Mole, WeaponId.Worm, WeaponId.Stampede, WeaponId.Mine, WeaponId.GasCan, WeaponId.Cheese, WeaponId.Hornets }),
             ("Movimiento y obras", new[] { WeaponId.Rope, WeaponId.Jetpack, WeaponId.Teleport, WeaponId.SuperJump, WeaponId.Parachute, WeaponId.Shovel, WeaponId.Blowtorch, WeaponId.Drill, WeaponId.Sandbags, WeaponId.Girder, WeaponId.Foam }),
             ("Desde el cielo", new[] { WeaponId.AirStrike, WeaponId.Napalm, WeaponId.HeliGrenade, WeaponId.HeliGun, WeaponId.Moab, WeaponId.Pigeon, WeaponId.MineStrike, WeaponId.Anvil, WeaponId.Meteors, WeaponId.Earthquake, WeaponId.Geyser }),
-            ("Trucos sucios", new[] { WeaponId.Swap, WeaponId.TiedBalloon, WeaponId.Fan, WeaponId.Magnet, WeaponId.Glue, WeaponId.ShrinkRay, WeaponId.GrowRay, WeaponId.Plunger, WeaponId.MysteryBox }),
+            ("Trucos sucios", new[] { WeaponId.Swap, WeaponId.TiedBalloon, WeaponId.Fan, WeaponId.Magnet, WeaponId.Glue, WeaponId.ShrinkRay, WeaponId.GrowRay, WeaponId.Plunger, WeaponId.Vacuum, WeaponId.Rod, WeaponId.MysteryBox }),
             ("Agua, política y utilidades", new[] { WeaponId.WaterGun, WeaponId.WaterBalloon, WeaponId.Promise, WeaponId.Budget, WeaponId.Medkit, WeaponId.Scales, WeaponId.SelectRat, WeaponId.None }),
         };
 

@@ -26,7 +26,9 @@ namespace Ratms.Testing
             MatchRules.OverrideTurnSeconds = 60;
             MatchRules.OverrideSuddenDeathSeconds = 0f;
             MatchRules.Game = GameMode.Normal;
-            for (int i = 0; i < WormsTerrainShape.ShapeCount; i++)
+            // 1.0: -shapesFrom / -shapesTo para repartirla en dos procesos a la vez
+            int first = int.TryParse(GetArg("-shapesFrom"), out int sf) ? sf : 0, upTo = int.TryParse(GetArg("-shapesTo"), out int st) ? st : WormsTerrainShape.ShapeCount;
+            for (int i = first; i < upTo; i++)
             {
                 if (finished) yield break;
                 var shape = (MapShape)i;
@@ -67,6 +69,11 @@ namespace Ratms.Testing
                 CameraFollow.Instance?.ToggleOverview();
 
                 if (i == 0) yield return TestTerrainGuard(rats);
+                // 1.0: las nueve en paracaídas, repartidas a lo ancho: ninguna puede acabar en el mar, la lava o las arenas
+                var land = DestructibleTerrain.First; for (int k = 0; k < rats.Count; k++) rats[k].TestDropFrom((Vector2)land.transform.position + new Vector2(land.WorldSize.x * (k + 0.5f) / rats.Count, land.WorldSize.y + 1f));
+                var hp0 = rats.Select(r => r.Health.CurrentHealth.Value).ToList(); float drop0 = Time.time; yield return WaitFor(() => rats.All(r => r.Drop.Value == 0), 20f, "que aterricen", fatal: false); float took = Time.time - drop0; yield return new WaitForSeconds(1f);
+                int lost = rats.Count(r => r.Health.IsDead.Value), wet = rats.Count(r => !r.Health.IsDead.Value && r.Health.FeetY < water.SurfaceY), sick = rats.Where((r, k) => r.Health.CurrentHealth.Value < hp0[k]).Count(), lazy = rats.Sum(r => r.TestGaveUp);
+                Check($"Mapa {shape} → en paracaídas: {took:0.0} s · ráfagas {rats.Sum(r => r.TestGusts)} · muertas {lost} · mojadas {wet} · heridas {sick} · a su sitio {lazy}", lost + wet + sick + lazy == 0, $"Mapa {shape}: el paracaídas deja mal a alguna ({lost} muertas, {wet} mojadas, {sick} heridas, {lazy} atascadas)");
 
                 // Volver al menú para la siguiente forma.
                 TurnHUD.ExitToMenu();

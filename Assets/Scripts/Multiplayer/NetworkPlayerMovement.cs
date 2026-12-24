@@ -1376,6 +1376,7 @@ namespace Ratms.Networking
             // tierra, nada lo empujaría fuera y caería a través del mapa.
             velocityBeforeHit = rb.linearVelocity;   // 0.84: para el rebote de las ratas de goma
             if (IsOwner && WormFixedTick()) return;   // 0.99.6: montada en el gusano
+            if (IsOwner && DropFixedTick()) return;   // 1.0: en la avioneta o en paracaídas
             if (IsOwner && CarryFixedTick()) return;   // 1.0: se la lleva la gaviota o el tentáculo
             if (IsOwner) SnailRideTick();   // 1.0
             if (IsOwner) { UnstuckFromTerrain(); SwimFixedTick(); }

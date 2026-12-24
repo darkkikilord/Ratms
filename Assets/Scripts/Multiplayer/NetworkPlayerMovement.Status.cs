@@ -137,6 +137,7 @@ namespace Ratms.Networking
         {
             Status2LateUpdate();
             WormLateUpdate();   // 0.99.6
+            DropVisualTick();   // 1.0
             bool balloon = BalloonOn.Value && (health == null || !health.IsDead.Value);
             if (balloon && balloonSr == null)
             {

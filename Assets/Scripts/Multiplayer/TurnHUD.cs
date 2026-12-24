@@ -123,11 +123,12 @@ namespace Ratms.Networking
                 int team = tm.CurrentTeam.Value;
                 myTurn = rat != null && rat.IsOwner;
                 // 0.95: el texto solo se rehace si cambia el turno, la rata o el idioma
-                var key = (tm.InTransition.Value, tm.CurrentRatId.Value, myTurn, team, Ratms.UI.Loc.English);
+                var key = (tm.InTransition.Value, tm.CurrentRatId.Value, myTurn, team, Ratms.UI.Loc.English, tm.DropOn.Value);
                 if (whoText == null || !key.Equals(whoKey))
                 {
                     whoKey = key;
                     if (tm.InTransition.Value) whoText = Ratms.UI.Loc.T("— Cambiando de turno —");
+                    else if (tm.DropOn.Value) whoText = Ratms.UI.Loc.T("¡Paracaidistas al aire!");   // 1.0
                     else if (tm.CurrentRatId.Value == ulong.MaxValue || rat == null) whoText = Ratms.UI.Loc.T("Esperando para empezar...");
                     else
                     {
@@ -418,7 +419,7 @@ namespace Ratms.Networking
         // 0.95 — TEXTOS GUARDADOS: el HUD se dibuja dos veces por fotograma y antes
         // montaba todos sus textos cada vez (basura constante en partida).
         private string whoText, weaponText, clockText;
-        private (bool, ulong, bool, int, bool) whoKey;
+        private (bool, ulong, bool, int, bool, bool) whoKey;
         private (int, int, bool, bool, int) weaponKey;
         private (int, int, bool) clockKey;
         private readonly System.Collections.Generic.Dictionary<int, (int hp, int alive, string text)> teamTexts = new();

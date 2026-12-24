@@ -66,7 +66,7 @@ namespace Ratms.Networking
                 else if (TerrainGenerator.MatchShape == MapShape.Barco)
                     AnnounceClientRpc("¡EL BARCO HACE AGUA!\nEl mar sube cada turno", new Color(0.55f, 0.8f, 1f));
             }
-            if (!gameStarted || GameEnded.Value || Time.time < nextHazardTick) return;
+            if (!gameStarted || GameEnded.Value || DropOn.Value || Time.time < nextHazardTick) return;   // 1.0: nadie muere esperando a que salten las demás
             nextHazardTick = Time.time + 0.5f;
             foreach (var m in FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None))
             {

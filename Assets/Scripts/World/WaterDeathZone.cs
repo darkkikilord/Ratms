@@ -546,6 +546,7 @@ namespace Ratms.World
                 var hp = rat.GetComponent<NetworkHealth>();
                 if (hp == null) continue;
                 if (hp.IsDead.Value) continue;
+                if (rat.Drop.Value != 0) continue;   // 1.0: aún va en paracaídas
 
                 // 0.41: miramos los PIES (borde de abajo del collider), no el
                 // centro del cuerpo. Con el centro, una rata de pie en un fondo

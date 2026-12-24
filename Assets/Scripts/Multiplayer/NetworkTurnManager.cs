@@ -220,6 +220,7 @@ namespace Ratms.Networking
             StatsOnGameStart();
             ModesOnGameStart();
             StoryOnGameStart();   // 1.0: banderas, motes, fantasmas
+            if (DropOnGameStart()) return;   // 1.0: primero caen en paracaídas
             AdvanceTurnServer();
         }
 
@@ -320,7 +321,7 @@ namespace Ratms.Networking
             AwayUpdateServer();
             if (GameEnded.Value) return;
 
-            MatchTime.Value += Time.deltaTime;
+            if (!DropOn.Value) MatchTime.Value += Time.deltaTime;   // 1.0: el reloj arranca con el primer turno
             StoryTick();   // 1.0
             if (!SuddenDeath.Value && SuddenDeathAt.Value > 0f && MatchTime.Value >= SuddenDeathAt.Value)
             {

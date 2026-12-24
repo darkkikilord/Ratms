@@ -74,9 +74,11 @@ namespace Ratms.Testing
             for (int match = 1; match <= 2; match++)
             {
                 Log($"---- Partida {match} ----");
+                MatchRules.OverrideParachute = match == 1; MatchRules.OverrideMapShape = match == 1 ? Ratms.World.MapShape.Dibujado : Ratms.World.MapShape.Normal; DropPlane.TestJumps = new[] { 0.35f };   // 1.0
+                if (match == 1) StartCoroutine(WatchDrop("anfitrión"));
                 nm.SceneManager.LoadScene(gameScene, LoadSceneMode.Single);
                 NetworkTurnManager tm = null;
-                yield return WaitFor(() => SceneManager.GetActiveScene().name == gameScene && (tm = NetworkTurnManager.Instance) != null && tm.CurrentRatId.Value != ulong.MaxValue, 30f, "empezar la partida");
+                yield return WaitFor(() => SceneManager.GetActiveScene().name == gameScene && (tm = NetworkTurnManager.Instance) != null && tm.CurrentRatId.Value != ulong.MaxValue, 60f, "empezar la partida");
                 if (finished) yield break;
                 yield return new WaitForSeconds(1.5f);
                 Log("Anfitrión ve " + RatsDebug());
@@ -183,8 +185,8 @@ namespace Ratms.Testing
             yield return WaitFor(() => SceneManager.GetActiveScene().name == gameScene && NetworkTurnManager.Instance != null, 40f, "partida 1");
             if (finished) yield break;
             yield return new WaitForSeconds(1.5f);
-            Log("Cliente (partida 1) ve " + RatsDebug());
-            yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu", 40f, "volver a la sala");
+            Log("Cliente (partida 1) ve " + RatsDebug()); StartCoroutine(WatchDrop("cliente"));   // 1.0
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu", 80f, "volver a la sala");
             if (finished) yield break;
             yield return new WaitForSeconds(2f);
             Log("Cliente en la sala: " + RatsDebug() + $" · sala visible: {MultiplayerMenuController.Instance != null && MultiplayerMenuController.Instance.LobbyVisible}");

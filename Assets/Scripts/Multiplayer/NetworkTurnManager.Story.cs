@@ -66,7 +66,7 @@ namespace Ratms.Networking
         private void ExtrasClientRpc(int team, byte[] flag, string death, string win, string miss)
         {
             TeamFlag.SetTeam(team, flag, new[] { death, win, miss });
-            FlagPoles.Plant(team);
+            if (!DropOn.Value) FlagPoles.Plant(team);   // si caen en paracaídas, donde aterricen
         }
 
         // ============================================================== motes

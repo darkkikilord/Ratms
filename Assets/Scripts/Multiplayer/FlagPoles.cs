@@ -24,6 +24,13 @@ namespace Ratms.Networking
             if (lead != null) instance.Build(team, lead.transform.position);
         }
 
+        /// <summary>El equipo se va a la avioneta: su bandera se plantará donde caiga.</summary>
+        public static void Pull(int team)
+        {
+            if (instance == null) return;
+            for (int i = instance.poles.Count - 1; i >= 0; i--) if (instance.poles[i].team == team) { Destroy(instance.poles[i].root.gameObject); instance.poles.RemoveAt(i); }
+        }
+
         private void Build(int team, Vector2 at)
         {
             at.x -= 0.7f;

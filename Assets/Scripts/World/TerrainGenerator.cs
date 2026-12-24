@@ -336,7 +336,7 @@ namespace Ratms.World
 
         private Color32[] PaintWormsShape(out int[] heightLine)
         {
-            var shape = WormsTerrainShape.Build(width, height, seed, MatchShape);
+            var shape = MatchShape == MapShape.Dibujado ? DrawnMap.Build(DrawnMap.Match ?? DrawnMap.Skull(), width, height, seed) : WormsTerrainShape.Build(width, height, seed, MatchShape);
             if (Ratms.Networking.MatchRules.EffectiveGame == Ratms.Networking.GameMode.Fuertes) FortShape(shape.solid);
             // 0.90 — ESCENARIOS: piezas sólidas plantadas (determinista: misma semilla = mismo mapa)
             // y todo pintado con el tema del ambiente.

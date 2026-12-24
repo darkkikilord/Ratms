@@ -218,7 +218,8 @@ namespace Ratms.Networking
         //  0.32 — FORMA DEL MAPA ("Mapa" en las reglas)
         // ------------------------------------------------------------
         /// <summary>Opciones del selector: las formas (0-5) y "Al azar" (6).</summary>
-        public const int MapShapeChoices = Ratms.World.WormsTerrainShape.ShapeCount + 1;
+        public const int MapShapeRandom = Ratms.World.WormsTerrainShape.ShapeCount, MapShapeDrawn = MapShapeRandom + 1;   // 1.0: detrás de "al azar", el dibujado
+        public const int MapShapeChoices = MapShapeRandom + 2;
         /// <summary>Forma elegida (0-11) o 12 = al azar. PlayerPrefs "rule_shape2".</summary>
         public static int MapShapeSetting
         {
@@ -234,13 +235,13 @@ namespace Ratms.Networking
                 if (!PlayerPrefs.HasKey("rule_shape3"))
                 {
                     int old = PlayerPrefs.GetInt("rule_shape2", 0);
-                    PlayerPrefs.SetInt("rule_shape3", old >= 12 ? MapShapeChoices - 1 : old);
+                    PlayerPrefs.SetInt("rule_shape3", old >= 12 ? MapShapeRandom : old);
                 }
                 // 0.90: 18 formas; "al azar" pasa del 16 al 18 (rule_shape4)
                 if (!PlayerPrefs.HasKey("rule_shape4"))
                 {
                     int old = PlayerPrefs.GetInt("rule_shape3", 0);
-                    PlayerPrefs.SetInt("rule_shape4", old >= 16 ? MapShapeChoices - 1 : old);
+                    PlayerPrefs.SetInt("rule_shape4", old >= 16 ? MapShapeRandom : old);
                 }
                 return Mathf.Clamp(PlayerPrefs.GetInt("rule_shape4", 0), 0, MapShapeChoices - 1);
             }
@@ -255,6 +256,7 @@ namespace Ratms.Networking
             if (OverrideMapShape.HasValue) return OverrideMapShape.Value;
             if (Mode == MatchMode.Practice) return Ratms.World.MapShape.Normal;
             int s = MapShapeSetting;
+            if (s == MapShapeDrawn) return Ratms.World.MapShape.Dibujado;
             if (s < Ratms.World.WormsTerrainShape.ShapeCount) return (Ratms.World.MapShape)s;
             return (Ratms.World.MapShape)Random.Range(0, Ratms.World.WormsTerrainShape.ShapeCount);
         }
@@ -265,7 +267,7 @@ namespace Ratms.Networking
             6 => "Queso", 7 => "Trincheras", 8 => "Torres", 9 => "Puente", 10 => "Laberinto", 11 => "Volcán",
             12 => "Alcantarilla inundada", 13 => "Barco pirata", 14 => "Rascacielos", 15 => "Pirámide",
             16 => "Almacén", 17 => "Feria",
-            18 => "Al azar", _ => "Isla",
+            18 => "Al azar", 19 => "El tuyo", _ => "Isla",
         };
         public static string MapShapeDescription(int setting) => setting switch
         {
@@ -287,6 +289,7 @@ namespace Ratms.Networking
             16 => "Pilas de cajas, estanterías y un altillo: la trastienda del bar.",
             17 => "Tarimas, rampas y la vía rota de la montaña rusa.",
             18 => "Una forma distinta en cada partida.",
+            19 => "El que has dibujado tú. Si sale mal, ya sabes a quién reclamar.",
             _ => "La isla de siempre: colinas, túneles e islotes.",
         };
 
@@ -512,6 +515,16 @@ namespace Ratms.Networking
             set => PlayerPrefs.SetInt("rule_ghosts", value ? 1 : 0);
         }
         public static bool EffectiveGhosts => Ghosts;
+
+        /// <summary>1.0 — ENTRADA EN PARACAÍDAS: cada equipo elige dónde cae antes del primer turno.</summary>
+        public static bool Parachute
+        {
+            get => PlayerPrefs.GetInt("rule_chute", 1) == 1;
+            set => PlayerPrefs.SetInt("rule_chute", value ? 1 : 0);
+        }
+        public static bool? OverrideParachute;
+        /// <summary>Ni en práctica ni donde el sitio de salida es parte del modo.</summary>
+        public static bool EffectiveParachute => OverrideParachute ?? (Parachute && Mode != MatchMode.Practice && EffectiveGame != GameMode.Fuertes && EffectiveGame != GameMode.Minas);
 
         /// <summary>0.97 — CASTIGOS: el equipo que se queda sin ratas elige un modificador del Caos para los demás.</summary>
         public static bool Punish

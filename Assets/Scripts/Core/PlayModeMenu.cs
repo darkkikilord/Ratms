@@ -36,7 +36,7 @@ namespace Ratms.UI
                 if (step != 0) MatchRules.LocalTeams = 2 + ((teams - 2 + step + (MatchRules.MaxTeams - 1)) % (MatchRules.MaxTeams - 1));
             }
             y += 60f;
-            RulesEditor.Draw(new Rect(x, y, w, 0f), 48f, 60f);
+            RulesEditor.Draw(new Rect(x, y, w, 0f), 48f, 56f);
 
             // ---------------- La feria, tus ratas y los botones ----------------
             float rw = vw - pw, m = Mathf.Min(56f, rw * 0.07f), bw = Mathf.Min(620f, rw - m * 2f), bx = pw + (rw - bw) * 0.5f;
@@ -54,7 +54,7 @@ namespace Ratms.UI
             if (Flat.Button(new Rect(bx + bw * 0.62f + 8f, vh - 256f, bw * 0.38f - 8f, 72f), "Logros", false, 34, "jug_logros")) CareerOverlay.Open();   // 0.35
             if (Flat.Button(new Rect(bx, vh - 166f, bw, 118f), "¡A la trinchera!", false, 56, "jug_local", Flat.Tone.Red)) { PlayerPrefs.Save(); OnLocal?.Invoke(); }
 
-            if (back || (!CareerOverlay.IsOpen && !ChaosPicker.IsOpen && (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape || TrenchGUI.PadBack()))) { PlayerPrefs.Save(); OnBack?.Invoke(); }
+            if (back || (!CareerOverlay.IsOpen && !ChaosPicker.IsOpen && !MapStudio.IsOpen && (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape || TrenchGUI.PadBack()))) { PlayerPrefs.Save(); OnBack?.Invoke(); }
             TrenchGUI.End();
         }
     }
@@ -94,6 +94,7 @@ namespace Ratms.UI
                 if (step != 0) MatchRules.MapShapeSetting = (sh + step + MatchRules.MapShapeChoices) % MatchRules.MapShapeChoices;
                 y += rowH + 2f;
                 Flat.Txt(new Rect(r.x + 230f, y, r.width - 230f, 28f), MatchRules.MapShapeDescription(MatchRules.MapShapeSetting), Flat.Body, 22, Flat.Red, TextAnchor.MiddleLeft);
+                if (TrenchGUI.Button(new Rect(r.x, y - 2f, 222f, 30f), "Dibuja el tuyo")) MapStudio.Open();   // 1.0
                 y += gap - rowH + 26f;
             }
             if (ambience)
@@ -133,12 +134,12 @@ namespace Ratms.UI
                 y += gap;
             }
             {
-                // 0.30.2: a la derecha, "Niebla: sí/no" (apagada por defecto)
-                bool narrow = r.width < 760f;   // en la sala no caben juntas: la niebla, debajo
-                float fw = narrow ? r.width : 200f;
-                int ws = TrenchGUI.Stepper(new Rect(r.x, y, narrow ? r.width : r.width - fw - 10f, rowH), "Clima", Loc.T(MatchRules.WeatherName(MatchRules.EffectiveWeatherSetting)));
+                // 0.30.2: la niebla, debajo (apagada por defecto) · 1.0: y a su lado, el paracaídas
+                float fw = (r.width - 10f) * 0.5f;
+                int ws = TrenchGUI.Stepper(new Rect(r.x, y, r.width, rowH), "Clima", Loc.T(MatchRules.WeatherName(MatchRules.EffectiveWeatherSetting)));
                 if (ws != 0) MatchRules.WeatherSetting = MatchRules.NextWeatherSetting(ws);
-                if (narrow) y += gap;
+                y += gap;
+                MatchRules.Parachute = TrenchGUI.Check(new Rect(r.x, y, fw, rowH), "Entrada en paracaídas", MatchRules.Parachute);
                 bool fog = MatchRules.FogAllowed;
                 if (TrenchGUI.Check(new Rect(r.xMax - fw, y, fw, rowH), "Niebla", fog) != fog)
                 {

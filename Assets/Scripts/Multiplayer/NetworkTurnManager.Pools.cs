@@ -64,7 +64,7 @@ namespace Ratms.Networking
 
         private void DrownTick()
         {
-            if (WaterPools.Count == 0) { underSince.Clear(); return; }
+            if (WaterPools.Count == 0 || DropOn.Value) { underSince.Clear(); return; }
             foreach (var h in new List<NetworkHealth>(LivingRats()))
             {
                 Vector2 b = h.BodyCenter;

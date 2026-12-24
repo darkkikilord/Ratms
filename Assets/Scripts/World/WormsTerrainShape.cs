@@ -73,6 +73,9 @@ namespace Ratms.World
         Almacen,
         /// <summary>Feria: tarimas sobre postes, rampas y la vía de la montaña rusa.</summary>
         Feria,
+        // 1.0 (fuera de ShapeCount: al azar no sale)
+        /// <summary>El que dibuja el jugador: ver <see cref="DrawnMap"/>.</summary>
+        Dibujado,
     }
 
     public static partial class WormsTerrainShape

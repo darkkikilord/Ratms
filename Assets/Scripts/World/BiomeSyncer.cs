@@ -51,6 +51,10 @@ namespace Ratms.World
         private readonly NetworkVariable<byte> mapShapeNet = new(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        /// <summary>1.0: el mapa dibujado, en su código (vacío si se juega otro).</summary>
+        private readonly NetworkVariable<Unity.Collections.FixedString4096Bytes> drawnNet = new(default,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
         private BiomeType pickedBiome;
 
         public override void OnNetworkSpawn()
@@ -75,8 +79,16 @@ namespace Ratms.World
                 var shapePick = Ratms.Networking.MatchRules.PickMapShape();
                 Ratms.Networking.MatchRules.PairBiomeAndShape(ref pickedBiome, ref shapePick);
                 mapShapeNet.Value = (byte)shapePick;
+                if (shapePick == MapShape.Dibujado) drawnNet.Value = DrawnMap.ChosenCode();
                 Debug.Log($"[BiomeSyncer] Forma del mapa: {(MapShape)mapShapeNet.Value}");
             }
+            DrawnMap.SetMatch(drawnNet.Value.ToString());
+            drawnNet.OnValueChanged += (_, v) =>
+            {
+                if (IsServer) return;
+                DrawnMap.SetMatch(v.ToString());
+                if (TerrainGenerator.MatchShape == MapShape.Dibujado) ApplyBiome((BiomeType)biomeTypeNet.Value);
+            };
             TerrainGenerator.MatchShape = (MapShape)mapShapeNet.Value;
             mapShapeNet.OnValueChanged += (_, v) =>
             {

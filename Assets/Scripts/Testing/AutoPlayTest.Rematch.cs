@@ -53,6 +53,7 @@ namespace Ratms.Testing
         private IEnumerator RunRematchHost()
         {
             Log("Papel: REVANCHA ONLINE (anfitrión)");
+            NetworkTurnManager.TestSnail = true;
             OwnScreams.TestNoDisk = true; for (int i = 0; i < 4; i++) OwnScreams.Save(i, FakeBlob(i));   // 1.0: gritos inventados
             if (SlowMotion.Enabled) { StartCoroutine(WatchComic()); StartCoroutine(WatchMarks()); };
             MatchRules.OverrideRatsPerTeam = 1;
@@ -93,12 +94,14 @@ namespace Ratms.Testing
                     Log($"Turno del cliente con '{(theirs != null ? theirs.RatName.Value.ToString() : "?")}' en {start}");
                     int recv0 = ChatSystem.Received, emo0 = ChatSystem.EmotesPlayed;
                     float t0 = Time.time;
-                    bool sawDynamite = false;
+                    bool sawDynamite = false; float seenAt = 0f;
                     bool shot = false;
                     while (Time.time - t0 < 9f)
                     {
                         if (!shot && ChatSystem.EmotesPlayed > emo0) { shot = true; StartCoroutine(CaptureLater("R03_host_chat_emote", 0.5f)); }
-                        if (FindObjectsByType<NetworkGrenade>(FindObjectsSortMode.None).Any(g => g.IsDynamite.Value)) sawDynamite = true;
+                        // Vista ya la dinamita, se le quita la mecha: si no, revienta a su dueña y se acaba la partida a medias
+                        foreach (var g in FindObjectsByType<NetworkGrenade>(FindObjectsSortMode.None))
+                            if (g.IsDynamite.Value) { if (!sawDynamite) seenAt = Time.time; sawDynamite = true; if (Time.time > seenAt + 1.6f && g.IsSpawned) g.NetworkObject.Despawn(); }
                         yield return null;
                     }
                     // 0.37: el cliente ha escrito y hecho un emote al empezar su turno
@@ -112,6 +115,19 @@ namespace Ratms.Testing
                     Check($"Revancha → el anfitrión ve moverse al cliente: {moved:F2} u · ve su dinamita: {sawDynamite}",
                           moved > 0.4f && sawDynamite, "Revancha: el cliente no puede actuar o el anfitrión no lo ve");
                     yield return Capture("R02_host_revancha");
+                    // 1.0: la gaviota se lleva la rata del OTRO ordenador (la mueve él, la decide el anfitrión)
+                    if (theirs == null || theirs.Health.IsDead.Value) Log("(la rata del cliente ha muerto con su dinamita: sin gaviota)");
+                    else
+                    {
+                        yield return WaitFor(() => tm.CurrentRatId.Value != ulong.MaxValue, 15f, "un turno para la gaviota", fatal: false);
+                        tm.TestBeast = NetworkTurnManager.Beast.Gull; tm.TestEndTurnServer();
+                        yield return new WaitForSeconds(1f);
+                        yield return WaitFor(() => tm.CurrentRatId.Value != ulong.MaxValue, 15f, "el turno del aviso", fatal: false);
+                        tm.TestBeastVictim = theirs.NetworkObjectId; float gx = theirs.transform.position.x; tm.TestEndTurnServer();   // sea de quien sea el turno
+                        yield return new WaitForSeconds(BeastFx.GullPick + 1.2f); bool held = theirs.Carried; yield return Capture("R04_host_gaviota");
+                        yield return new WaitForSeconds(BeastFx.GullFlight + 0.8f);
+                        Check($"Gaviota online (anfitrión) → la lleva: {held} · {Mathf.Abs(theirs.transform.position.x - gx):0.0} u · caracol en {(SnailView.Current != null ? SnailView.Current.Position.x : 0f):0.00}", held && Mathf.Abs(theirs.transform.position.x - gx) > 5f, "Gaviota online: no se lleva la rata del otro");
+                    }
                     Finish(null);
                     yield break;
                 }
@@ -191,7 +207,9 @@ namespace Ratms.Testing
             ChatSystem.SendEmote(2);   // baile
             yield return new WaitForSeconds(0.6f);
             yield return Capture("R03_cliente_emote");
-            mine.TestInputX = 1f;
+            // Hacia donde haya tierra (en un mapa se tiró de cabeza al mar)
+            float Land(float dir) { float n = 0f; for (float d = 0.5f; d < 7f; d += 0.5f) { bool any = false; for (float y = 1.5f; y > -3f && !any; y -= 0.25f) any = Ratms.World.DestructibleTerrain.IsSolidAtWorld((Vector2)mine.transform.position + new Vector2(d * dir, y)); if (!any) break; n += 1f; } return n; }
+            mine.TestInputX = Land(1f) >= Land(-1f) ? 1f : -1f;
             yield return new WaitForSeconds(1.5f);
             mine.TestInputX = 0f;
             var weapons = mine.GetComponentInChildren<WeaponsMenuUI>();
@@ -207,7 +225,15 @@ namespace Ratms.Testing
                   ChatSystem.Received > before + 1 && ChatSystem.EmotesPlayed > emoBefore + 1, "Chat/emotes: el cliente no recibe la respuesta");
             yield return CheckScreams(NetworkManager.ServerClientId, new[] { 0, 1, 2, 3 });
             yield return Capture("R02_cliente_revancha");
-            yield return new WaitForSeconds(5f);
+            var local = FindLocalRat();
+            yield return WaitFor(() => local == null || local.Health.IsDead.Value || local.Carried, 22f, "la gaviota", fatal: false);
+            if (local != null && local.Carried)
+            {
+                float gx = local.transform.position.x; yield return new WaitForSeconds(1.2f); yield return Capture("R04_cliente_gaviota");
+                yield return new WaitForSeconds(BeastFx.GullFlight);
+                Check($"Gaviota online (cliente) → {Mathf.Abs(local.transform.position.x - gx):0.0} u · suelta: {!local.Carried} · caracol en {(SnailView.Current != null ? SnailView.Current.Position.x : 0f):0.00}", !local.Carried && Mathf.Abs(local.transform.position.x - gx) > 5f && SnailView.Current != null, "Gaviota online: el cliente no se mueve con ella");
+            }
+            yield return new WaitForSeconds(2f);
             Finish(null);
         }
     }

@@ -402,6 +402,7 @@ namespace Ratms.Networking
         {
             using var perfScope = Ratms.World.PerfProbe.Time("Efectos: explosión");   // 0.83: prueba de rendimiento
             var fx = I;
+            if (SnailView.Current != null) SnailView.Current.Scare(at, radius);   // 1.0
             WaterSystem.BlastPools(at, Mathf.Max(0.5f, radius));   // 0.99.3: los charcos saltan por los aires
             LavaPools.Splash(at, Mathf.Max(0.5f, radius));   // 0.99.7: y la lava
             BodyParts.Blast(at, Mathf.Max(0.5f, radius) * 1.5f);   // 0.42: los trozos de rata tirados salen volando

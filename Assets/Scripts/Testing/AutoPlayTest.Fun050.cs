@@ -398,6 +398,13 @@ namespace Ratms.Testing
             bool passed = false;
             for (float t = 0f; t < 3f && !passed; t += 0.1f) { passed = rat.HasLimpet.Value; yield return new WaitForSeconds(0.1f); }
             rat.TestInputX = null;
+            if (stuck && !passed)
+            {
+                // A estas alturas el mapa es un colador y a veces hay un socavón en medio: aquí se prueba la lapa, no el paseo
+                Log("(no ha llegado andando: la arrimo)");
+                rat.GetComponent<Rigidbody2D>().position = (Vector2)lm.transform.position + Vector2.right * 0.45f; rat.transform.position = lm.transform.position + Vector3.right * 0.45f;
+                for (float t = 0f; t < 2f && !passed; t += 0.1f) { passed = rat.HasLimpet.Value; yield return new WaitForSeconds(0.1f); }
+            }
             int hm0 = me.CurrentHealth.Value;
             for (int i = 0; i < 4 && rat.HasLimpet.Value; i++) { tm.TestLimpetTurnEnd(); yield return new WaitForSeconds(0.3f); }
             yield return new WaitForSeconds(0.6f);

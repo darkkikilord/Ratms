@@ -1371,6 +1371,8 @@ namespace Ratms.Networking
             // tierra, nada lo empujaría fuera y caería a través del mapa.
             velocityBeforeHit = rb.linearVelocity;   // 0.84: para el rebote de las ratas de goma
             if (IsOwner && WormFixedTick()) return;   // 0.99.6: montada en el gusano
+            if (IsOwner && CarryFixedTick()) return;   // 1.0: se la lleva la gaviota o el tentáculo
+            if (IsOwner) SnailRideTick();   // 1.0
             if (IsOwner) { UnstuckFromTerrain(); SwimFixedTick(); }
             // 0.50: estados raros (globo atado, pegada, carrito, cañón...) — NetworkPlayerMovement.Status.cs
             if (IsOwner && StatusFixedTick()) return;
@@ -1450,7 +1452,7 @@ namespace Ratms.Networking
             float targetVx = inputX * maxSpeed * Body.speed * ChaosSpeed * (health != null ? health.SpeedFactor : 1f) * (OnMud() ? 0.45f : 1f) * (InPool ? 0.65f : 1f);   // 0.50: barro · 0.99.3: agua
             float accel = Mathf.Abs(targetVx) > 0.01f ? moveAcceleration : moveDeceleration;
             // 0.30 NIEVE: cuesta arrancar y, sobre todo, frenar (la rata patina un poco).
-            if ((WeatherRules.Slippery || OnIce()) && HasFootContact()) accel *= Mathf.Abs(targetVx) > 0.01f ? 0.45f : 0.16f;   // 0.50: el hielo de la helada también
+            if ((WeatherRules.Slippery || OnIce() || OnSlime()) && HasFootContact()) accel *= Mathf.Abs(targetVx) > 0.01f ? 0.45f : 0.16f;   // 0.50: el hielo de la helada también
             float newVx = Mathf.MoveTowards(rb.linearVelocity.x, targetVx, accel * Time.fixedDeltaTime);
             Vector2 walkVel = new Vector2(newVx, rb.linearVelocity.y);
 

@@ -45,6 +45,7 @@ namespace Ratms.World.Scenery
             go.transform.SetParent(parent, false);
             var b = go.AddComponent<SceneryBackdrop>();
             b.Build(t);
+            shown = b;
             return b;
         }
 
@@ -174,6 +175,32 @@ namespace Ratms.World.Scenery
             sr.color = c;
             sr.transform.localPosition = new Vector3(x + w * 0.5f, y, 0f);
             sr.transform.localScale = new Vector3(w, h, 1f);
+        }
+
+        // ------------------------------------------------------------ 1.0: asomarse por detrás del monte
+        private static SceneryBackdrop shown;
+        private float ridge = -1f;
+        /// <summary>
+        ///  Un sitio entre las capas del paisaje para algo enorme que asoma: justo detrás del monte de
+        ///  delante. Da la altura de su cresta en el mundo, la escala de esa capa y el orden de dibujo.
+        /// </summary>
+        public static bool BehindHill(out float crestY, out float scale, out int order)
+        {
+            crestY = 0f; scale = 1f; order = FirstLayerOrder + 2;
+            if (shown == null || shown.layers.Count == 0) return false;
+            int i = Mathf.Min(2, shown.layers.Count - 1);
+            var v = shown.layers[i];
+            if (shown.ridge < 0f)
+            {
+                // La altura de la mitad de las columnas: ni un árbol ni un hueco cuentan
+                var tex = v.art.tex; var tops = new List<int>();
+                for (int x = 0; x < tex.W; x += 3) { int y = tex.H - 1; while (y > 0 && tex.P[y * tex.W + x].a < 128) y--; tops.Add(y); }
+                tops.Sort(); shown.ridge = tops[tops.Count / 3] / v.art.ppu;
+            }
+            scale = v.root.localScale.x;
+            crestY = v.root.position.y + shown.ridge * scale;
+            order = FirstLayerOrder + i * 3 - 1;
+            return true;
         }
 
         private static Sprite beam;

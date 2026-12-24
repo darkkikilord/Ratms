@@ -311,6 +311,7 @@ namespace Ratms.Networking
             ItemsUpdate();
             DeathBlastUpdate();   // 0.41: ratas muertas que revientan con TNT
             FunUpdate();          // 0.50
+            SnailUpdate();        // 1.0
             if (IsServer) PunishUpdateServer();   // 0.97: si nadie elige el castigo a tiempo, sale al azar
             if (!IsServer || !gameStarted || GameEnded.Value) return;
             AwayUpdateServer();
@@ -356,7 +357,7 @@ namespace Ratms.Networking
             if (wasRealTurn) SpectacleOnTurnEnd();   // 0.27: rayos de la tormenta
             if (wasRealTurn) FunOnTurnEnd(CurrentRatId.Value);   // 0.50: pegamento, lapa, climas...
             if (wasRealTurn) ChaosTurnEndServer();   // 0.84
-            if (wasRealTurn) MapEventsTurnEndServer();   // 0.98: topos, cocodrilos, la noria...
+            if (wasRealTurn && !BeastsTurnEndServer()) MapEventsTurnEndServer();   // 0.98: topos, cocodrilos, la noria...
             if (SuddenDeath.Value && wasRealTurn)
                 WaterRise.Value += MatchRules.SuddenDeathRisePerTurn;
 

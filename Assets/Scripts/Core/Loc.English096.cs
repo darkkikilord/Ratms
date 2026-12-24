@@ -230,6 +230,12 @@ namespace Ratms.UI
             ("Las tumbas tiemblan…", "The graves are shaking…"), ("La prensa hidráulica se ha vuelto loca…", "The hydraulic press has gone mad…"),
             ("Se convoca una votación sorpresa…", "A snap vote has been called…"), ("Un barril de cerveza se hincha…", "A beer keg is swelling…"),
             ("La noria chirría…", "The Ferris wheel is creaking…"), ("Algo se acerca…", "Something is coming…"),
+            // 1.0: bichos enormes
+            ("Alguien os mira detrás del monte… ¡no os juntéis!", "Something is watching from behind the hill… spread out!"),
+            ("Algo palpa la orilla… ¡lejos del agua!", "Something is feeling along the shore… stay away from the water!"),
+            ("Se oye una gaviota con hambre…", "You hear a hungry seagull…"), ("La gaviota se va con hambre", "The seagull leaves hungry"),
+            ("¡EL GATO!", "THE CAT!"), ("¡EL DEL FONDO!", "THE THING FROM BELOW!"), ("¡GAVIOTA LADRONA!", "THIEVING SEAGULL!"),
+            ("¡ZARPAZO!", "SWIPE!"), ("¡VEN AQUÍ!", "COME HERE!"), ("¡MÍO!", "MINE!"), ("pfff…", "pfff…"),
             ("¡TOPOS!", "MOLES!"), ("¡COCODRILOS!", "CROCODILES!"), ("¡SE QUEMA LA COCINA!", "THE KITCHEN'S ON FIRE!"), ("¡ALUD DE BASURA!", "RUBBISH SLIDE!"),
             ("¡AVALANCHA!", "AVALANCHE!"), ("¡TORMENTA DE ARENA!", "SANDSTORM!"), ("¡LOS MUERTOS SE LEVANTAN!", "THE DEAD ARE RISING!"),
             ("¡PRENSA HIDRÁULICA!", "HYDRAULIC PRESS!"), ("¡VOTACIÓN SORPRESA!", "SNAP VOTE!"), ("¡REVIENTA EL BARRIL DE CERVEZA!", "THE BEER KEG BURSTS!"),

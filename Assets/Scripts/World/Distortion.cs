@@ -74,6 +74,7 @@ namespace Ratms.World
                 sr.sprite = Quad();
                 sr.sharedMaterial = Mat();
                 sr.sortingLayerName = Layer;
+                sr.sortingOrder = -20;   // DEBAJO del agua y la lava: la foto del fondo no las lleva, y encima las borraba
                 pool.Add(sr);
             }
             var s = pool[i];

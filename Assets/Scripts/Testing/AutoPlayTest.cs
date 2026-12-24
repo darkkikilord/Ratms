@@ -200,6 +200,7 @@ namespace Ratms.Testing
             if (role == "modes") { yield return RunModes(); yield break; }
             if (role == "show") { yield return RunShow(); yield break; }
             if (role == "promo") { yield return RunPromo(); yield break; }
+            if (role == "trailer") { yield return RunTrailer(); yield break; }
             if (role == "crowd") { yield return RunCrowd(); yield break; }
             if (role == "perf") { yield return RunPerf(); yield break; }   // 0.83
             if (role == "lights" || role == "lightsperf") { yield return RunLights(role == "lightsperf"); yield break; }   // 0.99.2

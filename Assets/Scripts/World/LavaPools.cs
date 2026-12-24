@@ -315,6 +315,9 @@ namespace Ratms.World
             }
             if (Time.time >= nextQuench) { nextQuench = Time.time + 0.16f; Quench(); }
             if (Time.time >= nextGlow) { nextGlow = Time.time + 0.25f; Glow(); }
+            // El aire caliente dura un fotograma: hay que pedirlo en todos
+            var hotAir = TerrainFeatures050.LavaGlow;
+            for (int k = 0; k < hotAir.Count; k += 5) Distortion.Heat(hotAir[k] + Vector2.up * 0.7f, 1.3f, 0.8f);
         }
 
         private void Cool()
@@ -531,7 +534,6 @@ namespace Ratms.World
                     while (y > 0 && lava[y * W + x] != 0) y--;
                 }
             }
-            for (int k = 0; k < g.Count; k += 5) Distortion.Heat(g[k] + Vector2.up * 0.7f, 1.3f, 0.8f);
         }
     }
 }

@@ -53,7 +53,7 @@ namespace Ratms.Testing
         private IEnumerator RunRematchHost()
         {
             Log("Papel: REVANCHA ONLINE (anfitrión)");
-            NetworkTurnManager.TestSnail = true;
+            NetworkTurnManager.TestSnail = true; FakeTeam(4);
             OwnScreams.TestNoDisk = true; for (int i = 0; i < 4; i++) OwnScreams.Save(i, FakeBlob(i));   // 1.0: gritos inventados
             if (SlowMotion.Enabled) { StartCoroutine(WatchComic()); StartCoroutine(WatchMarks()); };
             MatchRules.OverrideRatsPerTeam = 1;
@@ -107,6 +107,7 @@ namespace Ratms.Testing
                     // 0.37: el cliente ha escrito y hecho un emote al empezar su turno
                     Check($"Chat y emotes en partida → mensajes nuevos {ChatSystem.Received - recv0} · emotes vistos {ChatSystem.EmotesPlayed - emo0}",
                           ChatSystem.Received > recv0 && ChatSystem.EmotesPlayed > emo0, "Chat/emotes: el anfitrión no ve lo del cliente");
+                    CheckExtras(1, 6);   // 1.0
                     yield return CheckScreams(NetworkManager.Singleton.ConnectedClientsIds.First(c => c != NetworkManager.Singleton.LocalClientId), new[] { 5, 6, -1, -1 });
                     ChatSystem.SendChat("¡Ni de broma, sarnoso!");
                     ChatSystem.SendEmote(1);
@@ -154,7 +155,7 @@ namespace Ratms.Testing
 
         private IEnumerator RunRematchClient()
         {
-            Log("Papel: REVANCHA ONLINE (cliente)");
+            Log("Papel: REVANCHA ONLINE (cliente)"); FakeTeam(6);
             OwnScreams.TestNoDisk = true; OwnScreams.Save(0, FakeBlob(5)); OwnScreams.Save(1, FakeBlob(6));
             if (SlowMotion.Enabled) { StartCoroutine(WatchComic()); StartCoroutine(WatchMarks()); };
             yield return new WaitForSeconds(3f);
@@ -198,7 +199,7 @@ namespace Ratms.Testing
             Log("Cliente (partida 2) ve " + RatsDebug());
             yield return WaitFor(() => IsMyTurn(nm), 40f, "mi turno en la revancha");
             if (finished) yield break;
-            var mine = tm.CurrentRat;
+            var mine = tm.CurrentRat; CheckExtras(0, 4);   // 1.0
             Log($"Cliente: mi turno · rata '{mine.RatName.Value}' MÍA={mine.IsOwner} · puedo moverla: {mine.CanControlNow} · CanAct en el servidor lo dirá la dinamita");
             // 0.37: primero chat y emote
             int before = ChatSystem.Received, emoBefore = ChatSystem.EmotesPlayed;

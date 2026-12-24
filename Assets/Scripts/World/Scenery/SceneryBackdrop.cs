@@ -230,6 +230,9 @@ namespace Ratms.World.Scenery
             return beam = SceneryTex.Sprite(p, 4f, new Vector2(0.5f, 1f));
         }
 
+        /// <summary>1.0: para fotos con la cámara movida a mitad de fotograma (la postal): el cielo mide lo que mide la cámara.</summary>
+        public void FitNow() => LateUpdate();
+
         private void LateUpdate()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: SceneryBackdrop.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)

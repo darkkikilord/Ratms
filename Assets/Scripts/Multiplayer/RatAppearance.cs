@@ -1374,6 +1374,7 @@ namespace Ratms.Networking
             if (wound > 0) DrawWounds(mat, shade, look, a, bob, snx, hy, wound);
             if (splat > 0) DrawSplatter(mat, shade, look, splat);
 
+            if (inj.sewn >> 48 != 0) DrawVeteran(pen, a, hx, hy, a.by + bob, (int)(inj.sewn >> 48));   // 1.0: cicatrices y medallas
             if (inj.stuck != 0) DrawStuck(pen, a, hx, hy, a.by + bob, inj.stuck);   // 1.0: lo que lleva clavado
 
             // --- A RASTRAS: sin patas, la panza va pegada al suelo ---

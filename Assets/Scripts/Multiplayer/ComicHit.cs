@@ -47,6 +47,8 @@ namespace Ratms.Networking
         public ComicRat victim, killer;       // killer = null si se ha matado sola
         public ComicRat[] jury;
         public string victimName = "", weaponName;
+        /// <summary>1.0: sus últimas palabras (vacío = una de las del juego).</summary>
+        public string words;
         public Sprite weapon;
         public bool victimRight = true;
         public DamageType type;
@@ -308,7 +310,7 @@ namespace Ratms.Networking
         // 5. Le da tiempo a pensar una última cosa
         private void DrawThought(float t, float slow, IFilm film)
         {
-            string s = Loc.T(Pick(Thoughts)), cut = s.Substring(0, Mathf.Max(3, Mathf.RoundToInt(s.Length * 0.6f))).TrimEnd() + "—";
+            string s = string.IsNullOrEmpty(words) ? Loc.T(Pick(Thoughts)) : words, cut = s.Substring(0, Mathf.Max(3, Mathf.RoundToInt(s.Length * 0.6f))).TrimEnd() + "—";
             bool broken = t > 0f;
             if (broken) film.Show(t, 1f + 1.1f * (1f - Soft(De(0.4f, 1f, t))));
             float q = Out(De(-slow * 0.75f, -slow * 0.75f + 0.2f, t));

@@ -102,7 +102,8 @@ namespace Ratms.Networking
             var c = new ComicHit
             {
                 kind = ComicHit.ForThisPc(kind), type = type, seed = (int)(h.NetworkObjectId * 7 + kind),
-                victimName = mv != null ? mv.RatName.Value.ToString() : "", victimRight = mv == null || mv.FacingRight,
+                words = GhostLife.LineOf(mv, TeamFlag.Death),   // 1.0: lo que su dueño ha escrito
+                victimName = mv != null ? mv.FullName : "", victimRight = mv == null || mv.FacingRight,
             };
             RatLook vl = look.Look; RatStyle vs = look.Style; Color32 vt = look.Team; int wound = look.WoundLevel; RatMarks inj = h.Marks;
             var kl = by != null ? by.GetComponent<RatAppearance>() : null;
@@ -207,14 +208,17 @@ namespace Ratms.Networking
         }
 
         /// <summary>0 = aún no se sabe, 1 = StandardRequest, 2 = SingleCameraRequest, 3 = Camera.Render.</summary>
-        private int renderWay;
+        private static int renderWay;
+
+        /// <summary>1.0: foto de la cámara para otros (el Queso Diario).</summary>
+        public static bool PhotoOf(Camera cam, RenderTexture to) => RenderCamera(cam, to);
 
         /// <summary>
         ///  Pinta la cámara en <paramref name="to"/>. Prueba las formas que tiene
         ///  URP (según versión y renderer, unas valen y otras no) y se queda con
         ///  la primera que funcione.
         /// </summary>
-        private bool RenderCamera(Camera cam, RenderTexture to)
+        private static bool RenderCamera(Camera cam, RenderTexture to)
         {
             if (renderWay == 0 || renderWay == 1)
             {

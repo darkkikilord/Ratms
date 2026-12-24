@@ -302,6 +302,7 @@ namespace Ratms.Networking
                 ulong chosen = prof != null && s < TeamProfile.Slots ? CustomRatArt.ServerResolve(owner, prof.looks[s]) : 0u;   // 0.50: dibujo propio
                 NetworkPlayerMovement.SpawnNextLook = chosen != 0 ? chosen : RatLook.Random(nameRng, bodies[r % bodies.Count]).Pack();
                 NetworkPlayerMovement.SpawnNextStyle = prof != null && s < TeamProfile.Slots && prof.styles[s].c != 0 ? prof.styles[s] : RandomStyle(nameRng);   // 0.99
+                if (prof != null && s < TeamProfile.Slots) NetworkPlayerMovement.SpawnNextStory = ((byte)(s + 1), prof.story[s].marks, prof.story[s].mote);   // 1.0
                 SpawnRat(owner, team, ratName, asPlayerObject: given.Add(owner));
             }
         }
@@ -376,6 +377,7 @@ namespace Ratms.Networking
                     ulong chosen = profile != null && r < TeamProfile.Slots ? CustomRatArt.ServerResolve(clientId, profile.looks[r]) : 0u;   // 0.50: dibujo propio
                     NetworkPlayerMovement.SpawnNextLook = chosen != 0 ? chosen : RatLook.Random(nameRng, bodies[r % bodies.Count]).Pack();
                     NetworkPlayerMovement.SpawnNextStyle = profile != null && r < TeamProfile.Slots && profile.styles[r].c != 0 ? profile.styles[r] : RandomStyle(nameRng);   // 0.99
+                    if (profile != null && r < TeamProfile.Slots) NetworkPlayerMovement.SpawnNextStory = ((byte)(r + 1), profile.story[r].marks, profile.story[r].mote);   // 1.0
                     SpawnRat(clientId, team, ratName, asPlayerObject: !playerObjectGiven);
                     playerObjectGiven = true;
                 }

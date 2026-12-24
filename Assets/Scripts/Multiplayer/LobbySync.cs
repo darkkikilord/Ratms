@@ -98,7 +98,10 @@ namespace Ratms.Networking
                 w.WriteValueSafe(d.names[i] ?? ""); w.WriteValueSafe(d.looks[i]);
                 w.WriteValueSafe(d.styles[i].a); w.WriteValueSafe(d.styles[i].b); w.WriteValueSafe(d.styles[i].c);   // 0.99
                 w.WriteValueSafe(d.styles[i].d); w.WriteValueSafe(d.styles[i].e);   // 1.0
+                w.WriteValueSafe(d.story[i].marks); w.WriteValueSafe(d.story[i].mote);
             }
+            for (int i = 0; i < 3; i++) w.WriteValueSafe(d.lines[i] ?? "");
+            bool flag = d.flag != null && d.flag.Length == TeamFlag.Bytes; w.WriteValueSafe(flag); if (flag) w.WriteBytesSafe(d.flag, TeamFlag.Bytes);
         }
 
         private static TeamProfile.Data ReadProfile(FastBufferReader r)
@@ -112,8 +115,11 @@ namespace Ratms.Networking
                 r.ReadValueSafe(out ulong l);
                 r.ReadValueSafe(out ulong sa); r.ReadValueSafe(out ulong sb); r.ReadValueSafe(out ulong sc);   // 0.99
                 r.ReadValueSafe(out ulong sd); r.ReadValueSafe(out ulong se);   // 1.0
+                r.ReadValueSafe(out ushort marks); r.ReadValueSafe(out byte mote); d.story[i] = (marks, mote);
                 d.names[i] = n; d.looks[i] = l; d.styles[i] = (sa, sb, sc, sd, se);
             }
+            for (int i = 0; i < 3; i++) { r.ReadValueSafe(out string l); d.lines[i] = TeamFlag.Clean(l); }
+            r.ReadValueSafe(out bool flag); if (flag) { var b = new byte[TeamFlag.Bytes]; r.ReadBytesSafe(ref b, TeamFlag.Bytes); d.flag = b; }
             return d;
         }
         // 0.51: icono de jugador (1 byte "tiene" + 128 bytes)
@@ -198,6 +204,8 @@ namespace Ratms.Networking
             var d = TeamProfile.Local();
             var sb = new System.Text.StringBuilder(d.team ?? "");
             for (int i = 0; i < TeamProfile.Slots; i++) sb.Append('|').Append(d.names[i]).Append(':').Append(d.looks[i]).Append(':').Append(d.styles[i].a).Append('.').Append(d.styles[i].b).Append('.').Append(d.styles[i].c).Append('.').Append(d.styles[i].d).Append('.').Append(d.styles[i].e);
+            for (int i = 0; i < TeamProfile.Slots; i++) sb.Append('|').Append(d.story[i].marks).Append('.').Append(d.story[i].mote);   // 1.0
+            sb.Append('|').Append(string.Join("|", d.lines)).Append('|').Append(d.flag != null ? System.Convert.ToBase64String(d.flag) : "");
             sb.Append("|icon:").Append(PlayerIcon.LocalSig);   // 0.51: el icono también se reenvía si cambia
             return sb.ToString();
         }

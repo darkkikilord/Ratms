@@ -54,6 +54,9 @@ namespace Ratms.World
             plainSky.sortingOrder = Scenery.SceneryBackdrop.SkyOrder;
         }
 
+        /// <summary>1.0: ver <see cref="Scenery.SceneryBackdrop.FitNow"/>.</summary>
+        public void FitNow() => LateUpdate();
+
         private void LateUpdate()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: BackgroundManager.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)

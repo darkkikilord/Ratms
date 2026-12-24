@@ -505,6 +505,14 @@ namespace Ratms.Networking
         public static bool? OverrideMapEvents;
         public static bool EffectiveMapEvents => OverrideMapEvents ?? MapEvents;
 
+        /// <summary>1.0 — FANTASMAS: online, quien se queda sin ratas sigue como fantasma y vota el tiempo.</summary>
+        public static bool Ghosts
+        {
+            get => PlayerPrefs.GetInt("rule_ghosts", 1) == 1;
+            set => PlayerPrefs.SetInt("rule_ghosts", value ? 1 : 0);
+        }
+        public static bool EffectiveGhosts => Ghosts;
+
         /// <summary>0.97 — CASTIGOS: el equipo que se queda sin ratas elige un modificador del Caos para los demás.</summary>
         public static bool Punish
         {

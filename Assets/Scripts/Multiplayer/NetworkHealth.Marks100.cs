@@ -22,7 +22,8 @@ namespace Ratms.Networking
         /// <summary>Ocho cosas clavadas de 8 bits: qué (4) y dónde (4). La más nueva, en los bits bajos.</summary>
         public readonly NetworkVariable<ulong> StuckNet = new(0);
 
-        public RatMarks Marks => new(Injuries.Value, SewnNet.Value, StuckNet.Value);
+        /// <summary>Los 16 bits de arriba de lo cosido son sus cicatrices y medallas (<see cref="Veterans"/>): se pueden esconder.</summary>
+        public RatMarks Marks => new(Injuries.Value, Veterans.Show ? SewnNet.Value : SewnNet.Value & 0xFFFFFFFFFFFFUL, StuckNet.Value);
         public bool TailLost => (Injuries.Value & 128) != 0;
 
         private RatAppearance lookRef;
@@ -54,6 +55,7 @@ namespace Ratms.Networking
             int slot = SlotOf(zone, zone == ZoneLegs ? LegsLost + 1 : zone == ZoneArms ? ArmsLost + 1 : 1);
             byte color = ColorIn(slot);
             SetSewn(slot, 0);
+            NetworkTurnManager.StoryLimb(this, KindOf(zone), LegsLost);   // 1.0: el mote
             NetworkTurnManager.Instance?.DropLimbsServer(this, new[] { KindOf(zone) }, new[] { color }, BodyCenter, 0f);
         }
 

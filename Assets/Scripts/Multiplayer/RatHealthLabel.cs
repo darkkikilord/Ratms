@@ -135,8 +135,10 @@ namespace Ratms.Networking
             nameCheckAt = Time.unscaledTime + 0.5f;
             if (nameMove == null) nameMove = GetComponent<NetworkPlayerMovement>();
             var raw = nameMove != null ? nameMove.RatName.Value : default;
-            if (cachedName != null && raw.Equals(cachedRaw)) return;
-            cachedRaw = raw;
+            // 1.0: el mote también cuenta (y si se ven o no)
+            byte mote = nameMove != null && Veterans.Show ? nameMove.MoteNet.Value : (byte)0;
+            if (cachedName != null && raw.Equals(cachedRaw) && mote == cachedMote) return;
+            cachedRaw = raw; cachedMote = mote;
             string currentName = DisplayName();
             if (currentName != cachedName)
             {
@@ -192,10 +194,15 @@ namespace Ratms.Networking
             string hex = "FFFFFF";
             if (move != null && !move.IsTestDummy && move.TeamIndex.Value >= 0)
                 hex = ColorUtility.ToHtmlStringRGB(RatAppearance.ColorForTeam(move.TeamIndex.Value));
-            return $"<size=65%><color=#{hex}>{name}</color></size>\n{hp}";
+            // 1.0: el mote va debajo y pequeño: en la misma línea, dos ratas juntas se tapaban el nombre.
+            // La línea vacía del final es para que la vida no se mueva de su sitio (el texto va centrado).
+            string mote = move != null && !move.IsTestDummy && move.MoteNet.Value > 0 && Veterans.Show ? Ratms.UI.Loc.T(Motes.Name(move.MoteNet.Value)) : null;
+            return mote == null ? $"<size=65%><color=#{hex}>{name}</color></size>\n{hp}"
+                 : $"<size=65%><color=#{hex}>{name}</color></size>\n<size=42%><color=#{hex}>{mote}</color></size>\n{hp}\n<size=42%> </size>";
         }
 
         /// <summary>Nombre que se muestra: el de la rata; si no tiene, el del jugador.</summary>
+        private byte cachedMote;
         private string DisplayName()
         {
             var move = GetComponent<NetworkPlayerMovement>();

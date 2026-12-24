@@ -187,6 +187,7 @@ namespace Ratms.Networking
             ModesOnSpawn();
             SpectacleOnSpawn();
             ChaosOnSpawn();   // 0.84
+            StoryOnSpawn();   // 1.0
         }
 
         public override void OnNetworkDespawn()
@@ -195,6 +196,7 @@ namespace Ratms.Networking
             ItemsOnDespawn();
             StatsOnDespawn();
             ChaosOnDespawn();   // 0.84
+            StoryOnDespawn();   // 1.0
             if (IsServer && NetworkManager.Singleton != null)
                 NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnected;
             if (Instance == this) Instance = null;
@@ -217,6 +219,7 @@ namespace Ratms.Networking
             ItemsOnGameStart();
             StatsOnGameStart();
             ModesOnGameStart();
+            StoryOnGameStart();   // 1.0: banderas, motes, fantasmas
             AdvanceTurnServer();
         }
 
@@ -318,6 +321,7 @@ namespace Ratms.Networking
             if (GameEnded.Value) return;
 
             MatchTime.Value += Time.deltaTime;
+            StoryTick();   // 1.0
             if (!SuddenDeath.Value && SuddenDeathAt.Value > 0f && MatchTime.Value >= SuddenDeathAt.Value)
             {
                 SuddenDeath.Value = true;
@@ -354,6 +358,7 @@ namespace Ratms.Networking
 
             bool wasRealTurn = CurrentRatId.Value != ulong.MaxValue;
             if (wasRealTurn && ModesOnTurnEnd(CurrentTeam.Value)) return;   // 0.25: la Colina puede acabar la partida
+            if (wasRealTurn) StoryTurnEnd();   // 1.0: motes, tiros fallados y lo que votan las muertas
             if (wasRealTurn) SpectacleOnTurnEnd();   // 0.27: rayos de la tormenta
             if (wasRealTurn) FunOnTurnEnd(CurrentRatId.Value);   // 0.50: pegamento, lapa, climas...
             if (wasRealTurn) ChaosTurnEndServer();   // 0.84

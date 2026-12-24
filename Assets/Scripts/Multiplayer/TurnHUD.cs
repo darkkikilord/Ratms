@@ -19,7 +19,7 @@ namespace Ratms.Networking
     ///  se escala con la resolución. Los estilos son PROPIOS (no tocamos
     ///  GUI.skin global, que afectaría a otros OnGUI como el menú de armas).
     /// </summary>
-    public class TurnHUD : MonoBehaviour
+    public partial class TurnHUD : MonoBehaviour
     {
         [Header("Apariencia")]
         [SerializeField] private Vector2 panelSize = new Vector2(440f, 138f);
@@ -131,7 +131,7 @@ namespace Ratms.Networking
                     else if (tm.CurrentRatId.Value == ulong.MaxValue || rat == null) whoText = Ratms.UI.Loc.T("Esperando para empezar...");
                     else
                     {
-                        string ratName = rat.RatName.Value.ToString();
+                        string ratName = rat.FullName;
                         // En partida local todas las ratas son "tuyas": decimos de qué equipo es el turno.
                         whoText = myTurn && !IsHotseat(tm)
                             ? Ratms.UI.Loc.F("¡TU TURNO!  ·  {0}", ratName)
@@ -339,6 +339,7 @@ namespace Ratms.Networking
         {
             RefreshTeamInfo();
             if (teamInfo.Count < 2) return;   // práctica: no hace falta
+            if (DrawFaces(tm, vw, vh)) return;   // 1.0: las caras; si no caben, las barras
             // 0.31: con más de 5 equipos (hasta 10) van en DOS columnas y barras
             // más cortas: una sola columna de 10 tapaba medio campo de batalla.
             bool twoCols = teamInfo.Count > 5;

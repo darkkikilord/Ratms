@@ -52,6 +52,7 @@ namespace Ratms.Networking
             TelemetryOnDamaged(vm, amount);   // 0.82
 
             var shooter = CurrentRat != null ? CurrentRat : LastTurnRat;
+            StoryHit(shooter, vm, amount);   // 1.0
             if (shooter == null || shooter.TeamIndex.Value == vm.TeamIndex.Value) return;   // el daño propio no puntúa
             StatsOf(shooter.TeamIndex.Value).dealt += amount;
             if (amount > bestHit)
@@ -67,6 +68,7 @@ namespace Ratms.Networking
             if (victim == null || victim.IsTestDummy) return;
             TelemetryOnKill(victim);   // 0.82
             if (shooter == null) return;
+            StoryKill(shooter, victim);   // 1.0
             if (shooter == victim || shooter.TeamIndex.Value == victim.TeamIndex.Value)
                 StatsOf(shooter.TeamIndex.Value).ownKills++;
             else

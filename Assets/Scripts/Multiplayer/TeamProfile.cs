@@ -72,6 +72,10 @@ namespace Ratms.Networking
             public readonly string[] names = new string[Slots];
             public readonly ulong[] looks = new ulong[Slots];
             public readonly (ulong a, ulong b, ulong c, ulong d, ulong e)[] styles = new (ulong, ulong, ulong, ulong, ulong)[Slots];   // 0.99
+            /// <summary>1.0: marcas y mote de cada una, bandera (null = la de siempre) y frases (morir, ganar, fallar).</summary>
+            public readonly (ushort marks, byte mote)[] story = new (ushort, byte)[Slots];
+            public byte[] flag;
+            public readonly string[] lines = { "", "", "" };
         }
 
         /// <summary>1.0 (pruebas): si es 0 o más, el equipo local sale con las ratas ya hechas, a partir de esa.</summary>
@@ -85,7 +89,8 @@ namespace Ratms.Networking
         public static Data Local()
         {
             var d = new Data { team = TeamName };
-            for (int i = 0; i < Slots; i++) { d.names[i] = RatName(i); d.looks[i] = Look(i); d.styles[i] = Style(i).Pack(); }
+            for (int i = 0; i < Slots; i++) { d.names[i] = RatName(i); d.looks[i] = Look(i); d.styles[i] = Style(i).Pack(); if (Veterans.Show) { var v = Veterans.Of(i); d.story[i] = (v.marks, v.mote); } }
+            var f = TeamFlag.LoadLocal(); d.flag = f != null ? TeamFlag.Pack(f) : null; for (int i = 0; i < 3; i++) d.lines[i] = TeamFlag.MyLine(i);   // 1.0
             if (TestPresets >= 0)   // solo en las pruebas: el equipo lleva ratas del creador
                 for (int i = 0; i < Slots; i++) { var (l, s) = TestRat(TestPresets + i); d.looks[i] = l; d.styles[i] = s.Pack(); }
             return d;

@@ -221,6 +221,15 @@ namespace Ratms.UI
                 enabled = false;
                 ss.OnClose = () => { enabled = true; };
             }
+            // 1.0: bandera, frases y veteranas
+            float fw = Wide(Loc.T("Bandera y frases"), Body, 32) + 48f, fx = gx + gw + 12f;
+            bool below = fx + fw > w - 16f; var fr = below ? new Rect(m + Mathf.Min(560f, w - m * 2f) + 12f, 161f, fw, 70f) : new Rect(fx, 54f, fw, 70f);
+            if (fr.xMax <= w - 8f && Button(fr, "Bandera y frases", false, 32, "tu_bandera", Tone.Red))
+            {
+                var fs = gameObject.AddComponent<FlagStudio>();
+                enabled = false;
+                fs.OnClose = () => { enabled = true; };
+            }
 
             // Equipo
             float ew = Mathf.Min(560f, w - m * 2f);

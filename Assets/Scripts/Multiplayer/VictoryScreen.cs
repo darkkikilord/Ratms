@@ -118,6 +118,7 @@ namespace Ratms.Networking
         {
             if (rootPanel != null) rootPanel.SetActive(true);
             Sfx.Play(Sfx.Id.Victory, 1f, 0f);
+            Veterans.OnMatchEnded();   // 1.0: las que siguen vivas guardan sus marcas
 
             ulong winnerId = cachedTurnManager.WinnerClientId.Value;
             bool isDraw = winnerId == ulong.MaxValue;

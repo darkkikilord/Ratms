@@ -600,7 +600,12 @@ namespace Ratms.Networking
                 SpawnNextLook = 0;
                 (StyleA.Value, StyleB.Value, StyleC.Value, StyleD.Value, StyleE.Value) = SpawnNextStyle;   // 0.99
                 SpawnNextStyle = (0, 0, 0, 0, 0);
+                // 1.0: su historia (veterana de «Mi equipo»)
+                ProfileSlot.Value = SpawnNextStory.slot; MoteNet.Value = SpawnNextStory.mote;
+                if (SpawnNextStory.marks != 0 && Health != null) Health.SewnNet.Value |= (ulong)SpawnNextStory.marks << 48;
+                SpawnNextStory = default;
             }
+            StorySpawn();   // 1.0
 
             // Re-resuelve las refs visuales por si el prefab las tiene mal cacheadas
             ResolveVisualReferences();

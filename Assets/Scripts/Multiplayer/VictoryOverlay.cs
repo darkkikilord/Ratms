@@ -118,7 +118,7 @@ namespace Ratms.Networking
             {
                 if (m == null || !m.IsSpawned || m.IsTestDummy || m.TeamIndex.Value != winnerTeam) continue;
                 var h = m.GetComponent<NetworkHealth>();
-                podium.Add(new Podium { look = m.LookCode.Value, style = m.Style, name = m.RatName.Value.ToString(), alive = h != null && !h.IsDead.Value });
+                podium.Add(new Podium { look = m.LookCode.Value, style = m.Style, name = m.FullName, alive = h != null && !h.IsDead.Value });
             }
             podium.Sort((a, b) => b.alive.CompareTo(a.alive));
             if (podium.Count > 4) podium.RemoveRange(4, podium.Count - 4);
@@ -127,6 +127,7 @@ namespace Ratms.Networking
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: VictoryOverlay.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            if (Newspaper.IsOpen) return;   // 1.0: está leyendo el periódico
             GUI.depth = -20;
             TrenchGUI.Begin(1360f, lastH + 20f);
             float now = Time.unscaledTime, age = now - shownAt;
@@ -141,7 +142,7 @@ namespace Ratms.Networking
             float rowStep = rows > 6 ? 36f : 46f;
             var recent = Career.UnlockedSince(now - (stats != null ? stats.seconds : 600f) - 10f);
             float tableH = 50f + Mathf.Max(rows, 2) * rowStep;
-            float w = 1320f, h = 230f + Mathf.Max(tableH, 330f) + 120f + (recent.Count > 0 ? 50f : 0f) + 100f;
+            float w = 1320f, h = 230f + Mathf.Max(tableH, 330f) + 120f + (recent.Count > 0 ? 50f : 0f) + 100f + 74f;
             if (Event.current.type == EventType.Repaint) lastH = h;
             var r = new Rect((TrenchGUI.VW - w) * 0.5f, (TrenchGUI.VH - h) * 0.5f, w, h);
             float s = Mathf.Lerp(0.9f, 1f, 1f - (1f - t) * (1f - t));
@@ -247,6 +248,10 @@ namespace Ratms.Networking
             // ---------- Botones ----------
             float by = r.yMax - 88f, bw = (r.width - 140f) * 0.5f;
             bool en = GUI.enabled;
+            // 1.0: recuerdos de la partida
+            bool card = winnerTeam >= 0;
+            if (TrenchGUI.Button(new Rect(r.x + 50f, by - 74f, card ? bw : r.width - 100f, 60f), "El Queso Diario")) Newspaper.Open(1, winnerTeam);
+            if (card && TrenchGUI.Button(new Rect(r.xMax - 50f - bw, by - 74f, bw, 60f), "Postal de la victoria")) Newspaper.Open(2, winnerTeam);
             GUI.enabled = rematchEnabled;
             if (TrenchGUI.Button(new Rect(r.x + 50f, by, bw, 62f), rematchLabel, big: true)) OnRematch?.Invoke();
             GUI.enabled = en;

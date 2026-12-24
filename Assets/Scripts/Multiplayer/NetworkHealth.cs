@@ -631,6 +631,8 @@ namespace Ratms.Networking
         // Último tipo de daño recibido (en cada cliente): para saber si la
         // muerte fue en el agua (salpicadura, sin lápida) o en tierra (lápida).
         private DamageType lastDamageType = DamageType.Generic;
+        /// <summary>1.0: de qué ha sido el último daño.</summary>
+        public DamageType LastType => lastDamageType;
         /// <summary>1.0: ¿lo último que le ha dado ha sido una explosión? (los oídos que pitan)</summary>
         public bool LastHitWasBlast => lastDamageType == DamageType.Explosion;
 
@@ -698,7 +700,7 @@ namespace Ratms.Networking
                 if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.25f, 0.35f);
                 Sfx.GoreDeath();   // 0.39: reventón + squelch + lluvia de gotas (¡qué gustazo!)
                 var mvD = GetComponent<NetworkPlayerMovement>();
-                Fx.Gravestone(b, mvD != null ? mvD.RatName.Value.ToString() : null, (int)(NetworkObjectId % 3), Epitaph());
+                Fx.Gravestone(b, mvD != null ? mvD.FullName : null, (int)(NetworkObjectId % 3), Epitaph());
                 SlowMotion.Trigger(b);   // la cámara se acerca
                 if (PlayerPrefs.GetInt("opt_laughs", 1) == 1)
                     WorldDamagePopup.SpawnImpact(b + Vector2.up * 1.3f, RatLines.Mix(DeathQuips, RatLines.MemeDeath), new Color(0.95f, 0.25f, 0.2f));

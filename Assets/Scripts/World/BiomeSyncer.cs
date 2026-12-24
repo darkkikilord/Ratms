@@ -151,6 +151,13 @@ namespace Ratms.World
             Debug.Log($"[BiomeSyncer] El clima cambia: {next}");
         }
 
+        /// <summary>1.0: (servidor) lo que han votado las muertas.</summary>
+        public void ServerSetWeather(Ratms.Networking.Weather w)
+        {
+            if (!IsServer) return;
+            weatherSince = Time.time; weatherNet.Value = (byte)w; Ratms.Networking.WeatherFx.Current = w;
+        }
+
         /// <summary>SOLO PRUEBAS: fuerza ya el cambio de clima (como si hubiera pasado el minuto).</summary>
         public void TestForceWeatherChange() => forceNow = true;
         private bool forceNow;

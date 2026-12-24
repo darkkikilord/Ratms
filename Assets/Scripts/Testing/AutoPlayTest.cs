@@ -181,6 +181,7 @@ namespace Ratms.Testing
             if (role == "items") { yield return RunItems(); yield break; }
             if (role == "mutil") { yield return RunMutilations(); yield break; }
             if (role == "peso") { yield return RunWeight(); yield break; }   // 1.0
+            if (role == "historia") { yield return RunStory(); yield break; }   // 1.0
             if (role == "vivo") { yield return RunLiving(); yield break; }   // 1.0
             if (role == "bichos") { yield return RunBeasts(); yield break; }   // 1.0
             if (role == "sonido") { yield return RunSound(); yield break; }   // 1.0

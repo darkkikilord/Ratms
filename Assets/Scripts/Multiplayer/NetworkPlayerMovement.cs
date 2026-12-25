@@ -720,6 +720,8 @@ namespace Ratms.Networking
         /// </summary>
         /// <summary>¿Puede controlar la rata AHORA? (dueño + su turno). Lo leen las armas.</summary>
         public bool CanControlNow => CanControl();
+        /// <summary>0.99.23: hacia dónde quiere andar (-1..1), aunque algo la pare.</summary>
+        public float WalkInput => inputX;
 
         /// <summary>
         ///  El terreno ha cambiado de forma (explosión): si estábamos aparcadas

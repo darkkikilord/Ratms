@@ -17,7 +17,7 @@ namespace Ratms.Networking
     ///  100 % local (cada PC tira sus trozos), así que no gasta red. Si hay
     ///  demasiados, los más viejos se desvanecen.
     /// </summary>
-    public class BodyParts : MonoBehaviour
+    public partial class BodyParts : MonoBehaviour
     {
         private class Bit
         {
@@ -29,6 +29,7 @@ namespace Ratms.Networking
             public int bounces;
             public bool resting;
             public float twitch, nextTwitch;   // 0.99.3: espasmos recién cortado
+            public float nextNudge, restFrom, nextStain, afloat; public int stain;   // 0.99.23
         }
 
         private const int Max = 260;
@@ -192,6 +193,7 @@ namespace Ratms.Networking
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
             var sea = WaterLevel();
+            FleshTick(dt);   // 0.99.23: patadas y moscas
             for (int i = bits.Count - 1; i >= 0; i--)
             {
                 var b = bits[i];
@@ -214,10 +216,16 @@ namespace Ratms.Networking
                 // EN EL AGUA: se hunde despacito y desaparece
                 if (b.sink < 0f && sea.HasValue && b.pos.y < sea.Value)
                 {
-                    b.sink = 2.5f;
+                    b.sink = 2.5f; b.afloat = b.radius > 0.1f ? Random.Range(6f, 10f) : 0f;   // 0.99.23: los grandes flotan un rato
                     b.vel *= 0.2f;
                     b.resting = false;
                     Fx.Splash(new Vector2(b.pos.x, sea.Value));
+                }
+                if (b.sink >= 0f && b.afloat > 0f && WaterDeathZone.Current != null)
+                {
+                    b.afloat -= dt; b.vel.x = Mathf.Lerp(b.vel.x, NetworkTurnManager.WindAcceleration * 0.1f - WaterDeathZone.Current.SlopeAt(b.pos.x) * 0.5f, dt);
+                    b.pos.x += b.vel.x * dt; b.pos.y = Mathf.Lerp(b.pos.y, WaterDeathZone.Current.WaveAt(b.pos.x) - b.radius * 0.4f, 1f - Mathf.Exp(-5f * dt)); b.rot += Mathf.Sin(Time.time * 1.5f + b.radius * 90f) * 22f * dt;
+                    b.vel.y = 0f; Apply(b); continue;
                 }
                 if (b.sink >= 0f)
                 {
@@ -232,6 +240,7 @@ namespace Ratms.Networking
 
                 if (b.resting)
                 {
+                    Bleeding(b, dt);   // 0.99.23
                     // 0.99.3: ESPASMOS: recién cortado, el trozo aún da tirones (cada vez más flojos)
                     if (b.twitch > 0f)
                     {
@@ -292,7 +301,7 @@ namespace Ratms.Networking
                     }
                     else if (n.y > 0.45f)
                     {
-                        b.vel = Vector2.zero; b.spin = 0f; b.resting = true;
+                        b.vel = Vector2.zero; b.spin = 0f; b.resting = true; b.restFrom = Time.time;
                     }
                     else
                     {

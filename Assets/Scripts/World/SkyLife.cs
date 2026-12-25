@@ -71,7 +71,7 @@ namespace Ratms.World
             float wind = WindFx.Wind01;
             drift += (0.55f + Mathf.Abs(wind) * 2.4f) * (wind < -0.02f ? -1f : 1f) * Time.deltaTime;
             float want = !outdoors || GameLights.Level >= 2 ? 0f : WeatherFx.Current switch { Weather.Despejado => 0.85f, Weather.Calor => 0.45f, Weather.Nieve => 0.4f, Weather.Helada => 0.5f, _ => 0f };
-            want *= 1f - Mathf.Clamp01(Night * 1.6f - 0.4f);
+            want *= (1f - Mathf.Clamp01(Night * 1.6f - 0.4f)) * (1f - Storm.Level);
             power = Mathf.MoveTowards(power, want, Time.deltaTime * 0.4f);
             Shader.SetGlobalVector(CloudId, new Vector4(drift, power, power * (1f - Night), 0.19f));
 
@@ -84,7 +84,7 @@ namespace Ratms.World
                 goal = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.95f, tm.MatchTime.Value / whole));
             }
             Night = outdoors ? (TestNight >= 0f ? goal : Mathf.MoveTowards(Night, goal, Time.deltaTime * 0.25f)) : 0f;
-            SceneryBackdrop.SetTint(Scenery);
+            SceneryBackdrop.SetTint(Scenery * Storm.Sky);
             Stars(outdoors); Lamps(outdoors && (TestNight >= 0f || (tm != null && tm.IsSpawned && tm.Dusk.Value)) && CanDusk(b.Value));
         }
 

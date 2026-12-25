@@ -177,7 +177,7 @@ namespace Ratms.World
             bool playing = bm != null && bm.Current != null;
             bool night = playing && WeatherFx.Current == Weather.Noche;
             Color goal = Color.white;
-            if (playing && (Level < 2 || night)) goal = (Level < 2 ? AmbientOf(bm.Current.type) : Color.white) * WeatherOf(WeatherFx.Current) * (Level < 2 ? SkyLife.Light : Color.white);   // 1.0: y anochece
+            if (playing && (Level < 2 || night)) goal = (Level < 2 ? AmbientOf(bm.Current.type) : Color.white) * WeatherOf(WeatherFx.Current) * Storm.Light * (Level < 2 ? SkyLife.Light : Color.white);   // 1.0: y anochece
             if (night) { goal.r = Mathf.Max(goal.r, 0.16f); goal.g = Mathf.Max(goal.g, 0.18f); goal.b = Mathf.Max(goal.b, 0.30f); }   // la negrura la pone NightOverlay
             goal.a = 1f;
             Ambient = playing ? Color.Lerp(Ambient, goal, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 4f)) : goal;

@@ -54,12 +54,10 @@ namespace Ratms.Networking
             foreach (var it in items.Values)
             {
                 if (it.gone || it.kind != ItemKind.Barrel) continue;
-                Vector2 c = it.pos + Vector2.up * 0.2f;
-                if (Mathf.Abs(at.x - c.x) > 0.35f || Mathf.Abs(at.y - c.y) > 0.45f) continue;
-                it.gone = true;
-                pendingBlasts.Add((Time.time + 0.4f, c));
-                RemoveItemClientRpc(it.id, "", Color.white);
-                return;   // RemoveItemClientRpc toca la colección en el host: salimos ya
+                Vector2 c = BarrelCenter(it);
+                if (it.boomAt > 0f || Mathf.Abs(at.x - c.x) > 0.48f || Mathf.Abs(at.y - c.y) > 0.6f) continue;
+                IgniteBarrelServer(it);   // 0.99.23: primero arde, y da tiempo a echar a correr
+                return;
             }
         }
     }

@@ -11,9 +11,9 @@ namespace Ratms.Networking
     ///  El daño lo decide SOLO el servidor (<see cref="ServerTick"/>): quien
     ///  respire el gas queda envenenado unos turnos y pierde algo de vida.
     /// </summary>
-    public class GasSystem : MonoBehaviour
+    public partial class GasSystem : MonoBehaviour
     {
-        private struct Puff { public Vector2 pos, vel; public float life, maxLife, size; public SpriteRenderer sr; }
+        private struct Puff { public Vector2 pos, vel; public float life, maxLife, size, seed, nextFit; public Vector4 fit; public SpriteRenderer sr, mid, top; }
 
         private static GasSystem instance;
         private readonly List<Puff> puffs = new();
@@ -68,7 +68,6 @@ namespace Ratms.Networking
             foreach (var p in tank) Spawn(origin + dir * 0.4f, (Vector2)(Quaternion.Euler(0f, 0f, Random.Range(-14f, 14f)) * dir) * Random.Range(4f, 8f), p.life, p.size);
             tank.Clear();
         }
-        private Sprite soft;
         private float nextServerTick;
         private readonly Dictionary<NetworkHealth, float> lastHurt = new();
 
@@ -116,13 +115,11 @@ namespace Ratms.Networking
         {
             var g = I;
             life *= WeatherRules.GasLife;   // 0.30: la lluvia disuelve el gas (igual en todos los PCs)
-            if (g.soft == null) g.soft = SoftCircle();
             var go = new GameObject("Gas");
             go.transform.SetParent(g.transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = g.soft;
-            sr.sortingOrder = 220;
-            g.puffs.Add(new Puff { pos = pos, vel = vel, life = life, maxLife = life, size = size, sr = sr });
+            int k = Random.Range(0, 6); sr.sprite = Fog(k); sr.sortingOrder = 218;
+            g.puffs.Add(new Puff { pos = pos, vel = vel, life = life, maxLife = life, size = size, seed = Random.value * 10f, sr = sr, mid = Layer(go.transform, 220, k + 1), top = Layer(go.transform, 221, k + 3) });
         }
 
         /// <summary>(Servidor) Crea una nube grande en <paramref name="at"/> y la reparte a todos.</summary>
@@ -155,17 +152,14 @@ namespace Ratms.Networking
                     puffs.RemoveAt(i);
                     continue;
                 }
-                p.vel += new Vector2(wind * 0.35f, 0.04f) * dt;   // el viento lo arrastra, sube despacio
-                p.vel *= Mathf.Exp(-1.2f * dt);
-                p.pos += p.vel * dt;
+                Settle(ref p, i, Mathf.Min(dt, 0.05f), wind);   // 0.99.23: pesa
                 float age = 1f - p.life / p.maxLife;
                 float grow = Mathf.Lerp(0.6f, 1.25f, Mathf.Clamp01(age * 3f));
-                float alpha = Mathf.Clamp01(p.life / 1.5f) * Mathf.Clamp01(age * 8f) * 0.55f;
-                p.sr.transform.position = new Vector3(p.pos.x, p.pos.y, -1f);
-                p.sr.transform.localScale = Vector3.one * p.size * grow * 2.2f;
-                p.sr.color = new Color(0.45f, 0.75f, 0.25f, alpha);
+                float alpha = Mathf.Clamp01(p.life / 1.5f) * Mathf.Clamp01(age * 8f) * 0.62f;
+                Paint(ref p, grow, alpha);
                 puffs[i] = p;
             }
+            if (puffs.Count > 0) CoughTick();
             if (puffs.Count == 0 && instance == this && lastHurt.Count > 0) lastHurt.Clear();
 
             var tm = NetworkTurnManager.Instance;
@@ -197,20 +191,5 @@ namespace Ratms.Networking
             }
         }
 
-        private static Sprite SoftCircle()
-        {
-            const int n = 48;
-            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            for (int y = 0; y < n; y++)
-                for (int x = 0; x < n; x++)
-                {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(n / 2f, n / 2f)) / (n / 2f);
-                    float a = Mathf.Clamp01(1f - d);
-                    float wobble = 0.8f + 0.2f * Mathf.PerlinNoise(x * 0.2f, y * 0.2f);
-                    t.SetPixel(x, y, new Color(1f, 1f, 1f, a * a * wobble));
-                }
-            t.Apply();
-            return Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n);
-        }
     }
 }

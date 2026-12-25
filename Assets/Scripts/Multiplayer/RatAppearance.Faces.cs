@@ -235,7 +235,8 @@ namespace Ratms.Networking
                 float fear = health != null ? Fear(health.BodyCenter) : 0f;
                 Face want = TestFaceOnly != Face.None ? TestFaceOnly
                     : fear > 0.55f ? Face.Panic : fear > 0.08f ? Face.Alert
-                    : Time.time >= eventFrom && Time.time < eventUntil ? eventFace : Face.None;
+                    : Time.time >= eventFrom && Time.time < eventUntil ? eventFace
+                    : health != null && Ratms.World.Storm.Nervous(health.BodyCenter, (int)movement.NetworkObjectId) ? Face.Gulp : Face.None;   // 0.99.23: el temporal
                 // El miedo entra al momento; para quitarse, espera un poco (que no parpadee)
                 bool worse = want == Face.Panic || Mood == Face.None || want != Face.None && want != Face.Alert;
                 if (want != Mood && (worse || Time.time > moodUntil))

@@ -23,7 +23,7 @@ namespace Ratms.Networking
     ///  Una llama que toca un BARRIL lo hace explotar (lo decide el servidor).
     /// </summary>
     [DefaultExecutionOrder(50)]
-    public class FireSystem : MonoBehaviour
+    public partial class FireSystem : MonoBehaviour
     {
         private const int MaxFlames = 240;
         private const float Gravity = 13f;
@@ -36,6 +36,7 @@ namespace Ratms.Networking
             public float life, maxLife, age, phase;
             public bool stuck;
             public float nextFx;
+            public float heat;   // 0.99.23: cuántas arden pegadas
         }
 
         private static FireSystem instance;
@@ -213,7 +214,8 @@ namespace Ratms.Networking
                 {
                     f.nextFx = Time.time + Random.Range(0.25f, 0.6f);
                     if (Random.value < 0.35f) Fx.Sparks(f.pos + Vector2.up * 0.1f, 1, new Color(1f, 0.7f, 0.2f, 1f), 0.6f, 1.6f);
-                    if (f.stuck) DestructibleTerrain.StainAtWorld(f.pos + Vector2.down * 0.05f, new Color32(30, 22, 18, 255), 1, 0.35f);
+                    if (f.stuck) DestructibleTerrain.StainAtWorld(f.pos + new Vector2(Random.Range(-0.2f, 0.2f), -0.06f), new Color32(20, 15, 14, 255), Random.Range(2, 4), 0.55f);
+                    if (f.stuck && Random.value < 0.3f + 0.6f * f.heat) Fx.FireSmoke(f.pos + Vector2.up * (0.3f + 0.7f * f.heat), f.heat);   // 0.99.23
                 }
                 flames[i] = f;
             }
@@ -228,7 +230,7 @@ namespace Ratms.Networking
             }
 
             var nm = NetworkManager.Singleton;
-            bool server = nm == null || !nm.IsListening || nm.IsServer;
+            bool server = nm == null || !nm.IsListening || nm.IsServer; Serving = server; if (server) FrontsTick();
             if (server && Time.time >= nextDamageTick)
             {
                 nextDamageTick = Time.time + DamageTick;
@@ -258,6 +260,7 @@ namespace Ratms.Networking
                     f.pos = p;
                     f.vel = Vector2.zero;
                     f.stuck = true;
+                    if (Serving) StartFront(p);   // 0.99.23
                 }
                 else
                 {
@@ -328,42 +331,6 @@ namespace Ratms.Networking
             if (tm != null && tm.IsSpawned) tm.BurningFxClientRpc(h.NetworkObjectId);
         }
 
-        // ============================================================
-        //  DIBUJO
-        // ============================================================
-        private void Draw()
-        {
-            while (pool.Count < flames.Count)
-            {
-                var go = new GameObject("Llama");
-                go.transform.SetParent(transform, false);
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sortingOrder = 70;
-                sr.sharedMaterial = Ratms.World.GameLights.Glow;
-                pool.Add(sr);
-            }
-            for (int i = 0; i < pool.Count; i++)
-            {
-                var sr = pool[i];
-                if (i >= flames.Count)
-                {
-                    if (sr.enabled) sr.enabled = false;
-                    continue;
-                }
-                var f = flames[i];
-                if (!sr.enabled) sr.enabled = true;
-                int frame = (int)((Time.time + f.phase) * 12f);
-                sr.sprite = WeaponArt.Flame(frame);
-                // Crece al prender y encoge al apagarse.
-                float lifeT = Mathf.Clamp01(f.life / Mathf.Max(0.01f, f.maxLife));
-                float grow = Mathf.Clamp01(f.age * 6f);
-                float s = (0.55f + 0.75f * Mathf.Sqrt(lifeT)) * grow;
-                float flick = 1f + 0.12f * Mathf.Sin((Time.time + f.phase) * 23f);
-                sr.transform.position = new Vector3(f.pos.x, f.pos.y - 0.03f, 0f);
-                sr.transform.localScale = new Vector3(s * flick, s * (2f - flick), 1f);
-                sr.flipX = (frame / 3) % 2 == 0;
-                sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(lifeT * 4f));
-            }
-        }
+        private bool Serving = true;
     }
 }

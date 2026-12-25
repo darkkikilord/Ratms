@@ -5,6 +5,7 @@ namespace Ratms.UI
     {
         private static System.Collections.Generic.IEnumerable<(string es, string en)> English100() => new (string, string)[]
         {
+            ("¡Cof, cof!", "Cough, cough!"),
             ("Bandera y frases", "Flag and lines"), ("Al morir", "On dying"), ("Al ganar", "On winning"), ("Al fallar", "On missing"),
             ("Decidle a mi queso que lo quería", "Tell my cheese I loved it"), ("Era un disparo de aviso", "That was a warning shot"), ("¡Ni un queso atrás!", "No cheese left behind!"),
             ("Ya hechas", "Ready-made"), ("El primer color es el de tu equipo en cada partida.", "The first colour is your team's colour in each match."), ("Qué dicen tus ratas", "What your rats say"),

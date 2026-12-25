@@ -125,6 +125,9 @@ namespace Ratms.Networking
             public bool landed, gone;
             public GameObject view;          // dibujo local
             public GameObject chute;
+            // 0.99.23: barriles que ruedan y arden, cajas con peso
+            public float ang, vx, boomAt, nextFx, nextHiss, squash, squashVel, bornAt; public bool rolling;
+            public SpriteRenderer body; public BoxCollider2D box; public NetworkPlayerMovement pusher; public HashSet<NetworkHealth> hit;
         }
 
         private readonly Dictionary<int, Item> items = new();
@@ -339,35 +342,31 @@ namespace Ratms.Networking
         [ClientRpc]
         private void SpawnItemClientRpc(int id, byte kind, byte content, Vector2 at)
         {
-            var it = new Item { id = id, kind = (ItemKind)kind, content = content, pos = at };
+            var it = new Item { id = id, kind = (ItemKind)kind, content = content, pos = at, bornAt = Time.time };
             it.view = new GameObject(it.kind == ItemKind.Barrel ? "Barril" : "Caja");
             it.view.transform.position = at;
-            var sr = it.view.AddComponent<SpriteRenderer>();
-            Ratms.World.GameLights.Light(sr);
-            sr.sprite = it.kind switch
+            if (it.kind != ItemKind.Barrel)
             {
-                ItemKind.Barrel => WeaponArt.Barrel(),
-                ItemKind.HealthCrate => WeaponArt.HealthCrate(),
-                _ => WeaponArt.WeaponCrate(),
-            };
-            sr.sortingOrder = 45;
+                var sr = it.view.AddComponent<SpriteRenderer>();
+                Ratms.World.GameLights.Light(sr);
+                sr.sprite = ItemArt.Crate(it.kind == ItemKind.HealthCrate);
+                sr.sortingOrder = 45;
+            }
             if (it.kind == ItemKind.WeaponCrate && IsLegendary(content)) it.view.AddComponent<LegendaryGlow>();   // 0.98: dorada y con chispas
             if (it.kind == ItemKind.Barrel)
             {
                 // Sólido: las ratas pueden subirse y los misiles chocan contra él.
-                var box = it.view.AddComponent<BoxCollider2D>();
-                box.size = new Vector2(10f / 32f, 13f / 32f);
-                box.offset = new Vector2(0f, 7f / 32f);
+                DressBarrel(it);
                 it.landed = DestructibleTerrain.IsSolidAtWorld(at + Vector2.down * 0.06f);
             }
             else
             {
                 it.chute = new GameObject("Paracaídas");
                 it.chute.transform.SetParent(it.view.transform, false);
-                it.chute.transform.localPosition = new Vector3(0f, 12f / 32f, 0f);
+                it.chute.transform.localPosition = new Vector3(0f, 19f / 32f, 0f);
                 var csr = it.chute.AddComponent<SpriteRenderer>();
                 Ratms.World.GameLights.Light(csr);
-                csr.sprite = WeaponArt.Parachute();
+                csr.sprite = ItemArt.Chute();
                 csr.sortingOrder = 44;
             }
             items[id] = it;
@@ -387,9 +386,8 @@ namespace Ratms.Networking
         {
             if (!items.TryGetValue(id, out var it)) return;
             it.gone = true;
-            if (!string.IsNullOrEmpty(popup))
-                WorldDamagePopup.SpawnImpact(it.pos + Vector2.up * 0.7f, popup, color);
-            if (it.kind != ItemKind.Barrel) Sfx.Play(Sfx.Id.Squeak, 0.4f, 0.3f);
+            if (it.kind == ItemKind.Barrel) BarrelGone(it);
+            else CrateGone(it, popup, color);
             DestroyView(it);
             items.Remove(id);
         }
@@ -408,28 +406,32 @@ namespace Ratms.Networking
             foreach (var it in items.Values)
             {
                 if (it.gone) continue;
+                if (it.kind == ItemKind.Barrel) { BarrelTick(it, dt); continue; }
                 bool ground = DestructibleTerrain.IsSolidAtWorld(it.pos + Vector2.down * 0.04f);
                 if (ground)
                 {
-                    if (!it.landed) { it.landed = true; it.fall = 0f; if (it.chute != null) Destroy(it.chute); }
+                    if (!it.landed) { CrateLanded(it); it.landed = true; it.fall = 0f; }
                 }
                 else
                 {
                     it.landed = false;
                     bool chute = it.chute != null;
-                    it.fall = chute ? 1.6f : Mathf.Min(it.fall + 15f * dt, 12f);
+                    it.fall = chute ? 2.1f : Mathf.Min(it.fall + 15f * dt, 12f);
                     it.pos += Vector2.down * it.fall * dt;
                     if (chute) it.pos.x += WindAcceleration * 0.12f * dt;   // el viento mece el paracaídas
                 }
                 if (it.view != null)
                 {
                     it.view.transform.position = it.pos;
+                    CrateSquash(it, dt);
                     if (it.chute != null)
                         it.chute.transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 2.2f + it.id) * 8f);
                 }
             }
 
+            PushTick();
             if (!IsServer) return;
+            BarrelsServerTick();
 
             // --- Explosiones pendientes (barriles en cadena) ---
             for (int i = pendingBlasts.Count - 1; i >= 0; i--)
@@ -526,12 +528,12 @@ namespace Ratms.Networking
         {
             if (GasSystem.Any) ServerSpark(at, radius);   // 0.99.21: el gas arde
             HangsBlast(at, radius);
-            var hit = new List<Item>();
+            var hit = new List<Item>(); var shaken = new List<Item>();
             foreach (var it in items.Values)
             {
                 if (it.gone) continue;
-                Vector2 c = it.pos + Vector2.up * 0.2f;
-                if (Vector2.Distance(c, at) > radius + 0.35f) continue;
+                bool drum = it.kind == ItemKind.Barrel; Vector2 c = drum ? BarrelCenter(it) : it.pos + Vector2.up * 0.25f;
+                if (Vector2.Distance(c, at) > radius + 0.35f) { if (drum) shaken.Add(it); continue; }
                 it.gone = true;
                 hit.Add(it);
             }
@@ -539,9 +541,10 @@ namespace Ratms.Networking
             foreach (var it in hit)
             {
                 if (it.kind == ItemKind.Barrel || it.content == TrapContent)
-                    pendingBlasts.Add((Time.time + 0.18f, it.pos + Vector2.up * 0.2f));   // pausa: reacción en cadena visible
+                    pendingBlasts.Add((Time.time + 0.18f, it.kind == ItemKind.Barrel ? BarrelCenter(it) : it.pos + Vector2.up * 0.2f));   // pausa: reacción en cadena visible
                 RemoveItemClientRpc(it.id, it.kind == ItemKind.Barrel ? "" : "¡crash!", Color.white);
             }
+            foreach (var it in shaken) NudgeBarrelServer(it, at, radius);
         }
 
         /// <summary>

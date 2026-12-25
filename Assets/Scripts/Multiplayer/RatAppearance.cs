@@ -163,7 +163,7 @@ namespace Ratms.Networking
         public void PlayEmote(EmoteAnim a)
         {
             emoteAnim = a;
-            emoteStart = Time.time;
+            emoteStart = Time.time; actStep = -1; nextAct = 0f;
             if (a == EmoteAnim.Cheer || a == EmoteAnim.Wave || a == EmoteAnim.Dance || a == EmoteAnim.Cap) stretchVel += 3.6f;   // saltito
             if (a == EmoteAnim.Fart) stretchVel -= 3f;                                                     // se encoge
         }
@@ -179,37 +179,14 @@ namespace Ratms.Networking
             if (t < 0f || t > len || sr == null) return;
             float fade = Mathf.Clamp01((len - t) / 0.3f);
             float dir = movement.FacingRight ? 1f : -1f;
+            if (Act(t, len, fade, dir)) return;   // 0.99.23: con el cuerpo entero
             var tr = sr.transform;
             Vector3 pos = tr.position, scale = tr.localScale;
             float rot = 0f;
             switch (emoteAnim)
             {
-                case EmoteAnim.Cheer:   // botes de alegría
-                    pos.y += Mathf.Abs(Mathf.Sin(t * 9f)) * 0.18f * fade;
-                    rot = Mathf.Sin(t * 9f) * 6f * fade;
-                    break;
-                case EmoteAnim.Laugh:   // se parte de risa: tiembla y se dobla
-                    pos.x += Mathf.Sin(t * 55f) * 0.025f * fade;
-                    scale.y *= 1f - 0.07f * Mathf.Abs(Mathf.Sin(t * 14f)) * fade;
-                    rot = -8f * dir * fade;
-                    break;
-                case EmoteAnim.Dance:   // baile: mira a un lado y a otro al ritmo, con botecitos
-                    sr.flipX = ((int)(t * 4f) % 2 == 0) ? !movement.FacingRight : movement.FacingRight;
-                    pos.y += Mathf.Abs(Mathf.Sin(t * 4f * Mathf.PI)) * 0.12f * fade;
-                    rot = Mathf.Sin(t * 8f) * 12f * fade;
-                    scale.y *= 1f + 0.08f * Mathf.Sin(t * 16f) * fade;
-                    break;
                 case EmoteAnim.Wave:    // saludo: se balancea adelante y atrás
                     rot = Mathf.Sin(t * 12f) * 14f * fade;
-                    break;
-                case EmoteAnim.Cry:     // hundida, cabizbaja, sollozando
-                    scale.y *= 1f - (0.08f + 0.03f * Mathf.Sin(t * 18f)) * fade;
-                    rot = -10f * dir * fade;
-                    break;
-                case EmoteAnim.Angry:   // roja de rabia, temblando
-                    pos.x += Mathf.Sin(t * 70f) * 0.03f * fade;
-                    sr.color = Color.Lerp(sr.color, new Color(1f, 0.45f, 0.4f), 0.6f * fade * (0.6f + 0.4f * Mathf.Sin(t * 20f)));
-                    scale *= 1f + 0.05f * fade;
                     break;
                 case EmoteAnim.Dab:     // ¡DAB! se lanza de lado de golpe, aguanta la pose y vuelve
                 {
@@ -250,12 +227,6 @@ namespace Ratms.Networking
                     scale.y *= 1f - 0.12f * Mathf.Abs(Mathf.Sin(t * 3f)) * fade;
                     scale.x *= 1f + 0.08f * Mathf.Abs(Mathf.Sin(t * 3f)) * fade;
                     rot = Mathf.Sin(t * 3f) * 6f * fade;
-                    break;
-                case EmoteAnim.Fart:    // aprieta... y suelta
-                    float k = t < 0.35f ? t / 0.35f : Mathf.Clamp01(1f - (t - 0.35f) * 3f);
-                    scale.y *= 1f - 0.15f * k;
-                    scale.x *= 1f + 0.12f * k;
-                    pos.x += t > 0.35f && t < 0.9f ? Mathf.Sin(t * 80f) * 0.02f : 0f;
                     break;
             }
             tr.position = pos;
@@ -416,7 +387,7 @@ namespace Ratms.Networking
 
             // --- Fotograma ---
             Frame f;
-            if (flash > 0f) f = Frame.Hurt;
+            if (flash > 0f || Tumbling) f = Frame.Hurt;
             else if (airTime > 0.08f) f = (int)(Time.time * 9f) % 2 == 0 ? Frame.Air : Frame.Air1;
             else if (Mathf.Abs(vx) > 0.3f)
             {
@@ -509,7 +480,8 @@ namespace Ratms.Networking
             sr.transform.localScale = new Vector3((1f + 0.22f * squash) * sx * vis / Mathf.Max(0.0001f, Mathf.Abs(ls.x)),
                                                   (1f - 0.18f * squash) * sy * vis / Mathf.Max(0.0001f, Mathf.Abs(ls.y)), 1f);
             HatTick(); WeaponFeel.PoseBody(movement, sr.transform);   // 1.0: la coz
-            ApplyEmote();   // 0.37
+            MovesTick(dt);   // 0.99.23
+            if (roll == Roll.None) ApplyEmote();   // 0.37
             Gore050Tick();  // 0.50: reguero, charco y tripas
         }
 

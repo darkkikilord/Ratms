@@ -58,6 +58,16 @@ namespace Ratms.Networking
             else Off(rig.arms[1]);
         }
 
+        /// <summary>0.99.23 — Las dos patas a dos puntos del mundo (la cuerda).</summary>
+        public static void Reach(ref Rig rig, RatAppearance look, Vector2 first, Vector2 second)
+        {
+            if (look == null || !look.TryArms(out var a) || !a.front && !a.back) { Hide(rig, look); return; }
+            rig ??= new Rig(); rig.shown = true; rig.paws = 0; look.SetArmed(a.front);
+            float side = look.BodyRenderer.flipX ? -1f : 1f; int body = look.BodyRenderer.sortingOrder;
+            if (a.front) Draw(rig, rig.arms[0], a.frontAt, first, a.fur, a.paw, a.size, side, 90f, body + 2, 58, a.hook); else Off(rig.arms[0]);
+            if (a.back) Draw(rig, rig.arms[1], a.backAt, second, a.furBack, a.pawBack, a.size * 0.94f, side, 90f, body - 1, 57, false); else Off(rig.arms[1]);
+        }
+
         public static void Hide(Rig rig, RatAppearance look)
         {
             if (rig == null || !rig.shown) return;

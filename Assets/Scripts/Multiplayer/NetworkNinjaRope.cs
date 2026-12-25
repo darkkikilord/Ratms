@@ -19,7 +19,7 @@ namespace Ratms.Networking
     ///  (NetworkVariables del dueño) para que todos dibujen la cuerda.
     /// </summary>
     [DefaultExecutionOrder(100)]
-    public class NetworkNinjaRope : NetworkBehaviour
+    public partial class NetworkNinjaRope : NetworkBehaviour
     {
         [Header("Cuerda")]
         [SerializeField] private float maxLength = 8f;
@@ -160,27 +160,7 @@ namespace Ratms.Networking
             // Si se acaba el turno (o muere), soltamos.
             if (IsOwner && IsAttached && movement != null && !movement.CanControlNow) Release();
 
-            bool drawRope = attachedNet.Value;
-            if (drawRope && line == null)
-            {
-                var go = new GameObject("NinjaRope");
-                line = go.AddComponent<LineRenderer>();
-                line.material = new Material(Shader.Find("Sprites/Default"));
-                line.startWidth = line.endWidth = 0.035f;
-                line.startColor = line.endColor = new Color(0.82f, 0.72f, 0.5f, 1f);
-                line.positionCount = 2;
-                line.sortingOrder = 55;
-            }
-            if (line != null)
-            {
-                if (line.gameObject.activeSelf != drawRope) line.gameObject.SetActive(drawRope);
-                if (drawRope)
-                {
-                    Vector3 hand = movement != null ? movement.HandPosition : transform.position;
-                    line.SetPosition(0, new Vector3(hand.x, hand.y, 0f));
-                    line.SetPosition(1, new Vector3(anchorNet.Value.x, anchorNet.Value.y, 0f));
-                }
-            }
+            DrawRope();   // 0.99.23
 
             // Previsualización: puntos hasta donde engancharía (o hasta el máximo, en gris)
             bool preview = IsOwner && IsEquipped && !IsAttached && movement != null && movement.CanControlNow;
@@ -215,13 +195,14 @@ namespace Ratms.Networking
         private void OnDisable()
         {
             if (joint != null) joint.enabled = false;
-            if (line != null) line.gameObject.SetActive(false);
+            if (line != null) { line.gameObject.SetActive(false); if (hookSr != null) hookSr.enabled = false; WeaponGrip.Hide(rig, null); }
             foreach (var d in previewDots) if (d != null) d.gameObject.SetActive(false);
         }
 
         public override void OnDestroy()
         {
             if (line != null) Destroy(line.gameObject);
+            RopeGone();
             foreach (var d in previewDots) if (d != null) Destroy(d.gameObject);
             base.OnDestroy();
         }

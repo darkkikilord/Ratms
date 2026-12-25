@@ -327,7 +327,7 @@ namespace Ratms.Networking
             var em = Emotes[e];
             var look = rat.GetComponent<RatAppearance>();
             if (look != null) look.PlayEmote(em.anim);
-            EmoteFx.Play(rat, em.fx);
+            if (em.fx is not (EmoteFx.Kind.Tears or EmoteFx.Kind.Gas)) EmoteFx.Play(rat, em.fx);   // 0.99.23: esas dos las hace ya el cuerpo
             SpeechBubbles.Say(rat.transform, Loc.T(em.bubble), 2.4f);
             if (em.anim == RatAppearance.EmoteAnim.Dance)
             {

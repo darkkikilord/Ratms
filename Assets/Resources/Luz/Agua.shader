@@ -18,6 +18,8 @@ Shader "Ratms/Agua"
         _Map("Mapa (x, y, ancho, alto)", Vector) = (0,0,1,1)
         _SurfY("Altura del mar", Float) = 0
         _Sea("Es el mar", Float) = 0
+        _WaveT("Reloj de las olas", Float) = 0
+        _Storm("Temporal", Float) = 0
         [HideInInspector] _RendererColor("RendererColor", Color) = (1,1,1,1)
     }
     SubShader
@@ -46,7 +48,7 @@ Shader "Ratms/Agua"
             CBUFFER_START(UnityPerMaterial)
                 half4 _Shallow, _Deep, _Foam;
                 float4 _Amb, _Map;
-                float _SurfY, _Sea;
+                float _SurfY, _Sea, _WaveT, _Storm;
             CBUFFER_END
 
             #define PX (1.0 / 32.0)
@@ -79,19 +81,42 @@ Shader "Ratms/Agua"
                 return smoothstep(0.80, 0.98, c);
             }
 
+            // 0.99.23: la misma cuenta que WaterDeathZone.Lift (si cambia una, cambia la otra)
+            float Crest(float x) { float s = sin(x * 0.55 + _WaveT * 0.9) * 0.5 + 0.5; return s * s * s; }
+            float Lift(float x) { return (Crest(x) - 0.31) * (0.26 + 0.42 * _Storm) + sin(x * 1.7 - _WaveT * 1.5) * (0.045 + 0.05 * _Storm) + sin(x * 4.3 + _WaveT * 2.7) * 0.014; }
+            float Land(float2 ws)
+            {
+                float2 uv = (ws - _Map.xy) / _Map.zw;
+                if (any(uv < 0) || any(uv > 1)) return 0;
+                float a = SAMPLE_TEXTURE2D_LOD(_Terrain, sampler_Terrain, uv, 0).a * 255;
+                return (a > 0.5 && abs(a - 254) > 0.5) ? 1 : 0;
+            }
+
             half4 Frag(Varyings i) : SV_Target
             {
                 float t = _Time.y;
                 float2 ws = (floor(i.ws * 32) + 0.5) * PX;
-                float d, blood = 0, line1, line2;
+                float d, blood = 0, line1, line2, shore = 0;
 
                 UNITY_BRANCH
                 if (_Sea > 0.5)
                 {
-                    float w = sin(ws.x * 1.1 + t * 1.1) * 0.055 + sin(ws.x * 2.7 - t * 1.7) * 0.030 + sin(ws.x * 6.1 + t * 2.6) * 0.012;
-                    d = _SurfY + w - ws.y;
+                    float crest = Crest(ws.x);
+                    d = _SurfY + Lift(ws.x) - ws.y;
                     clip(d);
-                    line1 = step(d, PX * 2);
+                    // La cresta echa más espuma cuanto más alta, y la deja a churretes por detrás
+                    float lace = sin(ws.x * 7.3 + _WaveT * 2.1 + sin(ws.x * 2.9) * 2) * 0.5 + 0.5;
+                    line1 = step(d, PX * (1.6 + (2.5 + 5 * _Storm) * crest * (0.55 + 0.45 * lace)));
+                    // Espuma pegada a la tierra, que va y viene
+                    if (d < 0.6)
+                    {
+                        float reach = 0.10 + 0.13 * (sin(ws.y * 9 + _WaveT * 1.7 + ws.x * 3) * 0.5 + 0.5) + 0.18 * crest * (1 + _Storm);
+                        float near = max(max(Land(ws + float2(reach, 0)), Land(ws - float2(reach, 0))), Land(ws - float2(0, reach * 0.7)));
+                        // Pegada a la roca es una línea; más afuera, burbujas sueltas que van y vienen
+                        float close = max(max(Land(ws + float2(0.07, 0)), Land(ws - float2(0.07, 0))), Land(ws - float2(0, 0.06)));
+                        float froth = step(0.52 + 0.9 * d, sin(ws.x * 21 + 2.2 * sin(ws.y * 13 + _WaveT * 1.6)) * sin(ws.y * 26 - _WaveT * 1.9 + ws.x * 5) * 0.5 + 0.5 + 0.22 * crest);
+                        shore = max(close, near * froth) * (1 - Land(ws)) * step(d, 0.20 + 0.40 * crest);
+                    }
                     // Segunda cresta, a trozos, un poco más abajo
                     line2 = step(abs(d - 0.17 - 0.05 * sin(ws.x * 1.9 - t * 0.9)), PX * 0.6) * step(0.15, sin(ws.x * 2.3 + t * 0.6));
                 }
@@ -133,6 +158,7 @@ Shader "Ratms/Agua"
                 half3 foam = lerp(_Foam.rgb, half3(0.8, 0.25, 0.25), saturate(blood * 2)) * amb;
                 c = lerp(c, foam, line1 * 0.80);
                 c = lerp(c, foam, line2 * 0.38);
+                c = lerp(c, foam, shore * 0.72);
                 // Destellos sueltos que corren por la superficie (pasan de blanco: brillan)
                 float spark = step(0.985, sin(floor(ws.x * 16) * 12.9898 + floor(t * 3) * 1.7)) * line1;
                 c += foam * spark * 0.9;

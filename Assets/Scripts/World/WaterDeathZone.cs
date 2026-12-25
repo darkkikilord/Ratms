@@ -377,14 +377,15 @@ namespace Ratms.World
         private void LateUpdate()
         {
             if (front == null) return;
-            const float above = 0.3f;
+            const float above = 0.9f;   // 0.99.23: sitio para las olas del temporal
             front.transform.position = new Vector3(transform.position.x, SurfaceY + above - waterDepth * 0.5f, 0f);
             front.transform.localScale = new Vector3(waterWidth, waterDepth, 1f);
             frontMat.SetFloat("_SurfY", SurfaceY);
             WaterLook.Tint(frontMat);
+            WavesTick();
         }
 
-        private void OnDestroy() { if (frontMat != null) Destroy(frontMat); }
+        private void OnDestroy() { if (frontMat != null) Destroy(frontMat); WavesGone(); }
 
         /// <summary>
         ///  Genera una textura del CUERPO del agua con grano tipo terreno:

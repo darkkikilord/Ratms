@@ -194,6 +194,15 @@ namespace Ratms.World
             }
         }
 
+        /// <summary>0.99.23 — ¿Queda hierba viva a menos de <paramref name="reach"/> de ese punto? (el fuego corre por ella)</summary>
+        public static bool GrassAt(Vector2 at, float reach)
+        {
+            var g = instance; if (g == null || g.land == null) return false;
+            float x = (at.x - g.ox) * g.ppu, y = (at.y - g.oy) * g.ppu, r = reach * g.ppu;
+            foreach (var b in g.grass) if (b.alive && b.burn <= 0f && Mathf.Abs(b.x - x) < r && Mathf.Abs(b.y - y) < r * 1.4f) return true;
+            return false;
+        }
+
         private void Burn()
         {
             if (flames.Count == 0 || grass.Count == 0) return;

@@ -458,8 +458,8 @@ namespace Ratms.Networking
             if (sea == null) return;
             x += NetworkTurnManager.WindAcceleration * 0.03f * Time.deltaTime;
             float bob = Mathf.Sin(Time.time * 1.6f + phase) * 0.06f;
-            transform.position = new Vector3(x, sea.SurfaceY + 0.05f + bob, 0f);
-            transform.rotation = Quaternion.Euler(0f, 0f, 180f + Mathf.Sin(Time.time * 1.1f + phase) * 6f);
+            transform.position = new Vector3(x, sea.WaveAt(x) + bob * 0.4f, 0f);   // 0.99.23: con la ola
+            transform.rotation = Quaternion.Euler(0f, 0f, 180f + Mathf.Atan(sea.SlopeAt(x)) * Mathf.Rad2Deg + Mathf.Sin(Time.time * 1.1f + phase) * 6f);
             if (Time.time >= nextBubble) { nextBubble = Time.time + Random.Range(1.5f, 4f); Fx.Sparks((Vector2)transform.position + Vector2.up * 0.1f, 1, new Color(0.8f, 0.9f, 1f, 0.8f), 0.3f, 0.8f); }
         }
     }

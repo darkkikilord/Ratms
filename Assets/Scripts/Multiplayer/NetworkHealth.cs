@@ -473,6 +473,7 @@ namespace Ratms.Networking
         public void ApplyKnockbackClientRpc(Vector2 force, float freeFlightSeconds = 0.5f)
         {
             using var perfScope = Ratms.World.PerfProbe.Time("Daño: empujón");   // 0.83: prueba de rendimiento
+            TumbleLook(force);   // 0.99.23: en todos los PCs
             if (!IsOwner) return;
             if (IsDead.Value) return;
 
@@ -514,6 +515,14 @@ namespace Ratms.Networking
             if (mv != null) mv.BeginKnockbackFlight(freeFlightSeconds);   // suelta el clavado antes del empujón
             if (mv != null) force *= mv.Body.knock;
             rb.AddForce(force, ForceMode2D.Impulse);
+        }
+
+        /// <summary>0.99.23: el dibujo da vueltas (la física no cambia).</summary>
+        private void TumbleLook(Vector2 force)
+        {
+            if (IsDead.Value) return;
+            var look = GetComponent<RatAppearance>(); var mv = GetComponent<NetworkPlayerMovement>();
+            if (look != null) look.Tumble(mv != null ? force * mv.Body.knock : force);
         }
 
         // ==============================================================

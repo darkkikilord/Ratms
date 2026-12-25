@@ -44,7 +44,7 @@ namespace Ratms.World
         {
             if (sunView == null) return;
             // Color e intensidad: de día dorado, al anochecer naranja y de noche un hilo de luna
-            float power = GameLights.Level >= 2 ? 0f : SkyLife.SunPower; var tint = SkyLife.SunTint;
+            float power = GameLights.Level >= 2 ? 0f : SkyLife.SunPower * (1f - Storm.Level); var tint = SkyLife.SunTint;
             sunMat.SetColor("_Color", tint); sunMat.SetFloat("_Power", power);
             sunView.enabled = power > 0.02f && SunCells > 0;
             if (sunView.enabled) foreach (var (p, k) in pools) GameLights.Add(p, 2.6f, tint, 0.55f * k * power);

@@ -46,7 +46,7 @@ Shader "Ratms/Derrumbe"
                 p.x += v.move.x * k;
                 p.y += v.move.y * k * k;
                 // Tiembla un poco justo antes de soltarse
-                float near = saturate(1 - (v.move.z - _T) * 6) * step(_T, v.move.z);
+                float near = saturate(1 - (v.move.z - _T) * 2.4) * step(_T, v.move.z);
                 p.x += near * sin(_T * 90 + v.move.z * 400) * 0.02;
                 // Ya ha llegado: el terreno de verdad la tapa, la quitamos de en medio
                 if (_T > v.move.w + 0.2) p = float3(0, 0, 0);

@@ -57,7 +57,7 @@ namespace Ratms.World.Scenery
                         if (y > h - 3) c = H(0x9ab86c);
                         p.Set(x, y, c);
                     }
-                    if (x % 23 == 0) p.Foliage(x, h + 4, 8, 7, H(0x5a7a44), r, 6);
+                    if (x % 23 == 0) { int far = r.Next(7); if (far < 3) p.Foliage(x, h + 4, 7 + far, 7, H(far == 0 ? 0x5a7a44 : far == 1 ? 0x68803e : 0x4e7048), r, 6); else if (far < 6) Trees.Draw(p, far - 2, x, (int)h - 2, 0.26f + 0.05f * far, H(0x56763f), H(0x5a4a38), r); }
                 }
                 Village(p, 470, 72, r);
                 // Granja y molino (las aspas son una pieza que gira)
@@ -78,8 +78,9 @@ namespace Ratms.World.Scenery
                     float h = 30 + Pix.Fbm(x / 80f, 5f, 21, 11) * 36f;
                     for (int y = 0; y < h; y++) p.Set(x, y, y > h - 3 ? H(0x5e7a3a) : H(0x4a6230));
                 }
-                for (int i = 0; i < 4; i++) { int x = 90 + i * 200 + r.Next(40); p.BareTree(x, 40, 22 + r.Next(10), (float)Math.PI / 2 + F(r, -0.12f, 0.12f), 6, H(0x2e2620), r, 4); }
-                for (int i = 0; i < 7; i++) { int x = 30 + i * 118 + r.Next(30); p.Rect(x - 2, 30, 5, 34, H(0x3c2e20)); p.Foliage(x, 72 + r.Next(14), 24 + r.Next(10), 20 + r.Next(6), H(0x4a6a34), r, 14); }
+                // 0.99.21: cada árbol, distinto (Trees)
+                var deal = Trees.Deal(r, 11); int[] greens = { 0x4a6a34, 0x55703a, 0x3f6238, 0x5e7434 };
+                for (int i = 0; i < 11; i++) Trees.Draw(p, deal[i], 34 + i * 74 + r.Next(24), 32 + r.Next(8), 0.92f + (float)r.NextDouble() * 0.4f, H(greens[r.Next(4)]), H(0x4a3828), r);
                 // Tanque tumbado
                 int tx = 540;
                 p.Poly(H(0x5a5a3c), tx, 36, tx + 92, 36, tx + 100, 52, tx + 84, 64, tx + 8, 64, tx - 6, 50); p.Rect(tx + 30, 64, 36, 18, H(0x6a6a48)); p.Line(tx + 66, 76, tx + 118, 88, H(0x4a4a34), 4);

@@ -22,6 +22,7 @@ namespace Ratms.Testing
         /// <summary>Online: ¿ha llegado la bandera y las frases del otro equipo?</summary>
         private void CheckExtras(int otherTeam, int preset)
         {
+            var hung = NetworkTurnManager.Instance.TestHangList(); Log("COLGADOS " + hung.Count + ": " + string.Join(" · ", hung.Select(h => $"{h.kind} {h.top.x:0.0},{h.top.y:0.0}")));   // tienen que salir iguales en los dos PCs
             bool flag = TeamFlag.HasTeam(otherTeam) && TeamFlag.Of(otherTeam).SequenceEqual(TeamFlag.Preset(preset));
             Check($"Bandera del otro: {flag} · su frase: «{TeamFlag.Line(otherTeam, TeamFlag.Death)}» · clavadas: {FlagPoles.Count}", flag && TeamFlag.Line(otherTeam, TeamFlag.Death).Length > 5 && FlagPoles.Count == 2, "Bandera o frases: no llegan al otro PC");
         }

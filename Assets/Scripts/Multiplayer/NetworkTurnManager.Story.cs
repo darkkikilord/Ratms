@@ -47,7 +47,7 @@ namespace Ratms.Networking
             storyKills.Clear(); storyBurn.Clear(); ghostRound.Clear(); votes.Clear(); turnDealt = 0; votedRound = 0; turnShot = false;
             StartCoroutine(SendExtras(0.3f));
         }
-        private void StoryNewClient(ulong _) { if (gameStarted) StartCoroutine(SendExtras(3f)); }   // quien vuelve también las necesita
+        private void StoryNewClient(ulong _) { if (gameStarted) { StartCoroutine(SendExtras(3f)); StartCoroutine(ResendHangs(3f)); } }   // quien vuelve también las necesita
 
         // ============================================================== banderas y frases
         private IEnumerator SendExtras(float wait)

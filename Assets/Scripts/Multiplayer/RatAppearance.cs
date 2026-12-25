@@ -423,7 +423,7 @@ namespace Ratms.Networking
                 // La pata de palo cojea: paso más lento.
                 bool crawl = health != null && health.Crawling;
                 float speed = crawl ? 0.7f : Look.pegLeg || (health != null && health.LegsLost > 0) ? 0.8f : 1f;
-                animTime += dt * Mathf.Lerp(7f, 12f, Mathf.Clamp01(Mathf.Abs(vx) / 2f)) * speed;
+                animTime += dt * Mathf.Lerp(7f, 12f, Mathf.Clamp01(Mathf.Abs(vx) / 2f)) * (crawl ? speed : GaitPace());   // 0.99.21: cada una a su ritmo
                 f = Frame.Walk0 + ((int)animTime % 4);
             }
             else
@@ -477,10 +477,9 @@ namespace Ratms.Networking
                     bottom = wb.y - box.edgeRadius;
                 }
                 else bottom = b.min.y;
-                // Cojera de la pata de palo: un pelín arriba y abajo al andar.
-                bool lame = Look.pegLeg || (health != null && health.LegsLost == 1);
-                float limp = lame && f >= Frame.Walk0 && f <= Frame.Walk3 && ((int)f % 2 == 1) ? 1f / 32f : 0f;
-                sr.transform.position = new Vector3(b.center.x, bottom + limp, transform.position.z);
+                sr.transform.position = new Vector3(b.center.x, bottom, transform.position.z);
+                GaitTick(f >= Frame.Walk0 && f <= Frame.Walk3 && !(health != null && health.Crawling));   // 0.99.21
+                sr.transform.position += Vector3.up * gaitLift;
             }
             // VOLTERETA: una vuelta entera alrededor del CENTRO del cuerpo
             // (no de los pies, o daría la vuelta como una noria).
@@ -561,7 +560,7 @@ namespace Ratms.Networking
             if (f == Frame.Idle0 || f == Frame.Idle1 || f == Frame.Blink || f > Frame.Hurt)
                 breathe = 1f + 0.018f * Mathf.Sin(Time.time * 2.4f + movement.NetworkObjectId);
             else if (f >= Frame.Walk0 && f <= Frame.Walk3)
-                sway = 3f * Mathf.Sin(animTime * Mathf.PI * 0.5f);
+                sway = gaitLean != 0f ? gaitLean : 3f * Mathf.Sin(animTime * Mathf.PI * 0.5f);
 
             float s = stretch * breathe;
             sy = s;

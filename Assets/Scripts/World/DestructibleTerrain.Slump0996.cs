@@ -469,13 +469,13 @@ namespace Ratms.World
             float ppu = pixelsPerUnit;
             Move Timed(Move m)
             {
-                int hb = Hash(m.sx >> 3, seed + (m.sy >> 4));
-                m.t0 = 0.04f + Mathf.Clamp((m.sy - low) / ppu * 0.035f, 0f, 0.5f) + (hb & 63) / 63f * 0.12f + (m.loose ? 0.08f : 0f);
+                int hb = BlockOf(m.sx, m.sy, seed, out int mid);   // 0.99.21: cae a pedruscos de varios tamaños, y antes tiembla
+                m.t0 = Warning + Mathf.Clamp((mid - low) / ppu * 0.05f, 0f, 0.6f) + (hb & 63) / 63f * 0.26f + (m.loose ? 0.08f : 0f);
                 float fall = Mathf.Sqrt(2f * Mathf.Max(1, -m.dy) / ppu / SlumpG);
                 m.t1 = m.t0 + Mathf.Min(1.3f, fall + Mathf.Abs(m.dx) / ppu * 0.12f);
                 return m;
             }
-            const int Slice = 12;   // cada tira se parte en trocitos: se separan al caer
+            const int Slice = 40;   // cada tira se parte por donde se parten los pedruscos
             foreach (var p in order)
             {
                 int y = p.y; float last = 0f;
@@ -483,9 +483,11 @@ namespace Ratms.World
                 {
                     if (g.sx == p.x && g.sy == y) { PutBack(p.x, y, g.len); y += g.len; continue; }
                     s.moved += g.len;
-                    for (int k = 0; k < g.len; k += Slice)
+                    for (int k = 0, cut; k < g.len; k += cut)
                     {
-                        var m = Timed(new Move { sx = g.sx, sy = g.sy + k, len = Mathf.Min(Slice, g.len - k), dx = p.x - g.sx, dy = y - g.sy, loose = g.loose });
+                        int id = BlockOf(g.sx, g.sy + k, seed, out _); cut = 1;
+                        while (k + cut < g.len && cut < Slice && BlockOf(g.sx, g.sy + k + cut, seed, out _) == id) cut++;
+                        var m = Timed(new Move { sx = g.sx, sy = g.sy + k, len = cut, dx = p.x - g.sx, dy = y - g.sy, loose = g.loose });
                         if (m.t1 < last) m.t1 = last;   // no se posa antes que lo de debajo
                         last = m.t1;
                         s.moves.Add(m);
@@ -619,10 +621,45 @@ namespace Ratms.World
             SettleSlump(t);
         }
 
+        /// <summary>Lo que tiembla la tierra antes de soltarse (s).</summary>
+        public const float Warning = 0.34f;
+
+        /// <summary>A qué pedrusco pertenece un píxel: trozos irregulares, de un puño a una rata entera.</summary>
+        private static int BlockOf(int x, int y, int seed, out int mid)
+        {
+            const int C = 17; int gx = x / C, gy = y / C, best = int.MaxValue, id = 0; mid = y;
+            for (int j = gy - 1; j <= gy + 1; j++)
+                for (int i = gx - 1; i <= gx + 1; i++)
+                {
+                    int h = Hash(i + seed % 9973, j * 31 + seed / 9973), cy = j * C + h / 23 % C, a = x - i * C - h % C, b = y - cy;
+                    int d = a * a + b * b - (h >> 12) % 170;   // unos se comen a los vecinos
+                    if (d < best) { best = d; id = h; mid = cy; }
+                }
+            return id;
+        }
+
+        /// <summary>El dibujo de lo que cae, con las grietas entre pedruscos (en el suelo se posa sin ellas).</summary>
+        private Color32[] Cracked(Slump s)
+        {
+            Vector3 l = transform.InverseTransformPoint(s.at); int W = s.w;
+            int seed = unchecked(Mathf.RoundToInt(l.x * pixelsPerUnit) * 73856093 ^ Mathf.RoundToInt(l.y * pixelsPerUnit) * 19349663);   // la misma que usa Timed
+            var px = (Color32[])s.src.Clone(); var ids = new int[px.Length];
+            for (int i = 0; i < px.Length; i++) if (px[i].a != 0) ids[i] = BlockOf(s.x0 + i % W, s.y0 + i / W, seed, out _);
+            for (int y = 1; y < s.h - 1; y++)
+                for (int x = 1; x < W - 1; x++)
+                {
+                    int i = y * W + x; var c = px[i]; if (c.a == 0) continue;
+                    int b = ids[i]; bool edge = b != ids[i + 1] || b != ids[i - W], lit = !edge && (b != ids[i - 1] || b != ids[i + W]);
+                    if (edge) px[i] = new Color32((byte)(c.r / 2), (byte)(c.g / 2), (byte)(c.b / 2), c.a);
+                    else if (lit) px[i] = new Color32((byte)Mathf.Min(255, c.r * 5 / 4), (byte)Mathf.Min(255, c.g * 5 / 4), (byte)Mathf.Min(255, c.b * 5 / 4), c.a);
+                }
+            return px;
+        }
+
         private void BuildSlumpView(Slump s)
         {
             s.tex = new Texture2D(s.w, s.h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            s.tex.SetPixelData(s.src, 0);
+            s.tex.SetPixelData(Cracked(s), 0);
             s.tex.Apply(false, true);
             int n = s.moves.Count;
             var v = new Vector3[n * 4]; var uv = new Vector2[n * 4]; var mv = new Vector4[n * 4]; var tri = new int[n * 6];

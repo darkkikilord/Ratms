@@ -165,7 +165,7 @@ namespace Ratms.World
                     if (y < surfaceY && caveTex != null)
                     {
                         var cc = caveTex.P[(y % caveTex.H) * caveTex.W + (x % caveTex.W)];
-                        float k = Mathf.Lerp(0.95f, 0.55f, Mathf.Clamp01((surfaceY - y) / 220f));
+                        float k = Mathf.Lerp(0.95f, 0.36f, Mathf.Sqrt(Mathf.Clamp01((surfaceY - y) / 380f)));   // 0.99.21: más oscuro cuanto más hondo
                         pixels[y * w + x] = new Color32((byte)(cc.r * k), (byte)(cc.g * k), (byte)(cc.b * k), (byte)(alpha * 255));
                     }
                     else if (y < surfaceY)
@@ -183,6 +183,7 @@ namespace Ratms.World
                     }
                 }
             }
+            if (bm != null && bm.Current != null) CavePainter.Paint(pixels, w, h, line, bm.Current.type);   // 0.99.21: capas, raíces y piedras
             tex.SetPixels32(pixels);
             tex.Apply();
 

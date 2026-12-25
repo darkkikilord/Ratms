@@ -194,7 +194,7 @@ namespace Ratms.Networking
         {
             NetworkDestructibleTerrain.OnServerExplosion -= OnServerExplosion;
             foreach (var it in items.Values) DestroyView(it);
-            items.Clear();
+            items.Clear(); HangsClear();
         }
 
         partial void ItemsOnGameStart()
@@ -216,6 +216,7 @@ namespace Ratms.Networking
                 avoid.Add(p.Value);
                 SpawnItemServer(ItemKind.Barrel, 0, (Vector2)p.Value + Vector2.up * 0.05f);
             }
+            HangsStartServer(avoid);   // 0.99.21
         }
 
         partial void ItemsOnTurnBegin()
@@ -401,6 +402,7 @@ namespace Ratms.Networking
 
         partial void ItemsUpdate()
         {
+            HangsUpdate();
             float dt = Time.deltaTime;
             // --- Caída (igual en todos los clientes) ---
             foreach (var it in items.Values)
@@ -522,6 +524,8 @@ namespace Ratms.Networking
         /// <summary>Una explosión en el mundo: los barriles cercanos revientan; las cajas, también.</summary>
         private void OnServerExplosion(Vector2 at, float radius)
         {
+            if (GasSystem.Any) ServerSpark(at, radius);   // 0.99.21: el gas arde
+            HangsBlast(at, radius);
             var hit = new List<Item>();
             foreach (var it in items.Values)
             {

@@ -279,6 +279,7 @@ namespace Ratms.Networking
                         NetworkDestructibleTerrain.Instance.ServerCarveAt(hit.point, 0.28f);
                     }
                 }
+                NetworkTurnManager.Instance?.ServerShotLine(origin, end);   // 0.99.21: cadenas
                 BulletFxClientRpc(origin, end, hitRat);
                 if (bullets == burstBullets || i % 3 == 2) yield return new WaitForSeconds(burstInterval);
             }

@@ -119,7 +119,7 @@ namespace Ratms.Testing
                 rat.TestInputX = null;
                 float moved = rb.position.x - x0;
                 bool ok = rb.position.x > bx + 1.5f;
-                Check($"Junta de trozos ({(pass == 0 ? "vertical" : "suelo en junta horizontal")}) → avanza {moved:F2} u cruzando x={bx:F1}",
+                Check($"Junta de trozos ({(pass == 0 ? "vertical" : "suelo en junta horizontal")}) → avanza {moved:F2} u cruzando x={bx:F1} · patas perdidas {rat.Health.LegsLost} · a rastras {rat.Health.Crawling}",
                       ok, $"La rata se engancha en la junta de trozos (avanzó {moved:F2} u)");
                 yield return new WaitForSeconds(0.5f);
             }

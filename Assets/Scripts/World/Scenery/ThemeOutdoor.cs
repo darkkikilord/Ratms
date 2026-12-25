@@ -294,7 +294,8 @@ namespace Ratms.World.Scenery
                 p.Box(sx - 4, 36, 30, 10, H(0xc89a5a)); for (int x = sx; x < sx + 120; x += 10) p.VLine(x, 36, 69, H(0xb08a4a));
                 // Oasis: palmeras y laguna
                 int ox = 120; p.Ellipse(ox, 38, 70, 8, H(0x3a9ab0)); p.Ellipse(ox, 39, 60, 5, H(0x6ac0d0));
-                for (int i = 0; i < 3; i++) { int px = ox - 50 + i * 45; Palm(p, px, 40, 50 + i * 10, r); }
+                for (int i = 0; i < 3; i++) { int px = ox - 50 + i * 45; Trees.Palm(p, new[] { 0, 1, 3 }[i], px, 40, 46 + i * 11, r); }
+                foreach (var (far, kind) in new[] { (60, 2), (210, 4), (330, 5), (560, 1) }) Trees.Palm(p, kind, (ox + far) % p.W, 34, 40 + kind * 4, r);   // 0.99.21
                 p.Mist(H(0xf0d0a0), 0, 60, 0.35f);
                 var l = new LayerArt { name = "esfinge", tex = p, ppu = 16f, depth = 0.7f, baseY = -2.2f, fill = H(0xd8a060) };
                 list.Add(l);

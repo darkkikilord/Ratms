@@ -69,10 +69,33 @@ namespace Ratms.Networking
         {
             if (Time.time < nextHail) return;
             nextHail = Time.time + Random.Range(0.7f, 1.4f);
+            // 0.99.21: un pedrusco que abolla el suelo, lejos de las ratas
+            if (Random.value < 0.5f) StartCoroutine(HailDent());
             var open = new List<NetworkHealth>();
             foreach (var h in LivingRats()) if (!Roofed(h.BodyCenter)) open.Add(h);
             if (open.Count == 0 || Random.value < 0.35f) return;
-            var hit = open[Random.Range(0, open.Count)];
+            StartCoroutine(HailHit(open[Random.Range(0, open.Count)]));
+        }
+
+        /// <summary>Pruebas: abolladuras que ha dejado el granizo.</summary>
+        public static int HailDents;
+        private System.Collections.IEnumerator HailDent()
+        {
+            var t = DestructibleTerrain.First; if (t == null) yield break;
+            float x = t.transform.position.x + Random.Range(0.04f, 0.96f) * t.WorldSize.x, y = Weather050.GroundBelow(x, t);
+            var at = new Vector2(x, y); if (!DestructibleTerrain.IsSolidAtWorld(at)) yield break;   // el mar
+            foreach (var h in LivingRats()) if (Vector2.Distance(h.BodyCenter, at) < 1.4f) yield break;
+            HailAimClientRpc(at, 0.2f);
+            yield return new WaitForSeconds(0.35f);
+            NetworkDestructibleTerrain.Instance?.ServerTunnel(at + Vector2.up * 0.1f, 0.2f); HailDents++;
+        }
+        [ClientRpc] private void HailAimClientRpc(Vector2 at, float size) => HailFx.Aim(at, size);
+
+        private System.Collections.IEnumerator HailHit(NetworkHealth hit)
+        {
+            HailAimClientRpc(hit.BodyCenter + Vector2.up * 0.3f, 0.17f);
+            yield return new WaitForSeconds(0.35f);
+            if (hit == null || !hit.IsSpawned || hit.IsDead.Value || Roofed(hit.BodyCenter)) yield break;
             hit.ApplyDamageServer(Random.Range(1, 4), hit.BodyCenter, DamageType.Generic, hit.BodyCenter + Vector2.up, DamageCause.Granizo);
             hit.PushClientRpc(new Vector2(Random.Range(-0.8f, 0.8f), -0.3f), 0.15f);
             WeatherFxClientRpc(1, hit.BodyCenter);
@@ -143,9 +166,12 @@ namespace Ratms.Networking
                     WorldDamagePopup.SpawnImpact(at + Vector2.up * 1.2f, "¡ÁCIDO!", new Color(0.75f, 1f, 0.25f));
                     break;
                 case 1:
-                    Sfx.Play(Sfx.Id.Wood, 0.5f, 0.2f);
+                    NetworkPlayerMovement under = null; foreach (var m in NetworkPlayerMovement.All) if (m != null && Vector2.Distance(m.transform.position, at) < 0.8f) under = m;
+                    bool metal = HailFx.MetalHat(under);
+                    Sfx.Play(metal ? Sfx.Id.Metal : Sfx.Id.Wood, 0.55f, 0.2f);
                     Fx.Sparks(at + Vector2.up * 0.5f, 8, new Color(0.9f, 0.95f, 1f, 1f), 1f, 3f);
-                    if (Random.value < 0.4f) WorldDamagePopup.SpawnImpact(at + Vector2.up * 1.1f, "¡AY, GRANIZO!", new Color(0.85f, 0.92f, 1f));
+                    if (metal) WorldDamagePopup.SpawnImpact(at + Vector2.up * 1.1f, "¡CLONC!", new Color(0.85f, 0.92f, 1f));
+                    else if (Random.value < 0.4f) WorldDamagePopup.SpawnImpact(at + Vector2.up * 1.1f, "¡AY, GRANIZO!", new Color(0.85f, 0.92f, 1f));
                     break;
                 case 2:
                     Sfx.Play(Sfx.Id.Whoosh, 0.8f);

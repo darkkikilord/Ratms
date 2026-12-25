@@ -578,7 +578,7 @@ namespace Ratms.Networking
             if (rain != null) { Destroy(rain.gameObject); rain = null; }
             int n = Current switch { Weather.Lluvia => 220, Weather.Tormenta => 380, Weather.Nieve => 160,
                                      Weather.Acido => 240, Weather.Granizo => 150, Weather.Helada => 110, _ => 0 };
-            if (n == 0) return;
+            if (n == 0) { if (hail != null) { Destroy(hail.gameObject); hail = null; } return; }
             bool snow = Current == Weather.Nieve || Current == Weather.Helada;
             var sprite = snow ? (snowSprite ??= Dot(2, 2, new Color32(240, 244, 255, 230)))
                        : Current == Weather.Acido ? (acidSprite ??= Dot(1, 7, new Color32(150, 235, 70, 170)))
@@ -609,6 +609,8 @@ namespace Ratms.Networking
                 rain = RainFx.Create(transform, rc, Current == Weather.Tormenta);
                 n = 0;
             }
+            if (hail != null) { Destroy(hail.gameObject); hail = null; }
+            if (Current == Weather.Granizo) { hail = HailFx.Create(transform); n = 0; }   // 0.99.21: rebota
             var cam = Camera.main;
             Vector2 c = cam != null ? (Vector2)cam.transform.position : Vector2.zero;
             float hh = cam != null ? cam.orthographicSize : 8f, hw = hh * 1.8f;
@@ -635,6 +637,7 @@ namespace Ratms.Networking
         }
 
         private RainFx rain;
+        private HailFx hail;
         private Sprite beerSprite, sewerSprite, moneySprite, flourSprite, foamSprite;
 
         /// <summary>0.90: billete verde (la lluvia del hemiciclo).</summary>

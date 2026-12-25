@@ -49,6 +49,7 @@ namespace Ratms.UI
             ("Calma", "Calm"), ("Le toca a {0}", "{0} up next"), ("¡Prepárate, te toca!", "Get ready, you're up!"),
             ("ESPACIO: abre la lona", "SPACE: open the chute"),
             ("Daño", "Damage"), ("Zona", "Area"), ("Empuje", "Push"), ("le afecta el viento", "affected by wind"),
+            ("¡CATACLONC!", "KER-CLONK!"), ("¡BZZZZT!", "BZZZZT!"),   // 0.99.21
             ("¡BOLSAZO!", "HANDBAG!"), ("¡QUITA, NIÑA!", "OUT OF MY WAY!"), ("¡ÑAC!", "CHOMP!"),
             ("ESPACIO la suelta: olfatea a la rata más cercana, le muerde y va a por la siguiente. Cuatro bocados y revienta (o ESPACIO).", "SPACE releases it: it sniffs out the nearest rat, bites it and goes for the next. Four bites and it pops (or SPACE)."),
             ("ESPACIO la suelta: anda despacito, atraviesa la tierra y aparta a bolsazos a quien estorbe. A los 7 segundos, bombazo.", "SPACE releases her: she walks slowly, straight through the ground, swatting anyone in her way. After 7 seconds, a big blast."),

@@ -92,6 +92,7 @@ namespace Ratms.Networking
                     NetworkDestructibleTerrain.Instance.ServerCarveAt(hit.point, holeRadius);
                 }
             }
+            NetworkTurnManager.Instance?.ServerShotLine(origin, end);   // 0.99.21
             ShotFxClientRpc(origin, end, hitRat);
         }
 

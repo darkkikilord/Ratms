@@ -604,6 +604,7 @@ namespace Ratms.Networking
                 }
                 else NetworkDestructibleTerrain.Instance?.ServerCarveAt(h.point, 0.35f);
             }
+            NetworkTurnManager.Instance?.ServerShotLine(o, end);   // 0.99.21
             TracerClientRpc(o, end, hitRat);
         }
 
@@ -734,6 +735,7 @@ namespace Ratms.Networking
                             nh.ApplyKnockbackClientRpc(new Vector2(side * 8f, 2.5f), 0.5f);
                         }
                     }
+                    if (!punch) { NetworkTurnManager.Instance?.ServerShock(center); NetworkTurnManager.Instance?.ServerSpark(center, 0.3f); }   // 0.99.21
                     if (punch) HopClientRpc(9f);
                     FxClientRpc(punch ? (byte)6 : (byte)1, center, dir);
                     if (done.Count > 0 && movement != null) movement.ShortenEndTurnClientRpc(2f);
@@ -816,6 +818,7 @@ namespace Ratms.Networking
                     }
                     else NetworkDestructibleTerrain.Instance?.ServerCarveAt(h.point, 0.25f);
                 }
+                NetworkTurnManager.Instance?.ServerShotLine(o, end);   // 0.99.21
                 TracerClientRpc(o, end, hitRat);
                 yield return new WaitForSeconds(0.66f / bullets);
             }

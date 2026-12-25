@@ -270,6 +270,7 @@ namespace Ratms.Networking
             float age = Time.time - spawnTime;
             if (ownerIgnored && age > 0.4f && !IsWalker(Type)) IgnoreOwner(false);
 
+            if (!IsWalker(Type)) NetworkTurnManager.Instance?.ServerShotLine(rb.position, rb.position + rb.linearVelocity * Time.fixedDeltaTime);   // 0.99.21: cadenas
             // Al agua: se pierde ("glub")
             var water = Ratms.World.WaterDeathZone.Current;   // 0.95: sin buscar en cada paso de física
             if (water != null && rb.position.y < water.SurfaceY - 0.2f)

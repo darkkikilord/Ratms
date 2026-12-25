@@ -312,8 +312,14 @@ namespace Ratms.Networking
 
             var tm = NetworkTurnManager.Instance;
             if (tm != null)
-                foreach (var f in flames)
-                    if (f.stuck || f.age > 0.2f) tm.ServerFireTouches(f.pos);
+                for (int i = flames.Count - 1; i >= 0; i--)   // hacia atrás: prender el gas suelta llamas nuevas en esta misma lista
+                {
+                    if (i >= flames.Count) continue;
+                    var f = flames[i];
+                    if (!f.stuck && f.age <= 0.2f) continue;
+                    tm.ServerFireTouches(f.pos);
+                    if (GasSystem.Any) tm.ServerSpark(f.pos, 0.35f);   // 0.99.21
+                }
         }
 
         private static void BurningFxClientRpcFor(NetworkHealth h)

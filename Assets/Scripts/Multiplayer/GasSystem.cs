@@ -85,6 +85,29 @@ namespace Ratms.Networking
             }
         }
 
+        /// <summary>0.99.21 — ¿Hay una nube que prender junto a <paramref name="at"/>? La recién soltada aún no arde.</summary>
+        public static bool FindBurnable(Vector2 at, float reach, out Vector2 puff)
+        {
+            puff = at; if (instance == null) return false;
+            float best = float.MaxValue;
+            foreach (var p in instance.puffs)
+            {
+                if (p.maxLife - p.life < 0.5f || p.life < 0.3f) continue;
+                float d = (p.pos - at).magnitude; if (d > reach + p.size * 0.95f || d >= best) continue;
+                best = d; puff = p.pos;
+            }
+            return best < float.MaxValue;
+        }
+        /// <summary>(Todos) Arden las nubes de alrededor: desaparecen. Devuelve cuántas.</summary>
+        public static int Burn(Vector2 at, float radius)
+        {
+            if (instance == null) return 0;
+            int n = 0; var l = instance.puffs;
+            for (int i = l.Count - 1; i >= 0; i--)
+                if ((l[i].pos - at).sqrMagnitude < radius * radius) { if (l[i].sr != null) Destroy(l[i].sr.gameObject); l.RemoveAt(i); n++; }
+            return n;
+        }
+
         /// <summary>¿Hay gas en el mapa? (el turno espera un poco a que se disipe la nube recién soltada).</summary>
         public static bool Any => instance != null && instance.puffs.Count > 0;
 

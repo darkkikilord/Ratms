@@ -186,7 +186,7 @@ namespace Ratms.Networking
         }
 
         [ClientRpc]
-        private void FoamClientRpc(Vector2 center, float r) { if (LiveOk) { DestructibleTerrain.FillFoamAll(center, r); Fx.FoamPuff(center, r); } }
+        private void FoamClientRpc(Vector2 center, float r) { if (LiveOk) { DestructibleTerrain.FillFoamAll(center, r); Fx.FoamPuff(center, r); Fx.FoamLive(center, r); } }
 
         [ClientRpc]
         private void CarveClientRpc(Vector2 worldPos, float worldRadius)

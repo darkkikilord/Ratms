@@ -100,6 +100,7 @@ namespace Ratms.Networking
                 h.ApplyDamageServer(dmg, h.BodyCenter, DamageType.Electric, at);   // 0.50: el rayo electrocuta (rayos X)
                 h.ApplyKnockbackClientRpc(((h.BodyCenter - at).normalized + Vector2.up) * 3f, 0.3f);
             }
+            ServerShock(at, 1.4f); ServerSpark(at, 1.2f);   // 0.99.21: agua y gas
             LightningClientRpc(at);
         }
 

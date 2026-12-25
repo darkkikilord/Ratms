@@ -95,6 +95,7 @@ namespace Ratms.Networking
             var s = t != null ? t.Collapse(at, r) : null;
             if (s == null || s.moved < DestructibleTerrain.MinSlump) return;
             float big = Mathf.Clamp01(s.moved / 40000f);
+            if (s.fallen > 300) { DestructibleTerrain.TrySampleColorAround(at + Vector2.down * (r + 0.3f), 0.4f, out var dirt); Fx.CollapseWarning(at + Vector2.up * r, Mathf.Clamp(s.w / 64f, 0.5f, 4f), dirt); }   // 0.99.21
             Sfx.Play(Sfx.Id.Rumble, Mathf.Lerp(0.35f, 1f, big * 3f), 0.1f);
             CameraFollow.Instance?.Shake(Mathf.Lerp(0.06f, 0.5f, big), Mathf.Min(1.6f, s.seconds));
             if (s.fallen > 2500) WorldDamagePopup.SpawnImpact(at + Vector2.up * (r + 0.5f), "¡SE DESPLOMA!", new Color(0.9f, 0.75f, 0.5f));
@@ -113,6 +114,7 @@ namespace Ratms.Networking
                 Vector2 p = new Vector2(Random.Range(zone.xMin, zone.xMax), zone.yMax + 0.1f);
                 for (int k = 0; k < 60 && p.y > zone.yMin && !DestructibleTerrain.IsSolidAtWorld(p); k++) p.y -= 0.12f;
                 Fx.LandDust(p + Vector2.up * 0.08f, Mathf.Clamp(px / 900f, 0.5f, 2.2f), 0.6f);
+                if (i % 2 == 0 && px > 200 && DestructibleTerrain.TrySampleColorAround(p + Vector2.down * 0.5f, 0.2f, out var dirt)) Fx.Rubble(p, Mathf.Clamp01(px / 2500f), dirt);   // 0.99.21
             }
             if (px < 1500) return;
             float big = Mathf.Clamp01(px / 15000f);

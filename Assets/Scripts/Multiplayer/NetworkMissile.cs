@@ -185,6 +185,7 @@ namespace Ratms.Networking
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkMissile.FixedUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!IsServer || exploded || rb == null || !rb.simulated) return;
+            NetworkTurnManager.Instance?.ServerShotLine(rb.position, rb.position + rb.linearVelocity * Time.fixedDeltaTime);   // 0.99.21: cadenas
             float accel = NetworkTurnManager.WindAcceleration * windFactor;
             if (Mathf.Abs(accel) > 0.0001f)
                 rb.AddForce(new Vector2(accel * rb.mass, 0f), ForceMode2D.Force);

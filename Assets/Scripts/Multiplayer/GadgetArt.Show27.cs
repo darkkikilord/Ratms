@@ -38,17 +38,7 @@ namespace Ratms.Networking
         public static Sprite Feather() => Get(2705, () => { var p = new Pix(12, 6); p.Ellipse(6f, 3f, 5f, 1.7f, Plume); p.HLine(3, 10, 3, PlumeHi); p.HLine(1, 9, 2, PlumeLo); p.Outline(Ink); return p; }, 0.5f, 0.5f);
 
         /// <summary>El obús del mortero (mira a la derecha).</summary>
-        public static Sprite Shell() => Get(2710, () =>
-        {
-            var p = new Pix(32, 17);
-            p.Poly(IronLo, 1f, 15f, 7f, 9f, 12f, 9f, 6f, 15f); p.Poly(IronLo, 1f, 1f, 7f, 7f, 12f, 7f, 6f, 1f); p.Rect(3, 7, 7, 3, Iron); p.HLine(3, 9, 9, IronHi);
-            for (int x = 9; x < 31; x++)
-            {
-                float h = x < 14 ? 2.5f + (x - 9) * 0.8f : 6.2f * Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow(Mathf.Max(0f, x - 19f) / 12f, 2f)));
-                for (int y = Mathf.CeilToInt(8f - h); y <= Mathf.FloorToInt(8f + h); y++) { bool band = x is 17 or 18 or 19, tip = x > 27; float v = (y - 8f) / 6f; Color32 a = band ? Red : tip ? Gold : Olive, hi = band ? RedHi : tip ? GoldHi : OliveHi, lo = band ? RedLo : tip ? GoldLo : OliveLo; p.Set(x, y, v > 0.4f ? hi : v < -0.4f ? lo : a); }
-            }
-            p.Outline(Ink); return p;
-        }, 0.5f, 0.5f);
+        public static Sprite Shell() => WeaponArt.ShellBody();   // 0.99.30
         /// <summary>«Va por ahí arriba».</summary>
         public static Sprite SkyArrow() => Get(2711, () => { var p = new Pix(19, 21); p.Poly(Red, 9.5f, 20f, 1f, 9f, 18f, 9f); p.Rect(6, 1, 7, 9, Red); p.Rect(6, 1, 2, 9, RedHi); p.Line(3f, 10f, 9f, 18f, RedHi, 1); p.Outline(White); p.Outline(Ink); return p; }, 0.5f, 1f);
         /// <summary>Sombra blanda, tumbada en el suelo.</summary>

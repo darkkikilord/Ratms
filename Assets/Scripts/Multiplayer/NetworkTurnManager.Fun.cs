@@ -169,7 +169,7 @@ namespace Ratms.Networking
         private Vector2 Neck(ulong id, Vector2 end) { var r = id != NoRat ? FindRat(id) : null; if (r == null) return end; return end + new Vector2(r.FacingRight ? 0.12f : -0.12f, 0.1f) * r.SizeMul.Value; }
         private static void End(SpriteRenderer sr, ulong id, Vector2 at, Vector2 toward)
         {
-            if (id == NoRat) { sr.sprite = WeaponArt.PlungerCup(); sr.transform.localScale = Vector3.one; PlaceCup(sr, at, toward); return; }
+            if (id == NoRat) { sr.sprite = WeaponArt.CupBody(); sr.transform.localScale = Vector3.one; PlaceCup(sr, at, toward); return; }
             var r = Instance != null ? Instance.FindRat(id) : null; sr.sprite = GadgetArt.Collar(); sr.transform.SetPositionAndRotation(at, Quaternion.identity); sr.transform.localScale = Vector3.one * (0.62f * (r != null ? r.SizeMul.Value : 1f));
         }
 

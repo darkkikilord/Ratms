@@ -370,7 +370,7 @@ namespace Ratms.Networking
                     if (Step(s, e, 2, 0.75f)) Fx.TrailPuff((Vector2)t.position + up * 0.18f);
                     break;
                 case W.Mortar:
-                    Prop(s, WeaponArt.Missile(), (Vector2)t.position + Vector2.up * (0.95f - 0.75f * Mathf.Clamp01(e / 0.5f)), Vector2.down, 0.45f, -1);
+                    Prop(s, WeaponArt.ShellBody(), (Vector2)t.position + Vector2.up * (0.95f - 0.75f * Mathf.Clamp01(e / 0.5f)), Vector2.down, 0.45f, -1);
                     if (e > 0.5f && s.prop != null) s.prop.enabled = false;
                     if (Step(s, e, 0, 0.5f)) { Sfx.Play(Sfx.Id.Thud, vol * 0.5f, 0.1f); Fx.TrailPuff((Vector2)t.position + Vector2.up * 0.25f); }
                     break;

@@ -19,6 +19,9 @@ namespace Ratms.Networking
             [W.Bazooka] = GBazooka, [W.Grenade] = GGrenade, [W.Dynamite] = GDynamite, [W.Shotgun] = GShotgun, [W.Bat] = GBat, [W.Flamethrower] = GFlamer, [W.MachineGun] = GMachineGun,
             [W.Mine] = f => GMine(f, true, false, true), [W.Anvil] = GAnvil, [W.GasCan] = GGasCan, [W.Molotov] = GMolotov, [W.Medkit] = GMedkit, [W.MysteryBox] = GMystery, [W.Roulette] = GRevolver, [W.Drill] = GDrill,
             [W.HolyCheese] = GHolyCheese, [W.RatBomb] = f => GRatBomb(f, -1), [W.RabidRat] = f => GRabid(f, -1), [W.GrannyRat] = f => GGranny(f, -1), [W.Hornets] = GNest, [W.Jetpack] = GJetpack, [W.Cart] = GCart,
+            // 0.99.30 (WeaponIcons.Gore30)
+            [W.Mortar] = GMortar, [W.Sniper] = GSniper, [W.Pistol] = GPistol, [W.Bow] = GBow, [W.RatCannon] = GCannon, [W.Blowtorch] = GTorch, [W.Bayonet] = GBayonet, [W.Shovel] = GShovel, [W.Prod] = GProd, [W.FirePunch] = GFist, [W.Plunger] = GPlunger, [W.Boomerang] = GBoomerang,
+            [W.ClusterBomb] = GCluster, [W.Banana] = GBanana, [W.Kamikaze] = GKamikaze, [W.Limpet] = GLimpet, [W.Fireworks] = GFireworks, [W.Homing] = GHoming, [W.Magnet] = GMagnet, [W.Fan] = GFan, [W.Vacuum] = GVacuum, [W.Cheese] = GStink, [W.Glue] = GGlue, [W.Scales] = GScales,
         };
 
         public static bool Repainted(W id) => Gore.ContainsKey(id);

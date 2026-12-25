@@ -86,7 +86,7 @@ namespace Ratms.Networking
         {
             bool on = Pinned.Value && health != null && !health.IsDead.Value;
             if (!on) { if (pinSr != null) pinSr.enabled = false; return; }
-            if (pinSr == null) { pinSr = new GameObject("FlechaQueClava").AddComponent<SpriteRenderer>(); Ratms.World.GameLights.Light(pinSr); pinSr.sprite = WeaponArt.Arrow(); pinSr.sortingOrder = 62; }
+            if (pinSr == null) { pinSr = new GameObject("FlechaQueClava").AddComponent<SpriteRenderer>(); Ratms.World.GameLights.Light(pinSr); pinSr.sprite = WeaponArt.ArrowBody(); pinSr.sortingOrder = 62; }
             pinSr.enabled = true; Vector2 d = pinDir.Value; float q = Time.time - pinnedSince, wob = q < 1.2f ? Mathf.Sin(q * 65f) * 11f * (1f - q / 1.2f) : 0f;
             pinSr.transform.SetPositionAndRotation(health.BodyCenter - d * 0.05f, Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg + wob)); pinSr.transform.localScale = Vector3.one * 1.6f;
         }

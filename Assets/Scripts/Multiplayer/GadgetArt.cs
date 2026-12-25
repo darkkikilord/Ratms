@@ -19,44 +19,10 @@ namespace Ratms.Networking
         }
 
         /// <summary>El teledirigido, con su ojo y sus dientes (mira a la derecha).</summary>
-        public static Sprite Missile() => Get(1, () =>
-        {
-            var p = new Pix(36, 19);
-            p.Poly(RedLo, 2f, 18f, 9f, 12f, 15f, 12f, 9f, 18f); p.Poly(RedLo, 2f, 0f, 9f, 6f, 15f, 6f, 9f, 0f); p.Poly(Red, 3f, 17f, 9f, 12f, 13f, 12f, 8f, 17f); p.Poly(Red, 3f, 1f, 9f, 6f, 13f, 6f, 8f, 1f);
-            p.Rect(4, 6, 3, 7, IronLo); p.Rect(5, 6, 1, 7, Iron);
-            for (int x = 7; x < 35; x++)
-            {
-                float h = x < 25 ? 4.4f : 4.4f * Mathf.Sqrt(Mathf.Max(0f, 1f - Mathf.Pow((x - 24f) / 11f, 2f)));
-                for (int y = 9 - (int)h; y <= 9 + (int)h; y++)
-                {
-                    bool nose = x > 28, band = x is 11 or 12; float v = (y - 9f) / 4.5f; Color32 a = nose || band ? Red : Cream, hi = nose || band ? RedHi : White, lo = nose || band ? RedLo : CreamLo;
-                    p.Set(x, y, v > 0.6f ? hi : v < -0.45f ? lo : a);
-                }
-            }
-            p.Rect(23, 10, 4, 3, White); p.Rect(25, 10, 2, 2, Ink); p.Line(22f, 14f, 27f, 12f, Ink);   // el ojo, con mala leche
-            for (int x = 21; x < 31; x++) { p.Set(x, 7, Ink); p.Set(x, 6, x % 2 == 0 ? White : Ink); }
-            p.Outline(Ink); return p;
-        }, 0.5f, 0.5f);
+        public static Sprite Missile() => WeaponArt.HomingBody();   // 0.99.30
 
         /// <summary>La lapa: patas que se agarran y los turnos que quedan en la pantalla.</summary>
-        public static Sprite Limpet(int step, bool lit, int left)
-        {
-            step &= 1; left = Mathf.Clamp(left, 0, 9);
-            return Get(1000 + left * 4 + step * 2 + (lit ? 1 : 0), () =>
-            {
-                var p = new Pix(30, 24);
-                for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 3; k++)
-                    {
-                        float a = (k - 1) * 0.75f + ((k + step) % 2 == 0 ? 0.16f : -0.16f), x0 = 14.5f + s * 7f, y0 = 11.5f + (k - 1) * 5f, x1 = x0 + s * 5f, y1 = y0 + Mathf.Sin(a) * 5f + 2f, x2 = x1 + s * 2f, y2 = y1 - 5f;
-                        p.Line(x0, y0, x1, y1, Iron, 2); p.Line(x1, y1, x2, y2, IronLo, 2);
-                    }
-                p.Ball(14.5f, 11.5f, 9.5f, 9f, Iron); p.Ellipse(11.5f, 16f, 3.2f, 1.8f, IronHi);
-                p.Rect(10, 6, 10, 11, Ink); p.Rect(11, 7, 8, 9, lit ? Pix.Hex(0x4a0c0a) : Pix.Hex(0x1e0a0a));
-                p.Text(left > 0 ? left.ToString() : "?", 12, 8, lit ? Pix.Hex(0xff5a44) : Pix.Hex(0xa82a20));
-                foreach (var (x, y) in new[] { (6, 7), (6, 15), (22, 7), (22, 15) }) p.Set(x, y, IronHi);
-                p.Outline(Ink); return p;
-            }, 0.5f, 0.5f);
-        }
+        public static Sprite Limpet(int step, bool lit, int left) => WeaponArt.LimpetBody(Mathf.Clamp(left, 0, 9), (step & 1) + (lit ? 2 : 0));   // 0.99.30
 
         /// <summary>La mina, para medio enterrarla. Con los cuernos y el piloto.</summary>
         public static Sprite Mine(bool lit, bool pressed) => WeaponArt.MineBody((lit ? 1 : 0) + (pressed ? 2 : 0));   // 0.99.29: de hierro, con sus letras
@@ -99,12 +65,7 @@ namespace Ratms.Networking
             var p = new Pix(8, 6); for (int y = 0; y < 6; y++) for (int x = 0; x < 8; x++) if (a[y][x] != '.') p.Set(x, 5 - y, a[y][x] == 'w' ? White : Pix.Hex(0xb9cfd0)); return p;
         }, 0.5f, 0.85f);
         /// <summary>Tres cartuchos atados: el chaleco de la kamikaze.</summary>
-        public static Sprite Vest() => Get(32, () =>
-        {
-            var p = new Pix(22, 17);
-            for (int k = 0; k < 3; k++) { p.Rect(1 + k * 7, 1, 6, 13, Red); p.VLine(2 + k * 7, 1, 13, RedHi); p.VLine(6 + k * 7, 1, 13, RedLo); p.Rect(2 + k * 7, 14, 4, 1, CreamLo); }
-            p.Rect(0, 4, 22, 2, Ink); p.Rect(0, 9, 22, 2, Ink); p.Rect(8, 6, 6, 5, Cream); p.Rect(10, 8, 1, 2, Red); p.Set(11, 8, Red); p.Outline(Ink); return p;
-        }, 0.5f, 0.3f);
+        public static Sprite Vest() => WeaponArt.VestBody();   // 0.99.30
         public static Sprite Rope() => Get(33, () => { var p = new Pix(2, 4); p.Rect(0, 0, 2, 4, Pix.Hex(0x4a3b30)); p.Rect(0, 1, 1, 2, Pix.Hex(0x8a745c)); return p; }, 0.5f, 0f);
 
         // ---------------------------------------------------------------- obra

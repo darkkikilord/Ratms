@@ -29,33 +29,10 @@ namespace Ratms.Networking
         // ---- cañón de circo ----
         /// <summary>El tubo (sin cureña). Gira por el eje de la rueda; la boca está a <see cref="CannonMouth"/>.</summary>
         public const float CannonMouth = 1.16f;
-        public static Sprite CannonBarrel() => Get(2610, () =>
-        {
-            var p = new Pix(62, 38); const float cy = 18.5f;
-            for (int x = 3; x < 59; x++)
-            {
-                float h = x < 9 ? 6f + (x - 3) * 1.1f : x > 50 ? 16.4f : 12.6f + (x - 9) * 0.035f; bool ring = x is > 50 or (> 15 and < 20) or (> 36 and < 41);
-                for (int y = Mathf.CeilToInt(cy - h); y <= Mathf.FloorToInt(cy + h); y++)
-                {
-                    float v = (y - cy) / h + (Pix.Bayer(x, y) - 0.5f) * 0.12f; Color32 a = ring ? Gold : Gun, hi = ring ? GoldHi : GunHi, lo = ring ? GoldLo : GunLo; if (x > 50) { a = Red; hi = RedHi; lo = RedLo; }
-                    p.Set(x, y, v > 0.45f ? hi : v < -0.42f ? lo : a);
-                }
-            }
-            // la estrella del circo
-            var s = new float[20]; for (int i = 0; i < 10; i++) { float a = Mathf.PI * (0.5f + i * 0.2f), r = i % 2 == 0 ? 7f : 2.9f; s[i * 2] = 28.5f + Mathf.Cos(a) * r; s[i * 2 + 1] = cy + Mathf.Sin(a) * r; } p.Poly(GoldHi, s);
-            p.Rect(0, 17, 4, 4, Gun); p.Rect(56, 7, 3, 23, RedLo); p.Outline(Ink); return p;
-        }, 19f / 62f, 18.5f / 38f);
-        public static Sprite CannonWheel() => Get(2611, () =>
-        {
-            var p = new Pix(29, 29); p.Ellipse(14f, 14f, 13f, 13f, Ink); p.Ring(14f, 14f, 11.4f, 3f, Wood); p.Ring(14f, 14f, 12.4f, 1f, WoodHi);
-            for (int i = 0; i < 4; i++) { float a = i * Mathf.PI / 4f; p.Line(14f - Mathf.Cos(a) * 10f, 14f - Mathf.Sin(a) * 10f, 14f + Mathf.Cos(a) * 10f, 14f + Mathf.Sin(a) * 10f, i % 2 == 0 ? Wood : WoodLo, 3); }
-            p.Ball(14f, 14f, 3.6f, 3.6f, Gold); return p;
-        }, 0.5f, 0.5f);
+        public static Sprite CannonBarrel() => WeaponArt.CannonTube();   // 0.99.30
+        public static Sprite CannonWheel() => WeaponArt.CannonWheelBody();
         /// <summary>La cureña: el madero que arrastra por detrás.</summary>
-        public static Sprite CannonTrail() => Get(2612, () =>
-        {
-            var p = new Pix(34, 18); p.Poly(WoodLo, 1f, 1f, 7f, 1f, 33f, 11f, 30f, 17f); p.Poly(Wood, 2f, 3f, 7f, 3f, 32f, 13f, 30f, 16f); p.Line(6f, 5f, 28f, 14f, WoodHi); p.Rect(1, 1, 5, 4, Iron); p.Outline(Ink); return p;
-        }, 30f / 34f, 13f / 18f);
+        public static Sprite CannonTrail() => WeaponArt.CannonTrailBody();
 
         // ---- carro del súper ----
         public static Sprite Cart(bool front) => WeaponArt.CartBody(front);   // 0.99.29

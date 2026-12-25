@@ -812,7 +812,7 @@ namespace Ratms.Networking
                 case Kind.BirdBomb: s = GadgetArt.BirdBomb(); size = 0.9f; break;
                 case Kind.MortarShell: s = GadgetArt.Shell(); size = 0.95f; face = true; break;
                 case Kind.Shrapnel: s = WeaponArt.Bomblet(); size = 0.6f; spin = 260f; break;
-                case Kind.Arrow: s = WeaponArt.Arrow(); size = 1.4f; face = true; break;
+                case Kind.Arrow: s = WeaponArt.ArrowBody(); size = 1.4f; face = true; break;
                 case Kind.GasCan: s = WeaponArt.GasCan(); spin = 120f; break;
                 case Kind.Cheese: s = WeaponArt.Cheese(); spin = 140f; break;
                 case Kind.HolyCheese: s = GadgetArt.BigCheese(); size = 0.8f; spin = 90f; break;

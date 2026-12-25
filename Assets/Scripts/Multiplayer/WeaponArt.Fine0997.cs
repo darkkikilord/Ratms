@@ -18,7 +18,9 @@ namespace Ratms.Networking
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void PreloadHands()
         {
-            cache.Clear();
+            cache.Clear(); refined.Clear(); forging.Clear(); forged.Clear();
+            ordering = true;   // 0.99.30: lo que hace falta nada más empezar, lo primero de la cola
+            try { BarrelBody(); CrateBox(); MedBox(); } finally { ordering = false; }
             hands = new Dictionary<string, Task<(IconForge.Pic pic, float w, float h)>>();
             foreach (var key in WeaponIcons.Hands.Keys) { var k = key; hands[k] = Task.Run(() => WeaponIcons.BakeHand(k)); }
             PreloadRest();
@@ -33,7 +35,6 @@ namespace Ratms.Networking
 
         private static void PreloadRest()
         {
-            refined.Clear(); forging.Clear(); forged.Clear();
             ordering = true;
             try
             {
@@ -46,6 +47,7 @@ namespace Ratms.Networking
                     else if (ps[0].ParameterType == typeof(bool)) { Order(m, false); Order(m, true); }
                     else if (ps[0].ParameterType == typeof(int)) for (int i = 0; i < 4; i++) Order(m, i);
                 }
+                for (int left = 0; left < 5; left++) for (int state = 0; state < 4; state++) LimpetBody(left, state);   // las que se ven en una partida
             }
             finally { ordering = false; }
         }

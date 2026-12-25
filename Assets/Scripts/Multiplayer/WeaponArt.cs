@@ -374,8 +374,8 @@ namespace Ratms.Networking
         public static Sprite AirBomb() => Forged("airbomb", WeaponIcons.AirBombBig, 0.5f, 0.5f, 40f);
         public static Sprite NapalmBomb() => Forged("napalmbomb", WeaponIcons.NapalmBig, 0.5f, 0.5f, 40f);
         /// <summary>El racimo y sus bombitas, por el aire (en la mano sigue <see cref="ClusterBomb"/>).</summary>
-        public static Sprite ClusterFly() => Forged("racimo", WeaponIcons.ClusterBig, 0.5f, 0.5f, 46f);
-        public static Sprite Bomblet() => Forged("bombita", WeaponIcons.BombletBig, 0.5f, 0.5f, 40f);
+        public static Sprite ClusterFly() => ClusterBody();
+        public static Sprite Bomblet() => ClusterBaby();
 
         /// <summary>Icono del napalm: bidón con llamas encima.</summary>
         public static Sprite NapalmIcon() => Make("napalmicon", new Vector2(6f, 0.5f), 32f,

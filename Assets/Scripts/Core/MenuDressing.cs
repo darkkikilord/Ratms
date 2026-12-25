@@ -11,7 +11,7 @@ namespace Ratms.UI
     /// </summary>
     public class MenuDressing : MonoBehaviour
     {
-        public const string Version = "v0.99.29";
+        public const string Version = "v0.99.30";
 
         public static void Install(Canvas canvas, Transform background)
         {

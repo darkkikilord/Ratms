@@ -60,7 +60,7 @@ namespace Ratms.Networking
             // 0.41 — agua
             WaterGun = 49, WaterBalloon = 50,
             // 0.50 — macro actualización (ver Arsenal050: nombre, icono, ayuda y munición)
-            Swap = 51, TiedBalloon = 52, Geyser = 53, Roulette = 54, Promise = 55, Budget = 56, Fireworks = 57, Boomerang = 58,
+            Swap = 51, TiedBalloon = 52, Geyser = 53, Roulette = 54, Promise = 55, Budget = 56 /* retirada en la 0.99.26: el número no se reutiliza */, Fireworks = 57, Boomerang = 58,
             Fan = 59, Magnet = 60, Foam = 61, Glue = 62, Hornets = 63, ShrinkRay = 64, GrowRay = 65,
             RatCannon = 66, Cart = 67, Plunger = 68, Limpet = 69, MysteryBox = 70,
             // 0.84
@@ -647,7 +647,7 @@ namespace Ratms.Networking
             ("Movimiento y obras", new[] { WeaponId.Rope, WeaponId.Jetpack, WeaponId.Teleport, WeaponId.SuperJump, WeaponId.Parachute, WeaponId.Shovel, WeaponId.Blowtorch, WeaponId.Drill, WeaponId.Sandbags, WeaponId.Girder, WeaponId.Foam }),
             ("Desde el cielo", new[] { WeaponId.AirStrike, WeaponId.Napalm, WeaponId.HeliGrenade, WeaponId.HeliGun, WeaponId.Moab, WeaponId.Pigeon, WeaponId.MineStrike, WeaponId.Anvil, WeaponId.Meteors, WeaponId.Earthquake, WeaponId.Geyser }),
             ("Trucos sucios", new[] { WeaponId.Swap, WeaponId.TiedBalloon, WeaponId.Fan, WeaponId.Magnet, WeaponId.Glue, WeaponId.ShrinkRay, WeaponId.GrowRay, WeaponId.Plunger, WeaponId.Vacuum, WeaponId.Rod, WeaponId.MysteryBox }),
-            ("Agua, política y utilidades", new[] { WeaponId.WaterGun, WeaponId.WaterBalloon, WeaponId.Promise, WeaponId.Budget, WeaponId.Medkit, WeaponId.Scales, WeaponId.SelectRat, WeaponId.None }),
+            ("Agua, política y utilidades", new[] { WeaponId.WaterGun, WeaponId.WaterBalloon, WeaponId.Promise, WeaponId.Medkit, WeaponId.Scales, WeaponId.SelectRat, WeaponId.None }),
         };
 
         /// <summary>0.50: los grupos con solo las armas que ya existen.</summary>

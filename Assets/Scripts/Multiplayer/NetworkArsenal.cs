@@ -392,6 +392,14 @@ namespace Ratms.Networking
             }
         }
 
+        /// <summary>0.99.26 (Servidor) Un misil que cae en picado (la promesa electoral, cuando se cumple).</summary>
+        public void DropMissileServer(Vector2 at)
+        {
+            var bz = GetComponent<NetworkBazooka>(); var prefab = bz != null ? bz.MissilePrefab : null; if (!IsServer || prefab == null) return;
+            var go = Instantiate(prefab, new Vector3(at.x, at.y, 0f), Quaternion.Euler(0f, 0f, -90f)); var no = go.GetComponent<NetworkObject>(); var m = go.GetComponent<NetworkMissile>(); if (no == null || m == null) { Destroy(go); return; }
+            m.PrepareAsPromise(); no.Spawn(destroyWithScene: true); var body = go.GetComponent<Rigidbody2D>(); m.ServerInit(NetworkObject, Vector2.down * (9f * (body != null ? body.mass : 1f)));
+        }
+
         [ClientRpc]
         private void PlaneClientRpc(float startX, float y, int dir, float speed, bool napalm, float targetX)
         {

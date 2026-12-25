@@ -254,7 +254,7 @@ namespace Ratms.Networking
             WeaponsMenuUI.WeaponId.HolyCheese, WeaponsMenuUI.WeaponId.Meteors, WeaponsMenuUI.WeaponId.Earthquake,
             WeaponsMenuUI.WeaponId.Stampede, WeaponsMenuUI.WeaponId.MineStrike, WeaponsMenuUI.WeaponId.GrannyRat,
             WeaponsMenuUI.WeaponId.RatCannon, WeaponsMenuUI.WeaponId.Hornets, WeaponsMenuUI.WeaponId.Anvil,
-            WeaponsMenuUI.WeaponId.Fireworks, WeaponsMenuUI.WeaponId.Promise, WeaponsMenuUI.WeaponId.Budget,
+            WeaponsMenuUI.WeaponId.Fireworks, WeaponsMenuUI.WeaponId.Promise,
             WeaponsMenuUI.WeaponId.Moab, WeaponsMenuUI.WeaponId.Worm, WeaponsMenuUI.WeaponId.HeliGun,   // 0.99.6
         };
         public static bool IsLegendary(byte content) => content >= LegendaryContentBase && content < TrapContent;

@@ -104,24 +104,6 @@ namespace Ratms.Networking
             "...oMo...ooBo.",
             "...ooo.....oo.");
 
-        /// <summary>Tijeras de recortar (con un billete a medio cortar).</summary>
-        public static Sprite BudgetScissors() => Make("scissors", new Vector2(7f, 0f), 32f,
-            ".oo.......oo..",
-            "oBBo.....oBBo.",
-            "oBoBo...oBoBo.",
-            ".oBBMo.oMBBo..",
-            "..ooMMoMMoo...",
-            "....oMMMo.....",
-            "..ooooooooooo.",
-            ".oZZZZZZZZZZZo",
-            ".oZvZZDDZZvZZo",
-            ".oZZZZZZZZZZZo",
-            "..ooooooooooo.",
-            "..oMMo.oMMo...",
-            ".oMMo...oMMo..",
-            ".oMo.....oMo..",
-            "..o.......o...");
-
         /// <summary>Cohete de fuegos artificiales (mira a la derecha, palo detrás).</summary>
         public static Sprite Rocket() => Make("rocket", new Vector2(4f, 3f), 32f,
             "..........ooo...",

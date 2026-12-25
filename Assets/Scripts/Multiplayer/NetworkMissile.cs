@@ -97,6 +97,9 @@ namespace Ratms.Networking
             shakeAmplitude *= 0.8f;
         }
 
+        /// <summary>0.99.26: misil de la promesa: cae como los del bombardeo, pero hace el daño que hacían sus meteoritos.</summary>
+        public void PrepareAsPromise() { PrepareAsAirBomb(false); pendingVariant = 3; maxDamage = 25; explosionRadius = 1.6f; }
+
         private void ApplySkin()
         {
             var sprite = Variant.Value == 1 ? WeaponArt.AirBomb() : Variant.Value == 2 ? WeaponArt.NapalmBomb() : WeaponArt.Missile();
@@ -254,7 +257,7 @@ namespace Ratms.Networking
 
                 // KNOCKBACK: empuja a la rata alejándola del centro de la explosión.
                 // 0.99.13: cuánto, en la tabla de <see cref="Push"/> (igual para todas las armas).
-                Vector2 push = Push.From(at, body, Variant.Value == 2 ? Push.Napalm : Variant.Value == 1 ? Push.AirBomb : Push.Bazooka, t);
+                Vector2 push = Push.From(at, body, Variant.Value == 2 ? Push.Napalm : Variant.Value is 1 or 3 ? Push.AirBomb : Push.Bazooka, t);
                 nh.ApplyKnockbackClientRpc(push, knockbackFreeFlight);
             }
 

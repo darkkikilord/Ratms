@@ -79,6 +79,8 @@ namespace Ratms.Networking
 
         /// <summary>0.51: ¿está cargando un lanzamiento? y cuánto (0..1), para el sonido de carga.</summary>
         public bool IsCharging => charging && Equipped == chargingWeapon;
+        /// <summary>0.99.26: tiene sacado el cañón de rata (en todos los PCs).</summary>
+        public bool HoldsCannon => Equipped == WeaponsMenuUI.WeaponId.RatCannon && movement != null && NetworkTurnManager.Instance != null && NetworkTurnManager.Instance.CurrentRatId.Value == movement.NetworkObjectId && !NetworkTurnManager.Instance.InTransition.Value;
         public float ChargeFraction => IsCharging ? force / Mathf.Max(0.01f, MaxForce(chargingWeapon)) : 0f;
 
         /// <summary>Si tienes una rata-bomba corriendo, ESPACIO la revienta (aunque ya hayas "disparado").</summary>
@@ -291,6 +293,7 @@ namespace Ratms.Networking
                 held = go.transform;
             }
             if (held == null) return;
+            if (id == WeaponsMenuUI.WeaponId.RatCannon) inHand = false;   // 0.99.26: el cañón va aparte, con ruedas
             if (held.gameObject.activeSelf != inHand) held.gameObject.SetActive(inHand);
             if (!inHand) return;
             if (heldId != id) { heldId = id; heldSr.sprite = HeldSprite(id); }

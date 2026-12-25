@@ -65,6 +65,9 @@ namespace Ratms.UI
             ("W/S apunta. Mantén ESPACIO para lanzarla. Se pega a una rata y lleva la cuenta de los turnos que le quedan. ¡Pásasela a otra tocándola!", "W/S to aim. Hold SPACE to throw it. It sticks to a rat and counts down the turns left. Pass it on by touching someone!"),
             ("¡CLAVADA!", "PINNED!"), ("¡Ñññg!", "Nnngh!"), ("¡Casi, casi!", "Almost!"), ("¡Suelta!", "Let go!"), ("¡POR LA ESPALDA!", "BACKSTAB!"),
             ("¡Crac!", "Crack!"),   // 0.99.25
+            // 0.99.26
+            ("¡PLOP!", "POP!"), ("¿Eh?", "Huh?"), ("¡ÑIIIC!", "CREEEAK!"), ("¡COSCORRÓN!", "BONK!"), ("¡BRAVO!", "BRAVO!"), ("¡BUUU!", "BOOO!"),
+            ("¡Era brooomaaa!", "I was jokiiing!"), ("¡Mamáááá!", "Mommyyyy!"), ("¡Esto no estaba en el contratooo!", "This wasn't in the contraaact!"), ("¡Apuntad bien, ineptos!", "Aim properly, you fools!"), ("¡Pista, que voy sin frenos!", "Coming through, no brakes!"),
         };
     }
 }

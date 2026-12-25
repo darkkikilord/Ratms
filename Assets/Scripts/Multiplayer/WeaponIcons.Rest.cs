@@ -188,9 +188,6 @@ namespace Ratms.Networking
                 case W.Promise:
                     f.At(-4, 0, 12, 0.94f); f.Box(-8, -9, 4.6f, 11, Gun, 1.6f, 2.3f).Poly(White, 4, -12, 4, -4, 5, -4, -5, -12, -4).Poly(Red, 6, -5, 4.6f, 13, 14, 13, -14, -5, -4.6f).Ell(13, 0, 3, 14, Red, 2).Ell(13.4f, 0, 1.6f, 10, Dark, 1.5f);
                     f.Extra(); f.At(14, 3); f.Line(0, 9, 3, 11, Gold, 4).Line(1, 1, 4, 1, Gold, 4).Line(0, -8, 3, -10, Gold, 4); break;
-                case W.Budget:
-                    f.At(0, -6, -6); f.Box(0, 0, 32, 15, Green, 1, 1.6f).Box(0, 0, 27, 10.6f, Lime, 1, 1, false).Ell(0, 0, 4.8f, 4.8f, Green).Dot(0, 0, Bone, 3, 3);
-                    f.At(1, 3, 0, 0.92f); f.Bar(-9, -8, 9, 9, 1.9f, Steel, 1.5f).Bar(9, -8, -9, 9, 1.9f, Steel, 1.5f).Ring(-11.6f, 11, 4.4f, 2.8f, Red).Ring(11.6f, 11, 4.4f, 2.8f, Red).Ell(0, 0.4f, 1.8f, 1.8f, Brass); break;
                 case W.Medkit:
                     f.At(0, -1); f.Ring(0, 11, 6, 3, Gun, -10, 190).Box(0, -2, 34, 25, White, 3, 4).Box(0, 8, 34, 2, Steel, 0.4f, 1).Box(0, -3, 6, 17, Red, 1, 2).Box(0, -3, 17, 6, Red, 1, 2).Box(0, -3, 5, 5, Red, 0.5f, 9, false).Box(-12, 9, 4, 4, Brass).Box(12, 9, 4, 4, Brass); break;
                 case W.Scales:

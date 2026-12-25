@@ -22,7 +22,6 @@ namespace Ratms.Networking
         {
             W.Roulette => WeaponArt.Revolver(),
             W.Promise => WeaponArt.Megaphone(),
-            W.Budget => WeaponArt.BudgetScissors(),
             W.Fireworks => WeaponArt.Rocket(),
             W.Boomerang => WeaponArt.Boomerang(),
             W.TiedBalloon => WeaponArt.PartyBalloon(),
@@ -83,7 +82,7 @@ namespace Ratms.Networking
                         WorldDamagePopup.SpawnImpact(p, "¡Haz clic en una rata!", new Color(1f, 0.6f, 0.4f));
                         return false;
                     }
-                    if (id == W.Swap) { SwapServerRpc(target.NetworkObjectId); endTurnIn = 2.5f; }
+                    if (id == W.Swap) { SwapServerRpc(target.NetworkObjectId); endTurnIn = 3.2f; }
                     else { BalloonServerRpc(target.NetworkObjectId); endTurnIn = 8f; }
                     return true;
                 }
@@ -121,11 +120,6 @@ namespace Ratms.Networking
                     if (!fireDown) return false;
                     PromiseServerRpc();
                     endTurnIn = 8f;
-                    return true;
-                case W.Budget:
-                    if (!fireDown) return false;
-                    BudgetServerRpc();
-                    endTurnIn = 3.5f;
                     return true;
                 case W.Fireworks:
                     if (!fireDown) return false;
@@ -450,7 +444,15 @@ namespace Ratms.Networking
             Vector2 a = MyBody, b = other.GetComponent<NetworkHealth>().BodyCenter;
             movement.ForceMoveClientRpc(b + Vector2.up * 0.05f);
             other.ForceMoveClientRpc(a + Vector2.up * 0.05f);
-            NewFxClientRpc(0, a, b);
+            SwapShowClientRpc(targetId, a, b);
+        }
+
+        [ClientRpc]
+        private void SwapShowClientRpc(ulong otherId, Vector2 a, Vector2 b)
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || !nm.SpawnManager.SpawnedObjects.TryGetValue(otherId, out var no) || no == null) return;
+            SwapShow.Play(GetComponent<RatAppearance>(), no.GetComponent<RatAppearance>(), a, b); CameraFollow.Instance?.FocusOnImpact((a + b) * 0.5f + Vector2.up, SwapShow.Warm + SwapShow.Fly + 0.5f);
         }
 
         // ==============================================================
@@ -571,6 +573,7 @@ namespace Ratms.Networking
                 }
                 else NetworkDestructibleTerrain.Instance?.ServerCarveAt(h.point, 0.6f);
             }
+            NetworkTurnManager.Instance?.ServerShotLine(o, end);   // 0.99.26
             TracerClientRpc(o, end, hitRat);
             NewFxClientRpc(6, o, dir);
         }
@@ -600,6 +603,8 @@ namespace Ratms.Networking
             StartCoroutine(PromiseRoutine());
         }
 
+        /// <summary>SOLO PRUEBAS: que cumpla (o no).</summary>
+        public static bool? TestPromise;
         private IEnumerator PromiseRoutine()
         {
             var tm = NetworkTurnManager.Instance;
@@ -609,7 +614,7 @@ namespace Ratms.Networking
             yield return new WaitForSeconds(2.6f);
             if (ownHealth == null || ownHealth.IsDead.Value) yield break;
 
-            if (Random.value < 0.25f)
+            if (TestPromise ?? Random.value < 0.25f)
             {
                 // ¡Por una vez la cumple! Meteoritos sobre la rival con más vida.
                 NetworkHealth target = null;
@@ -634,58 +639,8 @@ namespace Ratms.Networking
             {
                 if (target == null) yield break;
                 Vector2 at = target.BodyCenter;
-                var g = SpawnGadget(NetworkGadget.Kind.Meteor, new Vector2(at.x + Random.Range(-0.6f, 0.6f), Mathf.Min(top, at.y + 12f)));
-                if (g != null) { if (i > 0) g.quietSpawn = true; g.ServerInit(new Vector2(0f, -9f)); }
+                var ars = GetComponent<NetworkArsenal>(); if (ars != null) ars.DropMissileServer(new Vector2(at.x + Random.Range(-0.6f, 0.6f), Mathf.Min(top, at.y + 12f)));   // 0.99.26: misiles de verdad
                 yield return new WaitForSeconds(0.35f);
-            }
-        }
-
-        // ==============================================================
-        //  RECORTE DE PRESUPUESTO
-        // ==============================================================
-        /// <summary>Lo básico no se recorta (siempre hay con qué pelear).</summary>
-        private static bool Untouchable(W w) => w == W.None || w == W.Bat || w == W.Prod || w == W.Rope || w == W.SelectRat;
-
-        [ServerRpc]
-        private void BudgetServerRpc(ServerRpcParams rpc = default)
-        {
-            if (!CanAct(rpc)) return;
-            var tm = NetworkTurnManager.Instance;
-            if (tm == null || movement == null) return;
-            int myTeam = movement.TeamIndex.Value;
-            var teamsSeen = new HashSet<int>();
-            foreach (var m in FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None))
-            {
-                var h = m != null ? m.GetComponent<NetworkHealth>() : null;
-                if (h == null || !h.IsSpawned || h.IsDead.Value) continue;
-                int team = m.TeamIndex.Value;
-                if (team < 0 || team == myTeam || !teamsSeen.Add(team)) continue;
-                var options = new List<W>();
-                for (int w = 0; w < WeaponsMenuUI.Count; w++)
-                {
-                    var id = (W)w;
-                    if (Untouchable(id) || !Arsenal050.Ready(id) || tm.AmmoOf(team, id) == 0) continue;
-                    options.Add(id);
-                }
-                if (options.Count == 0) continue;
-                var cut = options[Random.Range(0, options.Count)];
-                tm.SetAmmoServer(team, cut, 0);
-                BudgetCutClientRpc(team, (int)cut);
-            }
-            tm.AnnounceServer("¡RECORTE DE PRESUPUESTO!\nLos rivales se quedan sin un arma", new Color(1f, 0.75f, 0.35f));
-            NewFxClientRpc(10, MyBody, Vector2.up);
-        }
-
-        [ClientRpc]
-        private void BudgetCutClientRpc(int team, int weapon)
-        {
-            string name = WeaponsMenuUI.ShortNameEs((W)weapon);
-            foreach (var m in FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None))
-            {
-                if (m == null || m.TeamIndex.Value != team) continue;
-                var h = m.GetComponent<NetworkHealth>();
-                if (h == null || h.IsDead.Value) continue;
-                WorldDamagePopup.SpawnImpact(h.BodyCenter + Vector2.up * 1.1f, Ratms.UI.Loc.Pack("¡Adiós, {0}!", name), new Color(1f, 0.7f, 0.35f));
             }
         }
 
@@ -905,24 +860,20 @@ namespace Ratms.Networking
                 case 7:   // promesa: redoble
                     Sfx.Play(Sfx.Id.Drumroll, 0.9f);
                     WorldDamagePopup.SpawnImpact(a + Vector2.up * 1.3f, "¡SE VIENE!", new Color(1f, 0.85f, 0.4f));
+                    PromiseShow.Begin(GetComponent<RatAppearance>(), movement == null || movement.FacingRight);
                     break;
                 case 8:   // ¡promesa cumplida!
-                    Sfx.Play(Sfx.Id.Choir, 0.8f);
+                    Sfx.Play(Sfx.Id.Choir, 0.8f); PromiseShow.Result(GetComponent<RatAppearance>(), true);
                     WorldDamagePopup.SpawnImpact(a + Vector2.up * 1.4f, "¡PROMESA CUMPLIDA! (por una vez)", new Color(0.6f, 1f, 0.5f));
                     break;
                 case 9:   // excusa
                 {
-                    Sfx.Play(Sfx.Id.SadTrombone, 0.8f);
+                    Sfx.Play(Sfx.Id.SadTrombone, 0.8f); PromiseShow.Result(GetComponent<RatAppearance>(), false);
                     int i = Mathf.Clamp(Mathf.RoundToInt(b.x), 0, PromiseExcuses.Length - 1);
                     WorldDamagePopup.SpawnImpact(a + Vector2.up * 1.4f, "PROMESA INCUMPLIDA", new Color(0.85f, 0.85f, 0.75f));
                     SpeechBubbles.Say(transform, Ratms.UI.Loc.T(PromiseExcuses[i]), 3.5f);
                     break;
                 }
-                case 10:  // tijeretazo
-                    Sfx.Play(Sfx.Id.Swish, 1f);
-                    Sfx.Play(Sfx.Id.Ding, 0.5f);
-                    WorldDamagePopup.SpawnImpact(a + Vector2.up * 1.2f, "¡TIJERETAZO!", new Color(1f, 0.75f, 0.35f));
-                    break;
                 case 11:  // cohete
                     Sfx.Play(Sfx.Id.Whistle, 0.8f);
                     Fx.MuzzleFlash(a, b);
@@ -932,13 +883,12 @@ namespace Ratms.Networking
                     break;
                 case 13:  // carrito
                     Sfx.Play(Sfx.Id.Rumble, 0.6f);
-                    WorldDamagePopup.SpawnImpact(a + Vector2.up * 1f, "¡A LA CARGA!", new Color(1f, 0.85f, 0.5f));
+                    WorldDamagePopup.SpawnImpact(a + Vector2.up * 1f, "¡A LA CARGA!", new Color(1f, 0.85f, 0.5f)); SpeechBubbles.Say(transform, Ratms.UI.Loc.T("¡Pista, que voy sin frenos!"), 2f);
                     break;
                 case 14:  // cañonazo de rata
                     Sfx.Play(Sfx.Id.BigExplosion, 0.7f);
-                    Fx.MuzzleFlash(a, b);
-                    Fx.Dust(a, b, 10);
-                    WeaponFeel.Shot(a, b, W.RatCannon);
+                    WeaponFeel.Shot(a, b, W.RatCannon); if (TryGetComponent<RatAppearance>(out var shotRat)) shotRat.CannonShot(b.normalized);
+                    SpeechBubbles.Say(transform, Ratms.UI.Loc.T(CannonCries[Random.Range(0, CannonCries.Length)]), 1.6f);
                     WorldDamagePopup.SpawnImpact(a + Vector2.up * 0.8f, "¡FUEGO!", new Color(1f, 0.6f, 0.3f));
                     cam?.Shake(0.4f, 0.4f);
                     break;
@@ -989,6 +939,8 @@ namespace Ratms.Networking
                 yield return null;
             }
         }
+
+        private static readonly string[] CannonCries = { "¡Era brooomaaa!", "¡Mamáááá!", "¡Esto no estaba en el contratooo!", "¡Apuntad bien, ineptos!" };
 
         private IEnumerator Clicks()
         {

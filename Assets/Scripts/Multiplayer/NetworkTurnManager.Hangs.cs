@@ -215,6 +215,7 @@ namespace Ratms.Networking
         /// <summary>(Servidor) Una bala o una flecha ha pasado de <paramref name="a"/> a <paramref name="b"/>.</summary>
         public void ServerShotLine(Vector2 a, Vector2 b)
         {
+            if (IsServer) NetworkPlayerMovement.PopBalloonsOnLine(a, b);   // 0.99.26: globos
             if (!IsServer || hangs.Count == 0) return;
             List<int> cut = null; float len = Vector2.Distance(a, b);
             foreach (var h in hangs.Values)

@@ -358,6 +358,7 @@ namespace Ratms.Networking
         }
 
         /// <summary>Fija el ángulo de apuntado (-90 abajo … +90 arriba). Solo AutoPlayTest.</summary>
+        public void FaceTowards(float x) { if (IsOwner && Mathf.Abs(x - transform.position.x) > 0.05f) facingRight.Value = x > transform.position.x; }
         public void TestFace(bool right) { if (IsOwner) facingRight.Value = right; }
         public void TestSetAim(float degrees)
         {

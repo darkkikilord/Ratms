@@ -21,7 +21,7 @@ namespace Ratms.Networking
         /// <summary>¿Ya está hecha? (las que no, no salen en el TAB ni en las cajas)</summary>
         public static bool Ready(W id) => !IsNew(id) || id switch
         {
-            W.Swap or W.TiedBalloon or W.Geyser or W.Roulette or W.Promise or W.Budget or W.Fireworks or W.Boomerang => true,
+            W.Swap or W.TiedBalloon or W.Geyser or W.Roulette or W.Promise or W.Fireworks or W.Boomerang => true,
             W.Fan or W.Magnet or W.Foam or W.Glue or W.Hornets or W.ShrinkRay or W.GrowRay => true,
             W.RatCannon or W.Cart or W.Plunger or W.Limpet or W.MysteryBox => true,
             W.Jetpack => true,   // 0.84
@@ -37,7 +37,6 @@ namespace Ratms.Networking
             W.Geyser => "Géiser de cloaca",
             W.Roulette => "Ruleta rusa",
             W.Promise => "Promesa electoral",
-            W.Budget => "Recorte de presupuesto",
             W.Fireworks => "Fuegos artificiales",
             W.Boomerang => "Bumerán",
             W.Fan => "Ventilador",
@@ -69,7 +68,6 @@ namespace Ratms.Networking
             W.Geyser => "Haz clic en el suelo: revienta una tubería y un chorro de agua de cloaca lanza por los aires lo que haya encima.",
             W.Roulette => "W/S apunta y ESPACIO dispara un revólver enorme... pero 1 de cada 6 veces te sale por la culata.",
             W.Promise => "ESPACIO: prometes el mayor ataque de la historia. Casi nunca se cumple. Casi.",
-            W.Budget => "ESPACIO: a cada equipo rival le desaparece la munición de un arma al azar. ¡Hay que apretarse el cinturón!",
             W.Fireworks => "W/S apunta y ESPACIO: el cohete sube haciendo eses y revienta en estrellas de colores que caen por todas partes.",
             W.Boomerang => "W/S apunta y ESPACIO lo lanza. Va, golpea lo que pilla y VUELVE: puede dar dos veces al mismo... o a ti si no te apartas.",
             W.Fan => "W/S apunta y ESPACIO: sopla un buen rato y empuja ratas, granadas, globos, gas y trozos. Ideal para devolver una granada.",
@@ -101,7 +99,6 @@ namespace Ratms.Networking
             W.Geyser => WeaponArt.GeyserIcon(),
             W.Roulette => WeaponArt.Revolver(),
             W.Promise => WeaponArt.Megaphone(),
-            W.Budget => WeaponArt.BudgetScissors(),
             W.Fireworks => WeaponArt.Rocket(),
             W.Boomerang => WeaponArt.Boomerang(),
             W.Fan => WeaponArt.FanIcon(),
@@ -124,7 +121,7 @@ namespace Ratms.Networking
         };
 
         /// <summary>No hace falta tener brazos (se pide por radio, va sola...).</summary>
-        public static bool NoHands(W id) => id == W.Swap || id == W.Promise || id == W.Budget || id == W.Geyser || id == W.MysteryBox || id == W.Cart || id == W.RatCannon || id == W.Jetpack
+        public static bool NoHands(W id) => id == W.Swap || id == W.Promise || id == W.Geyser || id == W.MysteryBox || id == W.Cart || id == W.RatCannon || id == W.Jetpack
                                              || id == W.HeliGrenade || id == W.HeliGun || id == W.Moab || id == W.Worm;
 
         /// <summary>Se apunta con el ratón (clic en el mapa).</summary>
@@ -136,7 +133,7 @@ namespace Ratms.Networking
         /// <summary>Munición al empezar (null = no es de la 0.50). 0 = solo en cajas.</summary>
         public static int? DefaultAmmo(W id) => id switch
         {
-            W.Swap => 1, W.TiedBalloon => 1, W.Geyser => 1, W.Roulette => 2, W.Promise => 1, W.Budget => 1,
+            W.Swap => 1, W.TiedBalloon => 1, W.Geyser => 1, W.Roulette => 2, W.Promise => 1, W.Budget => 0,   // 0.99.26: retirada
             W.Fireworks => 1, W.Boomerang => 2, W.Fan => 2, W.Magnet => 1, W.Foam => 2, W.Glue => 2, W.Hornets => 1,
             W.ShrinkRay => 2, W.GrowRay => 2, W.RatCannon => 1, W.Cart => 1, W.Plunger => 2, W.Limpet => 1,
             W.Jetpack => 2,

@@ -117,7 +117,7 @@ namespace Ratms.Networking
             for (int i = all.Count - 1; i >= 0; i--)
             {
                 var l = all[i]; if (l == null || l.labelGO == null) { all.RemoveAt(i); continue; }
-                l.scale = k; l.baseAt = new Vector2(l.transform.position.x, l.transform.position.y + HeightAboveRat - 0.16f + 0.16f * k);
+                l.scale = k; l.baseAt = new Vector2(l.transform.position.x, l.transform.position.y + HeightAboveRat - 0.16f + 0.16f * k + (l.TryGetComponent<RatAppearance>(out var look) ? look.LabelRise : 0f));
             }
             for (int pass = 0; pass < 2; pass++)
                 foreach (var l in all)
@@ -160,7 +160,7 @@ namespace Ratms.Networking
                 return;
             }
             // 0.30: la NIEBLA esconde la vida de las enemigas lejanas
-            bool fog = FogMove != null && (FogMove.DropInside || WeatherRules.FogHides(FogMove));   // 0.99.20: ni dentro del avión
+            bool fog = FogMove != null && (FogMove.DropInside || WeatherRules.FogHides(FogMove) || SwapShow.Hides(FogMove));   // 0.99.20: ni dentro del avión
             if (fog == labelGO.activeSelf) labelGO.SetActive(!fog);
             LayOut();
             lift = Mathf.Abs(wantLift - lift) < 0.01f ? wantLift : Mathf.Lerp(lift, wantLift, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));

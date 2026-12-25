@@ -57,7 +57,7 @@ namespace Ratms.Networking
         public readonly NetworkVariable<bool> CartOn = new(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private float cartUntil, cartSlowFor, cartDir = 1f;
         private readonly HashSet<ulong> cartHits = new();
-        private SpriteRenderer cartSr;
+        private float cartHill;   // dueño: metros de cuesta abajo seguidos
 
         /// <summary>(Dueño) Se sube al carrito.</summary>
         public void StartCart()
@@ -66,10 +66,18 @@ namespace Ratms.Networking
             Unpark();
             CartOn.Value = true;
             cartUntil = Time.time + 7f;
-            cartSlowFor = 0f;
+            cartSlowFor = cartHill = 0f;
             cartDir = FacingRight ? 1f : -1f;
             cartHits.Clear();
             if (rb != null) rb.linearVelocity = new Vector2(cartDir * 3f, rb.linearVelocity.y);
+        }
+
+        /// <summary>Cuánto baja el suelo en el próximo metro (seno del ángulo; >0 = cuesta abajo).</summary>
+        private float SlopeAhead(float dir)
+        {
+            if (health == null) return 0f; Vector2 c = health.BodyCenter; float? a = FloorAt(c + Vector2.left * (dir * 0.4f)), b = FloorAt(c + Vector2.right * (dir * 0.6f)); if (a == null || b == null) return 0f;
+            return Mathf.Clamp((a.Value - b.Value) / Mathf.Sqrt(1f + (a.Value - b.Value) * (a.Value - b.Value)), -0.8f, 0.8f);
+            static float? FloorAt(Vector2 p) { for (float y = p.y + 0.5f; y > p.y - 1.4f; y -= 0.05f) if (Ratms.World.DestructibleTerrain.IsSolidAtWorld(new Vector2(p.x, y))) return y; return null; }
         }
 
         /// <summary>SOLO PRUEBAS: baja del carrito.</summary>
@@ -88,11 +96,14 @@ namespace Ratms.Networking
             }
         }
 
+        [ClientRpc] private void CartWreckClientRpc(float dir) => Fx.CartWreck((Vector2)transform.position, dir);
+
         [ServerRpc]
         private void CartCrashServerRpc()
         {
+            float cartDirNow = FacingRight ? 1f : -1f;
             if (health != null && !health.IsDead.Value) health.ApplyDamageServer(8, health.BodyCenter, DamageType.Melee, health.BodyCenter + Vector2.right * cartDir);
-            HitFxClientRpc(health != null ? health.BodyCenter : (Vector2)transform.position, 1);
+            HitFxClientRpc(health != null ? health.BodyCenter : (Vector2)transform.position, 1); CartWreckClientRpc(cartDirNow);
         }
 
         [ServerRpc]
@@ -102,7 +113,7 @@ namespace Ratms.Networking
             if (nm == null || !nm.SpawnManager.SpawnedObjects.TryGetValue(otherId, out var no) || no == null) return;
             var h = no.GetComponent<NetworkHealth>();
             if (h == null || h.IsDead.Value) return;
-            float speed = Mathf.Min(Mathf.Abs(vel.x), 12f);
+            float speed = Mathf.Min(Mathf.Abs(vel.x), 8.5f);
             h.ApplyDamageServer(Mathf.RoundToInt(10f + speed * 2.5f), h.BodyCenter, DamageType.Melee, h.BodyCenter - new Vector2(Mathf.Sign(vel.x), 0f), DamageCause.Carro);
             h.ApplyKnockbackClientRpc(new Vector2(Mathf.Sign(vel.x) * (4f + speed * 0.7f), 5.5f), 0.5f);
             HitFxClientRpc(h.BodyCenter, 2);
@@ -175,8 +186,11 @@ namespace Ratms.Networking
                 {
                     // Cuesta abajo acelera, cuesta arriba frena; ← → acelera o frena un poco.
                     float slope = TryGetGroundNormal(cartDir, out Vector2 n) ? -n.x * cartDir : 0f;   // >0 = baja
+                    slope = Mathf.Max(slope, SlopeAhead(cartDir));   // 0.99.26: la cuesta de verdad, no el escalón que pisa
                     float push = 1.2f + slope * 12f + inputX * cartDir * 2f;
-                    v.x = Mathf.Clamp(v.x + cartDir * push * Time.fixedDeltaTime, -8.5f, 8.5f);
+                    // 0.99.26: cuanto más larga la cuesta, más corre (el daño no pasa del de siempre)
+                    if (slope > 0.12f) cartHill = Mathf.Min(14f, cartHill + Mathf.Abs(v.x) * Time.fixedDeltaTime); else cartHill = Mathf.MoveTowards(cartHill, 0f, 5f * Time.fixedDeltaTime);
+                    float top = 8.5f + cartHill * 0.32f; v.x = Mathf.Clamp(v.x + cartDir * push * Time.fixedDeltaTime, -top, top);
                     if (v.x * cartDir < 0f) v.x = 0f;
                 }
                 // ¿Se estampa contra una pared yendo rápido?
@@ -203,29 +217,6 @@ namespace Ratms.Networking
 
         private void Status3LateUpdate()
         {
-            // Carrito bajo la rata
-            bool cart = CartOn.Value && (health == null || !health.IsDead.Value);
-            if (cart && cartSr == null)
-            {
-                var go = new GameObject("Carrito");
-                cartSr = go.AddComponent<SpriteRenderer>();
-                Ratms.World.GameLights.Light(cartSr);
-                cartSr.sprite = WeaponArt.ShoppingCart();
-                cartSr.sortingOrder = 59;
-            }
-            if (cartSr != null)
-            {
-                if (cartSr.gameObject.activeSelf != cart) cartSr.gameObject.SetActive(cart);
-                if (cart)
-                {
-                    var col = GetComponent<Collider2D>();
-                    Vector2 feet = col != null ? new Vector2(col.bounds.center.x, col.bounds.min.y - 0.05f) : (Vector2)transform.position;
-                    cartSr.transform.position = new Vector3(feet.x, feet.y, 0f);
-                    cartSr.flipX = !FacingRight;
-                    cartSr.transform.localScale = Vector3.one * 1.1f;
-                }
-            }
-
             // Lapa en la espalda (con su piloto que parpadea... sin decir cuándo)
             bool limpet = HasLimpet.Value && (health == null || !health.IsDead.Value);
             if (limpet && limpetSr == null)
@@ -254,13 +245,15 @@ namespace Ratms.Networking
 
         private void DestroyStatus3Visuals()
         {
-            if (cartSr != null) Destroy(cartSr.gameObject);
             if (limpetSr != null) Destroy(limpetSr.gameObject);
         }
 
         // ==============================================================
         //  CORREA (desatascador)
         // ==============================================================
+        private float leashStrain;
+        [ServerRpc] private void LeashYankServerRpc() => NetworkTurnManager.Instance?.LeashYankServer(NetworkObjectId);
+
         /// <summary>(Dueño) Si la correa está tensa, tira de la rata hacia el otro extremo.</summary>
         private void LeashFixedTick()
         {
@@ -275,9 +268,12 @@ namespace Ratms.Networking
                 else if (l.ratB == me) other = tm.LeashEnd(l, true);
                 if (!other.HasValue) continue;
                 Vector2 d = health.BodyCenter - other.Value;
-                float dist = d.magnitude;
-                if (dist <= l.length || dist < 0.01f) continue;
+                float dist = d.magnitude; if (dist < 0.01f) continue;
                 Vector2 outDir = d / dist;
+                // 0.99.26: si se empeña en tirar con la correa tensa, vuelve de golpe
+                bool pull = CanControl() && Mathf.Abs(inputX) > 0.1f && inputX * outDir.x > 0.2f && dist > l.length * 0.95f; leashStrain = pull ? leashStrain + Time.fixedDeltaTime : Mathf.Max(0f, leashStrain - Time.fixedDeltaTime * 2f);
+                if (leashStrain > 0.65f) { leashStrain = -0.8f; LeashYankServerRpc(); }
+                if (dist <= l.length) continue;
                 Unpark();
                 Vector2 v = rb.linearVelocity;
                 float outward = Vector2.Dot(v, outDir);

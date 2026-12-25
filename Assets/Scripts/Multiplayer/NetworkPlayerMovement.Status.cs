@@ -37,7 +37,6 @@ namespace Ratms.Networking
         public readonly NetworkVariable<bool> BalloonOn = new(false);
         private float balloonUntil, balloonSafeUntil;   // servidor
         private bool balloonPhys;                       // dueño
-        private SpriteRenderer balloonSr;               // todos
         private Ratms.World.DestructibleTerrain terrainRef;
 
         /// <summary>(Servidor) Le ata un globo durante <paramref name="seconds"/> s.</summary>
@@ -60,11 +59,30 @@ namespace Ratms.Networking
         [ClientRpc]
         private void BalloonPopClientRpc()
         {
-            Vector2 at = balloonSr != null ? (Vector2)balloonSr.transform.position + Vector2.up * 0.35f : (Vector2)transform.position + Vector2.up * 1.5f;
-            Sfx.Play(Sfx.Id.Pop, 1f, 0.05f);
-            Fx.Sparks(at, 10, new Color(0.95f, 0.25f, 0.3f, 1f), 1.5f, 4f);
-            WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.3f, "¡PLOF!", new Color(1f, 0.45f, 0.45f));
+            var look = GetComponent<RatAppearance>(); Vector2 at = look != null && look.BalloonAt is Vector2 q ? q : (Vector2)transform.position + Vector2.up * 2f;
+            if (look != null) look.BalloonPop();
+            WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.3f, "¡PLOP!", new Color(1f, 0.45f, 0.45f));
             RatVoice.Say(this, RatVoice.Kind.Hey, 0.8f);
+        }
+
+        /// <summary>0.99.26 (Servidor) Una bala que pasa por el globo lo pincha.</summary>
+        public static void PopBalloonsOnLine(Vector2 a, Vector2 b)
+        {
+            foreach (var m in All)
+            {
+                if (m == null || !m.BalloonOn.Value || Time.time < m.balloonSafeUntil || !m.TryGetComponent<RatAppearance>(out var look) || look.BalloonAt is not Vector2 c) continue;
+                Vector2 d = b - a; float k = d.sqrMagnitude > 0.0001f ? Mathf.Clamp01(Vector2.Dot(c - a, d) / d.sqrMagnitude) : 0f;
+                if (Vector2.Distance(a + d * k, c) < 0.62f) m.PopBalloonServer();
+            }
+        }
+        private static readonly Collider2D[] balloonHits = new Collider2D[12];
+        /// <summary>(Servidor) ¿Le ha dado un cohete, una granada o una flecha?</summary>
+        private bool BalloonStruck()
+        {
+            if (Time.time < balloonSafeUntil || !TryGetComponent<RatAppearance>(out var look) || look.BalloonAt is not Vector2 c) return false;
+            int n = Physics2D.OverlapCircleNonAlloc(c, 0.55f, balloonHits);
+            for (int i = 0; i < n; i++) { var o = balloonHits[i]; if (o != null && (o.GetComponentInParent<NetworkMissile>() != null || o.GetComponentInParent<NetworkGrenade>() != null || o.GetComponentInParent<NetworkGadget>() != null)) return true; }
+            return false;
         }
 
         /// <summary>Al hacerle daño a una rata con globo, el globo revienta.</summary>
@@ -97,7 +115,7 @@ namespace Ratms.Networking
                 var t = terrainRef;
                 bool tooHigh = t != null && health != null && health.BodyCenter.y > t.transform.position.y + t.WorldSize.y + 4f;
                 if (dead) BalloonOn.Value = false;
-                else if (Time.time > balloonUntil || tooHigh) PopBalloonServer();
+                else if (Time.time > balloonUntil || tooHigh || BalloonStruck()) PopBalloonServer();
             }
         }
 
@@ -138,32 +156,11 @@ namespace Ratms.Networking
             Status2LateUpdate();
             WormLateUpdate();   // 0.99.6
             DropVisualTick();   // 1.0
-            bool balloon = BalloonOn.Value && (health == null || !health.IsDead.Value);
-            if (balloon && balloonSr == null)
-            {
-                var go = new GameObject("GloboAtado");
-                balloonSr = go.AddComponent<SpriteRenderer>();
-                Ratms.World.GameLights.Light(balloonSr);
-                balloonSr.sprite = WeaponArt.PartyBalloon();
-                balloonSr.sortingOrder = 58;
-            }
-            if (balloonSr != null)
-            {
-                if (balloonSr.gameObject.activeSelf != balloon) balloonSr.gameObject.SetActive(balloon);
-                if (balloon)
-                {
-                    Vector2 top = health != null ? health.BodyCenter + Vector2.up * 0.3f : (Vector2)transform.position + Vector2.up;
-                    balloonSr.transform.position = new Vector3(top.x, top.y, 0f);
-                    balloonSr.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 2.3f) * 9f);
-                    balloonSr.transform.localScale = Vector3.one * 1.5f;
-                }
-            }
         }
 
         private void DestroyStatusVisuals()
         {
             DestroyStatus2Visuals();
-            if (balloonSr != null) Destroy(balloonSr.gameObject);
             if (jetSr != null) Destroy(jetSr.gameObject);   // 0.84
         }
     }

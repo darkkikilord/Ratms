@@ -33,7 +33,7 @@ namespace Ratms.Networking
         /// <summary>Las que cambian la partida de un golpe.</summary>
         private static readonly HashSet<W> Beasts = new()
         {
-            W.AirStrike, W.Napalm, W.HolyCheese, W.MineStrike, W.Meteors, W.Earthquake, W.GrannyRat, W.Stampede, W.Scales, W.Promise, W.Budget, W.Fireworks, W.Hornets,
+            W.AirStrike, W.Napalm, W.HolyCheese, W.MineStrike, W.Meteors, W.Earthquake, W.GrannyRat, W.Stampede, W.Scales, W.Promise, W.Fireworks, W.Hornets,
             W.RatCannon, W.MysteryBox, W.HeliGrenade, W.HeliGun, W.Moab, W.Worm, W.Anvil,
         };
         public static bool IsBeast(W w) => Beasts.Contains(w);

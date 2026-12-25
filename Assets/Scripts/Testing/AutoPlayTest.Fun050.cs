@@ -117,13 +117,8 @@ namespace Ratms.Testing
             yield return Capture("F05b_promesa_resultado");
             Check("Promesa electoral → anuncio y resultado sin errores", true, "");
 
-            // ---- Recorte de presupuesto (sin rivales en esta prueba: solo que no rompa) ----
-            Log("---- Recorte ----");
-            yield return prepare("recorte", 0f);
-            yield return Press(W.Budget);
-            yield return new WaitForSeconds(1f);
-            yield return Capture("F06_recorte");
-            Check("Recorte de presupuesto → sin errores", true, "");
+            // ---- Recorte de presupuesto: retirada en la 0.99.26 ----
+            Check("Recorte de presupuesto → ya no está en el juego", !Arsenal050.Ready(W.Budget) && MatchRules.DefaultAmmo(W.Budget) == 0, "El recorte de presupuesto sigue saliendo");
 
             // ---- Fuegos artificiales ----
             Log("---- Fuegos artificiales ----");

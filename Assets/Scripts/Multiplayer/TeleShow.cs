@@ -16,7 +16,7 @@ namespace Ratms.Networking
 
         private static readonly List<TeleShow> live = new();
         /// <summary>¿Está esta rata a medio viaje?</summary>
-        public static bool Hides(NetworkPlayerMovement m) { foreach (var s in live) if (s != null && s.rat != null && s.rat.gameObject == m.gameObject) return true; return false; }
+        public static bool Hides(NetworkPlayerMovement m) { foreach (var s in live) if (s != null && s.rat != null && s.rat.gameObject == m.gameObject) return true; return SwapShow.Hides(m); }
 
         public static void Play(RatAppearance rat, SpriteRenderer body, Vector2 from, Vector2 to)
         {

@@ -38,7 +38,7 @@ namespace Ratms.Networking
         }
 
         /// <summary>A qué ritmo mueve las patas.</summary>
-        private float GaitPace() => GaitNow switch { Gait.Heavy => 0.72f, Gait.Hop => 0.85f, Gait.Scurry => 1.9f, Gait.Stride => 0.68f, _ => 1f };
+        private float GaitPace() => GaitNow switch { Gait.Heavy => 0.72f, Gait.Hop => 0.85f, Gait.Scurry => 1.9f, Gait.Stride => 0.68f, _ => 1f } * (movement != null && movement.SizeMul.Value > 1.2f ? 1f / Mathf.Sqrt(movement.SizeMul.Value) : 1f);   // 0.99.26: las grandes, a paso lento
 
         /// <summary>Andando: cuánto sube el cuerpo, cuánto se inclina y qué pasa en cada pisada.</summary>
         private void GaitTick(bool walking)

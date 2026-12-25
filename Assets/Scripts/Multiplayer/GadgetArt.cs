@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Ratms.Networking
 {
     /// <summary>0.99.24 — Misil, lapa, mina, meteorito, bolso, bastón, chaleco de dinamita, pasarela, sacos y puntales (32 píxeles por unidad).</summary>
-    public static class GadgetArt
+    public static partial class GadgetArt
     {
         private static readonly Color32 Ink = Pix.Hex(0x17110f), White = Pix.Hex(0xfffaf0), Cream = Pix.Hex(0xe9e2cf), CreamLo = Pix.Hex(0xa89e8a), Red = Pix.Hex(0xd23a2c), RedHi = Pix.Hex(0xf27a5c), RedLo = Pix.Hex(0x7c1f1c),
             Iron = Pix.Hex(0x6c707c), IronHi = Pix.Hex(0xaab0bd), IronLo = Pix.Hex(0x3d3f49), Olive = Pix.Hex(0x6d7440), OliveHi = Pix.Hex(0x9aa25c), OliveLo = Pix.Hex(0x434a28), Wood = Pix.Hex(0x96683a), WoodHi = Pix.Hex(0xc2915a), WoodLo = Pix.Hex(0x5f3e22),

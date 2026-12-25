@@ -482,6 +482,7 @@ namespace Ratms.Networking
             HatTick(); WeaponFeel.PoseBody(movement, sr.transform);   // 1.0: la coz
             MovesTick(dt);   // 0.99.23
             StatesTick();    // 0.99.25: qué le pasa
+            ToyTick(dt);     // 0.99.26: globo, carro, cañón, gigante
             if (roll == Roll.None) ApplyEmote();   // 0.37
             Gore050Tick();  // 0.50: reguero, charco y tripas
         }

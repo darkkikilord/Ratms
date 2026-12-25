@@ -96,55 +96,81 @@ namespace Ratms.Networking
             WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.8f, "¡SE ROMPE LA CORREA!", new Color(0.9f, 0.75f, 0.5f));
         }
 
+        // ---- 0.99.26: el tirón y el coscorrón ----
+        /// <summary>Pruebas.</summary>
+        public static int TestYanks, TestClonks;
+        private float nextYank;
+        /// <summary>(Servidor) Han tirado demasiado: la correa las devuelve de golpe y, si son dos ratas, se dan un coscorrón.</summary>
+        public void LeashYankServer(ulong rat)
+        {
+            if (!IsServer || Time.time < nextYank || Leashes == null) return;
+            foreach (var l in Leashes)
+            {
+                if (l.ratA != rat && l.ratB != rat) continue;
+                Vector2? a = LeashEnd(l, true), b = LeashEnd(l, false); if (!a.HasValue || !b.HasValue || Vector2.Distance(a.Value, b.Value) < l.length * 0.85f) continue;
+                nextYank = Time.time + 2.5f; TestYanks++; Vector2 d = (b.Value - a.Value).normalized; var ra = l.ratA != NoRat ? FindRat(l.ratA) : null; var rb = l.ratB != NoRat ? FindRat(l.ratB) : null;
+                if (ra != null) ra.GetComponent<NetworkHealth>().ApplyKnockbackClientRpc(d * 4.2f + Vector2.up * 1.8f, 0.3f); if (rb != null) rb.GetComponent<NetworkHealth>().ApplyKnockbackClientRpc(-d * 4.2f + Vector2.up * 1.8f, 0.3f);
+                LeashTwangClientRpc((a.Value + b.Value) * 0.5f); if (ra != null && rb != null) StartCoroutine(ClonkRoutine(ra.GetComponent<NetworkHealth>(), rb.GetComponent<NetworkHealth>())); return;
+            }
+        }
+        private System.Collections.IEnumerator ClonkRoutine(NetworkHealth a, NetworkHealth b)
+        {
+            for (float t = 0f; t < 0.9f; t += Time.deltaTime)
+            {
+                if (a == null || b == null || a.IsDead.Value || b.IsDead.Value) yield break;
+                if (Vector2.Distance(a.BodyCenter, b.BodyCenter) < 0.8f)
+                {
+                    Vector2 at = (a.BodyCenter + b.BodyCenter) * 0.5f + Vector2.up * 0.25f; TestClonks++;
+                    a.ApplyDamageServer(3, a.BodyCenter, DamageType.Generic, b.BodyCenter, DamageCause.Desatascador); b.ApplyDamageServer(3, b.BodyCenter, DamageType.Generic, a.BodyCenter, DamageCause.Desatascador); ClonkClientRpc(at, a.NetworkObjectId, b.NetworkObjectId); yield break;
+                }
+                yield return null;
+            }
+        }
+        [ClientRpc] private void LeashTwangClientRpc(Vector2 at) { Sfx.Play(Sfx.Id.Twang, 1f, 0.15f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.7f, "¡ÑIIIC!", new Color(1f, 0.97f, 0.9f)); }
+        [ClientRpc]
+        private void ClonkClientRpc(Vector2 at, ulong a, ulong b)
+        {
+            Sfx.Play(Sfx.Id.Wood, 1f, 0.1f); Fx.Clonk(at); CameraFollow.Instance?.Shake(0.15f, 0.2f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.9f, "¡COSCORRÓN!", new Color(1f, 0.8f, 0.3f));
+            foreach (var id in new[] { a, b }) { var r = FindRat(id); if (r != null && r.TryGetComponent<RatAppearance>(out var look)) look.MakeFace(RatAppearance.Face.Dizzy, 1.8f); }
+        }
+
         // ---- Dibujo de las correas (todos) ----
-        private readonly List<LineRenderer> leashLines = new();
-        private readonly List<SpriteRenderer> leashCups = new();
+        private const int LeashPoints = 18;
+        private class LeashLook { public LineRenderer edge, strap, seam; public SpriteRenderer endA, endB; public float sway, nextCreak; }
+        private readonly List<LeashLook> leashLooks = new();
+        private static readonly Color Leather = new(0.62f, 0.4f, 0.22f), Tense = new(0.92f, 0.18f, 0.13f);
 
         private void DrawLeashes()
         {
             int n = Leashes != null ? Leashes.Count : 0;
-            while (leashLines.Count < n)
+            while (leashLooks.Count < n)
             {
-                var go = new GameObject("Correa");
-                var lr = go.AddComponent<LineRenderer>();
-                lr.material = new Material(Shader.Find("Sprites/Default"));
-                lr.startWidth = lr.endWidth = 0.06f;
-                lr.startColor = lr.endColor = new Color(0.55f, 0.38f, 0.22f, 1f);
-                lr.positionCount = 12;
-                lr.sortingOrder = 63;
-                leashLines.Add(lr);
-                for (int k = 0; k < 2; k++)
-                {
-                    var cg = new GameObject("Ventosa");
-                    var sr = cg.AddComponent<SpriteRenderer>();
-                    sr.sprite = WeaponArt.PlungerCup();
-                    sr.sortingOrder = 64;
-                    leashCups.Add(sr);
-                }
+                LineRenderer Line(string name, float w, Color c, int order) { var lr = new GameObject(name).AddComponent<LineRenderer>(); lr.material = new Material(Shader.Find("Sprites/Default")); lr.startWidth = lr.endWidth = w; lr.startColor = lr.endColor = c; lr.positionCount = LeashPoints; lr.numCornerVertices = 2; lr.sortingOrder = order; return lr; }
+                leashLooks.Add(new LeashLook { edge = Line("CorreaBorde", 0.2f, new Color(0.09f, 0.065f, 0.06f), 61), strap = Line("Correa", 0.13f, Leather, 62), seam = Line("Costura", 0.03f, new Color(0.95f, 0.82f, 0.6f, 0.8f), 63), endA = GadgetArt.New("Collar", null, 64), endB = GadgetArt.New("Collar", null, 64) });
             }
-            for (int i = 0; i < leashLines.Count; i++)
+            for (int i = 0; i < leashLooks.Count; i++)
             {
-                bool on = i < n;
-                var lr = leashLines[i];
-                Vector2? a = null, b = null;
-                if (on) { a = LeashEnd(Leashes[i], true); b = LeashEnd(Leashes[i], false); }
-                on = on && a.HasValue && b.HasValue;
-                lr.enabled = on;
-                leashCups[i * 2].enabled = on;
-                leashCups[i * 2 + 1].enabled = on;
-                if (!on) continue;
-                // Cuelga un poco (más cuanto más floja)
-                float dist = Vector2.Distance(a.Value, b.Value);
-                float sag = Mathf.Max(0f, Leashes[i].length - dist) * 0.5f + 0.1f;
-                for (int k = 0; k < 12; k++)
+                var k = leashLooks[i]; Vector2? a = null, b = null; bool on = i < n; if (on) { a = LeashEnd(Leashes[i], true); b = LeashEnd(Leashes[i], false); }
+                on = on && a.HasValue && b.HasValue; k.edge.enabled = k.strap.enabled = k.seam.enabled = k.endA.enabled = k.endB.enabled = on; if (!on) continue;
+                var l = Leashes[i]; Vector2 pa = Neck(l.ratA, a.Value), pb = Neck(l.ratB, b.Value); float dist = Vector2.Distance(pa, pb), ten = Mathf.InverseLerp(0.8f, 1.04f, Vector2.Distance(a.Value, b.Value) / Mathf.Max(0.1f, l.length)), hot = ten * ten;
+                float slack = Mathf.Max(0f, l.length - dist), sag = slack * 0.62f + 0.03f * (1f - ten); k.sway = Mathf.Lerp(k.sway, Mathf.Sin(Time.time * 2.1f + i) * 0.05f * slack, 0.1f); Vector2 side = dist > 0.01f ? new Vector2(-(pb - pa).y, (pb - pa).x) / dist : Vector2.up;
+                for (int q = 0; q < LeashPoints; q++)
                 {
-                    float t = k / 11f;
-                    Vector2 p = Vector2.Lerp(a.Value, b.Value, t) + Vector2.down * sag * 4f * t * (1f - t);
-                    lr.SetPosition(k, new Vector3(p.x, p.y, 0f));
+                    float t = q / (LeashPoints - 1f), bow = 4f * t * (1f - t); Vector2 p = Vector2.Lerp(pa, pb, t) + Vector2.down * (sag * bow) + Vector2.right * (k.sway * bow) + side * (Mathf.Sin(Time.time * 70f + q * 1.4f) * 0.018f * hot * bow);
+                    float floor = p.y; for (int f = 0; f < 6 && Ratms.World.DestructibleTerrain.IsSolidAtWorld(new Vector2(p.x, floor)); f++) floor += 0.09f; if (floor - p.y < 0.5f) p.y = floor;   // si toca el suelo, se queda encima
+                    k.edge.SetPosition(q, p); k.strap.SetPosition(q, p); k.seam.SetPosition(q, p);
                 }
-                PlaceCup(leashCups[i * 2], a.Value, b.Value);
-                PlaceCup(leashCups[i * 2 + 1], b.Value, a.Value);
+                k.strap.startColor = k.strap.endColor = Color.Lerp(Leather, Tense, hot); float w = Mathf.Lerp(0.13f, 0.09f, hot); k.strap.startWidth = k.strap.endWidth = w; k.edge.startWidth = k.edge.endWidth = w + 0.07f;
+                End(k.endA, l.ratA, pa, pb); End(k.endB, l.ratB, pb, pa);
+                if (hot > 0.6f && Time.time >= k.nextCreak) { k.nextCreak = Time.time + 0.35f; Sfx.PlayPitched(Sfx.Id.Twang, 0.12f, 1.5f + 0.4f * hot); Fx.Sweat(pa + Vector2.up * 0.3f); }
             }
+        }
+        /// <summary>El cuello de la rata (o donde está pegada la ventosa).</summary>
+        private Vector2 Neck(ulong id, Vector2 end) { var r = id != NoRat ? FindRat(id) : null; if (r == null) return end; return end + new Vector2(r.FacingRight ? 0.12f : -0.12f, 0.1f) * r.SizeMul.Value; }
+        private static void End(SpriteRenderer sr, ulong id, Vector2 at, Vector2 toward)
+        {
+            if (id == NoRat) { sr.sprite = WeaponArt.PlungerCup(); sr.transform.localScale = Vector3.one; PlaceCup(sr, at, toward); return; }
+            var r = Instance != null ? Instance.FindRat(id) : null; sr.sprite = GadgetArt.Collar(); sr.transform.SetPositionAndRotation(at, Quaternion.identity); sr.transform.localScale = Vector3.one * (0.62f * (r != null ? r.SizeMul.Value : 1f));
         }
 
         private static void PlaceCup(SpriteRenderer sr, Vector2 at, Vector2 toward)
@@ -320,8 +346,7 @@ namespace Ratms.Networking
 
         public override void OnDestroy()
         {
-            foreach (var l in leashLines) if (l != null) Destroy(l.gameObject);
-            foreach (var c in leashCups) if (c != null) Destroy(c.gameObject);
+            foreach (var k in leashLooks) foreach (var o in new Component[] { k.edge, k.strap, k.seam, k.endA, k.endB }) if (o != null) Destroy(o.gameObject);
             LimbsClear();   // 1.0
             base.OnDestroy();
         }

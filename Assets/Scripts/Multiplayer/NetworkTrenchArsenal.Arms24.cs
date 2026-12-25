@@ -84,7 +84,7 @@ namespace Ratms.Networking
         {
             MoveClientRpc((byte)RatAppearance.Move.PunchBack, PunchBack, dir); yield return new WaitForSeconds(PunchBack);
             if (ownHealth == null || ownHealth.IsDead.Value) yield break;
-            MoveClientRpc((byte)RatAppearance.Move.PunchUp, 0.75f, dir); CloseHit(true, dir, ownHealth.BodyCenter, movement != null ? movement.Body.melee : 1f);
+            MoveClientRpc((byte)RatAppearance.Move.PunchUp, 0.75f, dir); CloseHit(dir, ownHealth.BodyCenter, movement != null ? movement.Body.melee : 1f);
         }
     }
 }

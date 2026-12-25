@@ -5,22 +5,20 @@ namespace Ratms.Networking
 {
     /// <summary>
     ///  0.98 — LO QUE SE VE DE LOS EVENTOS DEL MAPA en cada PC (las explosiones,
-    ///  el fuego y el gas ya los pone el servidor): 0 = mordisco de cocodrilo,
-    ///  1 = tormenta de arena, 2 = barril de cerveza que se hincha, 3 = la noria
-    ///  rodando. Todo dibujado aquí en píxeles.
+    ///  el fuego y el gas ya los pone el servidor): 2 = barril de cerveza que se hincha, 3 = la noria
+    ///  rodando; los demás, en Disasters28.cs. Todo dibujado aquí en píxeles.
     /// </summary>
-    public static class MapEventFx
+    public static partial class MapEventFx
     {
         public static int Played { get; private set; }
 
         public static void Play(byte kind, Vector2 at, float value)
         {
             Played++;
+            if (PlayDisaster(kind, at, value)) return;   // 0.99.28: Disasters28.cs
             var go = new GameObject("Evento del mapa");
             switch (kind)
             {
-                case 0: go.AddComponent<CrocBite>().at = at; break;
-                case 1: go.AddComponent<Sandstorm>().dir = value; break;
                 case 2: go.AddComponent<BeerKeg>().at = at; break;
                 case 3: { var w = go.AddComponent<RollingWheel>(); w.x = at.x; w.vx = value; break; }
             }
@@ -35,89 +33,6 @@ namespace Ratms.Networking
         }
 
         internal static Sprite Spr(Texture2D t, Vector2 pivot, float ppu = 32f) => Sprite.Create(t, new Rect(0, 0, t.width, t.height), pivot, ppu);
-
-        /// <summary>Mandíbulas de cocodrilo que salen del agua y se cierran.</summary>
-        private class CrocBite : MonoBehaviour
-        {
-            public Vector2 at;
-            private float t;
-            private SpriteRenderer top, bottom;
-            private static Sprite jawTop, jawBottom;
-
-            private void Start()
-            {
-                if (jawTop == null) { jawTop = Spr(Jaw(true), new Vector2(0.5f, 0f)); jawBottom = Spr(Jaw(false), new Vector2(0.5f, 1f)); }
-                top = Make("arriba", jawTop); bottom = Make("abajo", jawBottom);
-                transform.position = at;
-                Sfx.Play(Sfx.Id.Splash, 0.8f, 0.1f);
-            }
-
-            private SpriteRenderer Make(string n, Sprite s)
-            {
-                var g = new GameObject(n); g.transform.SetParent(transform, false);
-                var r = g.AddComponent<SpriteRenderer>(); r.sprite = s; r.sortingOrder = 46;
-                return r;
-            }
-
-            private void Update()
-            {
-                t += Time.deltaTime;
-                float open = t < 0.35f ? Mathf.Lerp(0f, 1f, t / 0.35f) : Mathf.Max(0f, 1f - (t - 0.35f) / 0.08f);
-                top.transform.localPosition = new Vector3(0f, open * 0.5f, 0f);
-                top.transform.localRotation = Quaternion.Euler(0, 0, open * 18f);
-                bottom.transform.localPosition = new Vector3(0f, -open * 0.15f, 0f);
-                if (t > 0.43f && t - Time.deltaTime <= 0.43f) { Sfx.Play(Sfx.Id.Wood, 0.9f, 0f); Fx.Sparks(at, 6, new Color(0.8f, 0.1f, 0.1f), 1.5f, 3f); }
-                float a = Mathf.Clamp01((1.4f - t) / 0.4f);
-                top.color = bottom.color = new Color(1f, 1f, 1f, a);
-                if (t > 1.4f) Destroy(gameObject);
-            }
-
-            private static Texture2D Jaw(bool upper)
-            {
-                var tx = Tex(40, 16);
-                Color32 green = new(60, 110, 50, 255), dark = new(30, 60, 25, 255), tooth = new(240, 235, 210, 255), eye = new(240, 200, 40, 255);
-                for (int x = 0; x < 40; x++)
-                {
-                    int h = upper ? 6 + (x < 10 ? x / 3 : 3) : 5;
-                    for (int y = 0; y < h; y++)
-                    {
-                        int yy = upper ? 4 + y : 15 - 4 - y;
-                        tx.SetPixel(x, Mathf.Clamp(yy, 0, 15), y == h - 1 ? dark : green);
-                    }
-                    // dientes
-                    if (x % 4 == 1) tx.SetPixel(x, upper ? 3 : 12, tooth);
-                    if (x % 4 == 1) tx.SetPixel(x, upper ? 2 : 13, tooth);
-                }
-                if (upper) { tx.SetPixel(30, 12, eye); tx.SetPixel(31, 12, eye); tx.SetPixel(30, 13, dark); }
-                tx.Apply();
-                return tx;
-            }
-        }
-
-        /// <summary>Tormenta de arena: polvo que cruza la pantalla unos segundos.</summary>
-        private class Sandstorm : MonoBehaviour
-        {
-            public float dir = 1f;
-            private float t;
-            private void Update() { t += Time.deltaTime; if (t > 6f) Destroy(gameObject); }
-            private void OnGUI()
-            {
-                if (Event.current.type != EventType.Repaint) return;
-                float a = Mathf.Clamp01(t / 0.6f) * Mathf.Clamp01((6f - t) / 1f);
-                var c = GUI.color;
-                GUI.color = new Color(0.85f, 0.7f, 0.45f, 0.28f * a);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-                // Rayas de arena volando
-                for (int i = 0; i < 60; i++)
-                {
-                    float y = (i * 97.3f) % Screen.height;
-                    float x = ((i * 211.7f + t * 900f * dir) % (Screen.width + 200f) + Screen.width + 200f) % (Screen.width + 200f) - 100f;
-                    GUI.color = new Color(0.95f, 0.85f, 0.6f, 0.5f * a);
-                    GUI.DrawTexture(new Rect(x, y, 40f + (i % 5) * 12f, 2f), Texture2D.whiteTexture);
-                }
-                GUI.color = c;
-            }
-        }
 
         /// <summary>Barril de cerveza enorme que se hincha y revienta (la explosión la pone el servidor).</summary>
         private class BeerKeg : MonoBehaviour

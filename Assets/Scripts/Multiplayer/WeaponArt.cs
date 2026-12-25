@@ -368,8 +368,6 @@ namespace Ratms.Networking
             "..oooooo..");
 
         // 0.99.20: el avión y las bombas salen de la forja, con detalle (WeaponIcons.Air0920.cs)
-        /// <summary>Biplano que cruza el cielo en los bombardeos (mira a la DERECHA). La hélice va aparte.</summary>
-        public static Sprite Plane() => Forged("plane", WeaponIcons.PlaneBody, 0.5f, 0.5f);
         public static Sprite Prop(int frame) => Forged("helice" + frame % 3, () => WeaponIcons.PropBlur(frame % 3), 0.5f, 0.5f);
         /// <summary>El carguero del que saltan las ratas.</summary>
         public static Sprite Cargo() => Forged("carguero", WeaponIcons.CargoBody, 0.5f, 0.5f);

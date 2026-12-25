@@ -814,10 +814,11 @@ namespace Ratms.Networking
                 case Kind.Cheese: s = WeaponArt.Cheese(); spin = 140f; break;
                 case Kind.HolyCheese: s = GadgetArt.BigCheese(); size = 0.8f; spin = 90f; break;
                 // 0.28
-                case Kind.RabidRat: case Kind.GrannyRat: case Kind.StinkRat: case Kind.Mole:
+                case Kind.RabidRat: case Kind.GrannyRat: case Kind.StinkRat:
                     walkFrames = RatAppearance.WalkFrames(WalkerLook(Type).Pack(), RatAppearance.ColorForTeam(TeamNet.Value));
                     s = walkFrames[0]; size = Type == Kind.GrannyRat ? 0.95f : 1f;
                     break;
+                case Kind.Mole: s = WeaponArt.MoleDigger(0); size = 0.72f; break;   // 0.99.28: con su taladro
                 case Kind.Banana: s = WeaponArt.Banana(); size = 0.9f; spin = 300f; break;
                 case Kind.BananaShard: s = WeaponArt.Banana(); size = 0.6f; spin = 420f; break;
                 case Kind.Molotov: s = WeaponArt.Molotov(); size = 0.8f; spin = 260f; break;
@@ -847,7 +848,7 @@ namespace Ratms.Networking
             animT += Time.deltaTime;
             switch (Type)
             {
-                case Kind.GrannyRat: case Kind.StinkRat: case Kind.Mole: case Kind.StampedeRat:
+                case Kind.GrannyRat: case Kind.StinkRat: case Kind.StampedeRat:
                     if (walkFrames != null && walkFrames.Length > 0)
                     {
                         art.sprite = walkFrames[(int)(animT * (Type == Kind.GrannyRat ? 5f : 10f)) % walkFrames.Length];
@@ -856,12 +857,10 @@ namespace Ratms.Networking
                     if (Type == Kind.GrannyRat) DrawArms(d);
                     if (Type == Kind.StampedeRat) Draw27(d);   // 0.99.27
                     if (Type == Kind.StinkRat && Time.time >= nextSpark) { nextSpark = Time.time + 0.15f; Fx.Sparks(art.transform.position + Vector3.up * 0.4f, 1, new Color(0.6f, 0.85f, 0.3f, 0.8f), 0.3f, 0.8f); }
-                    if (Type == Kind.Mole && Time.time >= nextSpark) { nextSpark = Time.time + 0.1f; Fx.Dust(art.transform.position, Vector2.up, 2); }
                     break;
                 case Kind.Meteor: case Kind.Homing: DrawArms(d); break;   // 0.99.24
-                case Kind.Fireball:
-                    if (Time.time >= nextSpark) { nextSpark = Time.time + 0.04f; Fx.Sparks(art.transform.position, 2, new Color(1f, 0.6f, 0.15f, 1f), 0.4f, 1.4f); }
-                    break;
+                case Kind.Fireball: DrawFireball(d); break;   // 0.99.28
+                case Kind.Mole: DrawMole(d); break;
                 case Kind.RatBomb:
                 case Kind.RabidRat:
                     if (walkFrames != null && walkFrames.Length > 0)

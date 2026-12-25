@@ -28,7 +28,7 @@ public static class VisorArmas
             bmp.Save(a[0], ImageFormat.Png);
         }
         // 0.99.6: segunda lámina, con lo que sale en la partida
-        var big = new[] { WeaponIcons.HeliBody(), WeaponIcons.HeliRotor(0), WeaponIcons.MoabBomb(), WeaponIcons.WormHead(0), WeaponIcons.WormHead(1), WeaponIcons.WormRing(), WeaponIcons.RadSign(), WeaponIcons.GluePuddle() };
+        var big = new[] { WeaponIcons.HeliFat(), WeaponIcons.HeliRotor(0), WeaponIcons.Moab1(), WeaponIcons.WormHead(0), WeaponIcons.WormHead(1), WeaponIcons.WormRing(), WeaponIcons.RadSign(), WeaponIcons.GluePuddle() };
         using (var bmp = new Bitmap(4 * 400, 2 * 400))
         using (var g = Graphics.FromImage(bmp))
         {

@@ -49,7 +49,7 @@ namespace Ratms.Testing
             }
             void HealAll() { foreach (var m in NetworkPlayerMovement.All) if (m != null && m.Health != null && !m.Health.IsDead.Value) m.Health.HealServer(300); }
 
-            // ---- El evento de cada ambiente ----
+            NetworkTurnManager.TestDisasterOnRat = true;   // ---- El evento de cada ambiente ----
             var bm = BiomeManager.Instance;
             int ok = 0;
             for (int b = 0; b < BiomeManager.BiomeCount; b++)
@@ -65,10 +65,12 @@ namespace Ratms.Testing
                 tm.TurnTimeRemaining.Value = 0.05f;   // al acabar este, el evento
                 yield return WaitFor(() => tm.MapEventsDone > before, 20f, $"el evento de {type}");
                 if (finished) yield break;
-                yield return new WaitForSeconds(type == BiomeType.Fair ? 2.2f : 1.4f);
-                if (type == BiomeType.Fair || type == BiomeType.Sewer || type == BiomeType.Desert || type == BiomeType.Bar)
-                    yield return Capture($"E{b:00}_evento_{type}");
-                bool fxNeeded = type == BiomeType.Sewer || type == BiomeType.Desert || type == BiomeType.Bar || type == BiomeType.Fair;
+                bool old = type == BiomeType.Fair || type == BiomeType.Bar || type == BiomeType.Hemicycle;   // los que no cambian
+                int alive0 = NetworkPlayerMovement.All.Count(m => m != null && m.Health != null && !m.Health.IsDead.Value);
+                if (old) { yield return new WaitForSeconds(type == BiomeType.Fair ? 2.2f : 1.4f); if (type != BiomeType.Hemicycle) yield return Capture($"E{b:00}_evento_{type}"); }
+                else for (int shot = 0; shot < 6; shot++) { yield return new WaitForSeconds(shot == 0 ? 1.35f : 0.45f); yield return Capture($"E{b:00}{"abcdef"[shot]}_evento_{type}"); }
+                Log($"Desastre {type}: había {alive0} vivas y quedan {NetworkPlayerMovement.All.Count(m => m != null && m.Health != null && !m.Health.IsDead.Value)} · vistos {string.Join(",", MapEventFx.Seen)} · planas {RatAppearance.TestFlat} · bolas {RatAppearance.TestBalls} · pañuelos {RatAppearance.TestBandanas} · {Fx.Alive} partículas");
+                bool fxNeeded = type != BiomeType.Hemicycle;
                 bool good = tm.LastMapEvent == type && (!fxNeeded || MapEventFx.Played > fx0);
                 if (good) ok++;
                 Check($"Evento → {type}: pasa{(fxNeeded ? " y se ve" : "")}", good, $"Evento: el de {type} no pasa o no se ve");
@@ -107,7 +109,7 @@ namespace Ratms.Testing
             yield return new WaitForSecondsRealtime(1.6f);
             yield return Capture("E22_ficha_pirata");
             Check($"Ficha pirata → el presentador lo grita (\"{RatVoice.LastAnnounce}\")", RatVoice.LastAnnounce != null && RatVoice.LastAnnounce.Contains("PIRATA"), "Ficha pirata: el presentador no dice nada");
-            MatchRules.OverrideMapEvents = null;
+            NetworkTurnManager.TestDisasterOnRat = false; MatchRules.OverrideMapEvents = null;
             Finish(problems.Count == 0 ? null : $"{problems.Count} comprobaciones de eventos y cajas fallan");
         }
     }

@@ -7,7 +7,7 @@ namespace Ratms.Networking
     public class HeliView : MonoBehaviour
     {
         private const float Scale = 1.25f;
-        private SpriteRenderer body, rotor, tail;
+        private SpriteRenderer body; private readonly SpriteRenderer[] rotors = new SpriteRenderer[2]; private float[] rotorAt; private bool gun;
         private LineRenderer laser;
         private readonly SpriteRenderer[] dots = new SpriteRenderer[26];
         private Transform cam;
@@ -16,7 +16,7 @@ namespace Ratms.Networking
         private float leaveAt, nextChop, nextDust, tilt;
 
         /// <summary>De dónde salen las balas y la granada.</summary>
-        public static Vector2 Muzzle(Vector2 at, bool right) => at + new Vector2(right ? 1.15f : -1.15f, -0.65f);
+        public static Vector2 Muzzle(Vector2 at, bool right) => at + new Vector2(right ? 1.3f : -1.3f, -0.63f);
 
         private SpriteRenderer Part(string name, int order, Sprite s)
         {
@@ -27,15 +27,19 @@ namespace Ratms.Networking
             return sr;
         }
 
-        public void Begin(Vector2 at)
+        /// <param name="gunship">El de la metralleta es otro: estrecho, de ataque. El de la granada, el gordo de dos rotores.</param>
+        public void Begin(Vector2 at, bool gunship)
         {
+            gun = gunship; rotorAt = gun ? WeaponIcons.WaspRotor : WeaponIcons.FatRotors;
             pos = last = at;
             transform.position = at;
             transform.localScale = Vector3.one * Scale;
-            body = Part("Cuerpo", 80, WeaponArt.Helicopter());
-            rotor = Part("Rotor", 82, WeaponArt.HeliRotor(0));
-            tail = Part("RotorCola", 81, WeaponArt.HeliRotor(2));
-            tail.transform.localScale = Vector3.one * 0.62f;
+            body = Part("Cuerpo", 80, WeaponArt.Helicopter(gun));
+            for (int i = 0; i < 2; i++)
+            {
+                rotors[i] = Part("Rotor" + i, 82, WeaponArt.HeliRotor(0));
+                rotors[i].transform.localPosition = new Vector3(rotorAt[i * 3], rotorAt[i * 3 + 1], 0f) / 32f; rotors[i].transform.localScale = Vector3.one * rotorAt[i * 3 + 2];
+            }
             cam = new GameObject("CamaraHelicoptero").transform;
             cam.position = at + Vector2.down * 3f;
             CameraFollow.Instance?.FollowTransform(cam, NetworkTrenchArsenal.HeliSeconds + 1f, 2.4f);
@@ -123,10 +127,8 @@ namespace Ratms.Networking
             transform.position = pos + Vector2.up * Mathf.Sin(Time.time * 2.7f) * 0.07f;
             transform.rotation = Quaternion.Euler(0f, 0f, tilt);
             transform.localScale = new Vector3(right ? Scale : -Scale, Scale, 1f);
-            rotor.sprite = WeaponArt.HeliRotor((int)(Time.time * 34f) % 3);
-            rotor.transform.localPosition = new Vector3(0.16f, 0.62f, 0f);
-            tail.transform.localPosition = new Vector3(-1.13f, 0.36f, 0f);
-            tail.transform.localRotation = Quaternion.Euler(0f, 0f, Time.time * 1900f % 360f);
+            for (int i = 0; i < 2; i++) rotors[i].sprite = WeaponArt.HeliRotor((int)(Time.time * 34f + i) % 3);
+            if (gun) rotors[1].transform.localRotation = Quaternion.Euler(0f, 0f, Time.time * 1900f % 360f);   // el de la cola, de cara
 
             // Luces: el piloto rojo y el foco, que alumbra donde apunta
             if (Time.time % 1f < 0.12f) GameLights.Add(pos + new Vector2(right ? -1.5f : 1.5f, 0.6f), 1.6f, new Color(1f, 0.2f, 0.15f), 1.4f);
@@ -142,7 +144,7 @@ namespace Ratms.Networking
             if (Time.time >= nextChop && vol > 0.03f)
             {
                 nextChop = Time.time + 0.085f;
-                Sfx.PlayPitched(Sfx.Id.Swish, 0.34f * vol, 0.5f + Random.Range(-0.03f, 0.03f));
+                Sfx.PlayPitched(Sfx.Id.Swish, 0.34f * vol, (gun ? 0.62f : 0.42f) + Random.Range(-0.03f, 0.03f));   // el gordo, más grave
             }
             // El aire de las palas levanta polvo si el suelo está cerca
             if (Time.time >= nextDust)
@@ -161,17 +163,17 @@ namespace Ratms.Networking
         private Vector2 from, to;
         private float startAt, fall, nextPuff, nextBeep;
         private int dir;
-        private SpriteRenderer sr, chute;
+        private SpriteRenderer sr, chute; private int kind;
         private bool falling;
 
-        public static void Drop(Vector2 from, Vector2 to, int dir, float wait, float fall)
+        public static void Drop(Vector2 from, Vector2 to, int dir, float wait, float fall, int kind)
         {
             var b = new GameObject("Moab").AddComponent<MoabBomb>();
             b.from = from; b.to = to; b.dir = dir; b.startAt = Time.time + wait; b.fall = Mathf.Max(0.1f, fall);
             b.sr = b.gameObject.AddComponent<SpriteRenderer>();
             GameLights.Light(b.sr);
-            b.sr.sprite = WeaponArt.Moab(); b.sr.sortingOrder = 79; b.sr.enabled = false;
-            b.transform.localScale = Vector3.one * 1.25f;
+            b.kind = kind; b.sr.sprite = WeaponArt.Moab(kind); b.sr.sortingOrder = 79; b.sr.enabled = false;
+            b.transform.localScale = new Vector3(0.95f, dir > 0 ? 0.95f : -0.95f, 1f);
         }
 
         private void Update()
@@ -185,7 +187,7 @@ namespace Ratms.Networking
                 transform.position = from;
                 chute = new GameObject("Paracaidas").AddComponent<SpriteRenderer>();
                 GameLights.Light(chute);
-                chute.sprite = WeaponArt.ParachuteIcon(); chute.sortingOrder = 78;
+                chute.sprite = WeaponArt.Drogue(); chute.sortingOrder = 78;
                 chute.transform.SetParent(transform, false);
                 Sfx.Play(Sfx.Id.Whistle, 1f, 0f);
                 CameraFollow.Instance?.FollowTransform(transform, fall + 0.5f, 2.5f);
@@ -194,12 +196,13 @@ namespace Ratms.Networking
             transform.position = Vector2.Lerp(from, to, t);
             float a = Mathf.LerpAngle(dir > 0 ? 0f : 180f, -90f, Mathf.Clamp01(t * 3f)) + Mathf.Sin(Time.time * 3f) * 4f;
             transform.rotation = Quaternion.Euler(0f, 0f, a);
-            chute.transform.localPosition = new Vector3(-2f, 0f, 0f);
-            chute.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-            chute.transform.localScale = Vector3.one * Mathf.Lerp(0.5f, 4.5f, Mathf.Clamp01(t * 4f));
+            float open = Mathf.Clamp01(t * 4f), puff = Mathf.Sin(Time.time * 11f) * 0.05f;
+            chute.transform.localPosition = new Vector3(-1.9f, 0f, 0f);
+            chute.transform.localScale = new Vector3(Mathf.Lerp(0.6f, 1.6f, open), Mathf.Lerp(0.2f, 1.65f, open) + puff, 1f);
             if (Time.time >= nextPuff) { nextPuff = Time.time + 0.05f; Fx.TrailPuff((Vector2)transform.position + Vector2.up * 0.8f); }
             if (Time.time >= nextBeep) { nextBeep = Time.time + Mathf.Lerp(0.4f, 0.08f, t); Sfx.PlayPitched(Sfx.Id.Beep, 0.5f, 1f + t * 0.8f); }
-            GameLights.Add(transform.position, 2f, GameLights.Fire, 0.6f);
+            GameLights.Add(transform.position, 3f, kind == 2 ? new Color(0.5f, 1f, 0.25f) : GameLights.Fire, kind == 2 ? 1.4f : 0.6f);
+            if (kind == 2 && Random.value < 0.4f) Fx.Sparks((Vector2)transform.position + Random.insideUnitCircle * 0.6f, 1, new Color(0.6f, 1f, 0.25f, 1f), 0.3f, 1f);   // gotea
         }
     }
 }

@@ -100,9 +100,8 @@ namespace Ratms.Testing
             yield return prepare("ruleta", 4f);
             int r0 = Hp(), m0 = me.CurrentHealth.Value;
             yield return Press(W.Roulette, diana().BodyCenter);
-            yield return new WaitForSeconds(1.3f);
-            yield return Capture("F04_ruleta");
-            yield return new WaitForSeconds(0.8f);
+            yield return new WaitForSeconds(1.2f); yield return Capture("F04_ruleta"); yield return new WaitForSeconds(1.55f); yield return Capture("F04b_ruleta_frena");
+            yield return new WaitForSeconds(1.1f); Check($"Ruleta: {RouletteShow.Shown} vistas, {RouletteShow.TestClicks} clics", RouletteShow.Shown > 0 && RouletteShow.TestClicks > 15, "Ruleta: no se ve el tambor");
             int dTarget = r0 - Hp(), dMe = m0 - me.CurrentHealth.Value;
             Check($"Ruleta rusa → la diana pierde {dTarget} · yo pierdo {dMe} ({(dMe > 0 ? "¡por la culata!" : "bang")})",
                   dTarget >= 50 || dMe >= 40, "Ruleta rusa: ni dispara ni sale por la culata");

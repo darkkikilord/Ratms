@@ -179,6 +179,7 @@ namespace Ratms.World
             Color goal = Color.white;
             if (playing && (Level < 2 || night)) goal = (Level < 2 ? AmbientOf(bm.Current.type) : Color.white) * WeatherOf(WeatherFx.Current) * Storm.Light * (Level < 2 ? SkyLife.Light : Color.white);   // 1.0: y anochece
             if (night) { goal.r = Mathf.Max(goal.r, 0.16f); goal.g = Mathf.Max(goal.g, 0.18f); goal.b = Mathf.Max(goal.b, 0.30f); }   // la negrura la pone NightOverlay
+            goal *= Ratms.Networking.RouletteShow.Light;   // 0.99.28: la ruleta se juega a oscuras
             goal.a = 1f;
             Ambient = playing ? Color.Lerp(Ambient, goal, 1f - Mathf.Exp(-Time.unscaledDeltaTime * 4f)) : goal;
             sun.color = Ambient;

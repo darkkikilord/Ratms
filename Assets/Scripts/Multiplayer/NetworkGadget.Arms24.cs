@@ -58,7 +58,7 @@ namespace Ratms.Networking
         private SpriteRenderer Part(string n, Sprite s, int over) => GadgetArt.New(n, s, art.sortingOrder + over, art.transform);
         private void UndressArms()
         {
-            Undress27();
+            Undress27(); Undress28();
             foreach (var p in new[] { mound, bag, cane, vest, foam, rope[0], rope[1], rope[2], rope[3] }) if (p != null) Destroy(p.gameObject);
             foreach (var c in corners) if (c != null) Destroy(c.gameObject);
         }
@@ -119,11 +119,11 @@ namespace Ratms.Networking
         private void DrawMine(Vector2 p, Vector3 d, float dt)
         {
             bool clicked = Time.time - clickedAt < 3f, on = Armed.Value && (clicked ? (int)(Time.time * 14f) % 2 == 0 : Mathf.Repeat(Time.time, 1.1f) < 0.22f);
-            art.sprite = GadgetArt.Mine(on, clicked); art.color = Color.white; if (on) GameLights.Add(p + Vector2.up * 0.1f, clicked ? 2.2f : 1.1f, new Color(1f, 0.25f, 0.15f), clicked ? 1.4f : 0.7f);
+            on |= JustLanded; art.sprite = GadgetArt.Mine(on, clicked); art.color = Color.white; if (on) GameLights.Add(p + Vector2.up * 0.1f, clicked ? 2.2f : 1.1f, new Color(1f, 0.25f, 0.15f), clicked ? 1.4f : 0.7f);
             float down = -1f; for (float y = -0.1f; y < 0.55f; y += 0.03f) if (DestructibleTerrain.IsSolidAtWorld(p + Vector2.down * y)) { down = y; break; }
             bool rest = down > -0.5f && d.sqrMagnitude < 1e-6f;
             if (rest && !resting) { mound.color = DestructibleTerrain.TrySampleColorAround(p + Vector2.down * (down + 0.1f), 0.4f, out var c) ? c : new Color32(120, 86, 52, 255); Fx.LandDust(p + Vector2.down * down, 0.05f); }
-            resting = rest; mound.enabled = rest;
+            MineAir(p, d, rest); resting = rest; mound.enabled = rest;
             float y0 = rest ? -down : -0.2f; art.transform.position = new Vector3(p.x + (clicked ? Mathf.Sin(Time.time * 90f) * 0.012f : 0f), Mathf.MoveTowards(art.transform.position.y, p.y + y0 - (rest ? 0.02f : 0f), rest ? dt * 1.5f : 99f), 0f);
             mound.transform.position = new Vector3(p.x, p.y + y0 - 0.08f, 0f); mound.transform.localScale = new Vector3(1f / Mathf.Max(0.01f, transform.lossyScale.x), 1f / Mathf.Max(0.01f, transform.lossyScale.y), 1f);
         }

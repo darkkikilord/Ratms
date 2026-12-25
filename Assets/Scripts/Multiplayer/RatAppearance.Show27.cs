@@ -14,11 +14,11 @@ namespace Ratms.Networking
         {
             bool alive = health != null && !health.IsDead.Value && movement.gameObject.activeInHierarchy; float side = movement.FacingRight ? 1f : -1f; Vector2 feet = sr.transform.position, head = feet + new Vector2(side * 0.28f, 0.72f) * DrawScale;
             VestTick(alive && arms26 != null && arms26.KamikazeRun, side); HammerTick(alive && arms26 != null && arms26.HoldsDrill, side);
-            HeatTick(alive && WeatherFx.Current == Weather.Calor && !movement.DropInside, side, head); AcidTick(alive && WeatherFx.Current == Weather.Acido && !movement.DropInside, head);
+            HeatTick(alive && WeatherFx.Current == Weather.Calor && !movement.DropInside, side, head); AcidTick(alive && WeatherFx.Current == Weather.Acido && !movement.DropInside, head); Show28Tick(alive, side, head);
         }
         private void ShowClear()
         {
-            foreach (var s in new[] { vest27, hammer27, tongue27 }) if (s != null) Destroy(s.gameObject); WeaponGrip.Clear(hammerRig);
+            foreach (var s in new[] { vest27, hammer27, tongue27 }) if (s != null) Destroy(s.gameObject); WeaponGrip.Clear(hammerRig); Show28Clear();
         }
 
         // ---- la kamikaze ----

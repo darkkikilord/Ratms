@@ -98,6 +98,7 @@ namespace Ratms.Testing
                 forcedBiome = b;
             MatchRules.OverrideBiome = forcedBiome ?? BiomeType.Meadow;   // 0.50: sin -Biome, pradera (capturas comparables)
             if (GetArg("-autoTestRole") == "fun") maxSeconds = Mathf.Max(maxSeconds, 420f);   // 0.50: 20 armas + 6 climas + terreno: no cabe en 240 s
+            if (GetArg("-autoTestRole") == "trench2") maxSeconds = Mathf.Max(maxSeconds, 340f);   // 0.99.28: con las capturas nuevas roza los 240 s
             if (GetArg("-autoTestRole") == "shapes") maxSeconds = Mathf.Max(maxSeconds, 700f);   // 0.95: 18 mapas a ~16 s cada uno
             if (GetArg("-autoTestRole") == "pad") maxSeconds = Mathf.Max(maxSeconds, 300f);   // 0.96
             if (GetArg("-autoTestRole") == "events") maxSeconds = Mathf.Max(maxSeconds, 480f);   // 0.98: 11 eventos
@@ -1835,7 +1836,7 @@ namespace Ratms.Testing
                 yield return WaitFor(() => FindFirstObjectByType<PlaneFlyby>() != null, 2f, "que aparezca el avión", fatal: false);
                 yield return new WaitForSeconds(0.9f);
                 yield return Capture(napalm ? "A11_napalm_avion" : "A10_avion");
-                yield return WaitFor(() => FindFirstObjectByType<NetworkMissile>() != null, 4f, "que caigan las bombas", fatal: false);
+                yield return WaitFor(() => FindFirstObjectByType<NetworkMissile>() != null, 4f, "que caigan las bombas", fatal: false); yield return Capture(napalm ? "A11b_napalm_suelta" : "A10b_suelta");
                 yield return WaitFor(() => FindFirstObjectByType<NetworkMissile>() == null, 8f, "que exploten las bombas", fatal: false);
                 yield return new WaitForSeconds(napalm ? 1.5f : 0.3f);
                 yield return Capture(napalm ? "A12_napalm_ardiendo" : "A13_bombardeo");

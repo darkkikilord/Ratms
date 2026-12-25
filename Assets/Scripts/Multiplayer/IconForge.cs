@@ -55,7 +55,7 @@ namespace Ratms.Networking
     ///
     ///  Coordenadas: el centro es (0,0), X a la derecha, Y hacia ARRIBA, en píxeles de los de antes.
     /// </summary>
-    public sealed class IconForge
+    public sealed partial class IconForge
     {
         /// <summary>Píxeles finales por unidad de dibujo.</summary>
         public const int Q = 4;
@@ -355,8 +355,9 @@ namespace Ratms.Networking
         ///  Unity) con el contorno puesto. Lo que brilla con luz propia lleva el contorno de su
         ///  color más oscuro: una llama con borde negro parece una pegatina.
         /// </summary>
-        public Color32[] Bake(float outline = 0.85f)
+        public Color32[] Bake(float outline = -1f)
         {
+            if (outline < 0f) outline = Edge;
             // Distancia de cada hueco a lo pintado más cercano (en dos pasadas)
             int far = 1 << 20, reach = (int)(outline * K * 10f);
             var dist = new int[S * S]; var near = new int[S * S];

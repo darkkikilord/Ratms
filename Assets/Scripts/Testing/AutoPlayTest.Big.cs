@@ -170,7 +170,7 @@ namespace Ratms.Testing
             Vector2 stop = me.BodyCenter;
             yield return new WaitForSeconds(0.35f);
             yield return Capture("G05_se_baja");
-            Check($"Gusano → quita {hp - foe.CurrentHealth.Value} a quien embiste · {perf}", hp - foe.CurrentHealth.Value >= 30, "Gusano: no hace daño");
+            Check($"Gusano → quita {hp - foe.CurrentHealth.Value} a quien embiste · {perf}", hp - foe.CurrentHealth.Value >= 24, "Gusano: no hace daño");
             yield return WaitFor(() => !ndt.CollapseBusy, 8f, "el derrumbe", fatal: false);
             yield return new WaitForSeconds(0.6f);
             yield return Capture("G06_derrumbe");
@@ -201,10 +201,15 @@ namespace Ratms.Testing
 
             // ---- MOAB ----
             yield return Stage(W.Moab, 13f);
+            // Las cuatro bombas, cayendo a la vez (solo dibujo)
+            for (int i = 0; i < 4; i++) { Vector2 c = Camera.main.transform.position; MoabBomb.Drop(c + new Vector2(-7.5f + i * 5f, 8f), c + new Vector2(-7.5f + i * 5f, -6f), 1, 0f, 3f, i); }
+            yield return new WaitForSeconds(1.2f); yield return Capture("M00_las_cuatro"); yield return new WaitForSeconds(2f);
             hp = foe.CurrentHealth.Value;
             float gx = foe.BodyCenter.x;
             trench.TestClickTarget = foe.BodyCenter;
-            yield return new WaitForSeconds(3f);
+            yield return WaitFor(() => FindFirstObjectByType<PlaneFlyby>() is { } j && j.GetComponent<SpriteRenderer>().enabled && Mathf.Abs(j.transform.position.x - gx) < 5f, 3f, "el reactor", fatal: false);
+            yield return Capture("M00_reactor");
+            yield return new WaitForSeconds(0.9f);
             yield return Capture("M01_moab_cae");
             yield return WaitFor(() => WhiteFlash.Level > 0.5f, 6f, "el fogonazo", fatal: false);
             Begin();
@@ -218,7 +223,7 @@ namespace Ratms.Testing
             yield return Capture("M05_hongo_grande");
             string mp = End();
             yield return new WaitForSeconds(0.8f);
-            Check($"MOAB → en total ha quitado {hp - foe.CurrentHealth.Value}", hp - foe.CurrentHealth.Value == 90, "MOAB: la caída suma daño");
+            Check($"MOAB → en total ha quitado {hp - foe.CurrentHealth.Value}", hp - foe.CurrentHealth.Value is >= 90 and <= 100, "MOAB: la caída suma daño");
             Vector2 bottom = Ground(gx);
             Check($"MOAB → cráter de {min.y + size.y * 0.42f - bottom.y:F1} u de hondo · {mp} · {Fx.Alive} partículas", min.y + size.y * 0.42f - bottom.y > 3f, "MOAB: el cráter es pequeño");
             yield return TurnOver("MOAB", 14f);

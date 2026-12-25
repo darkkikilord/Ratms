@@ -22,13 +22,15 @@ namespace Ratms.Networking
         public BiomeType? LastMapEvent { get; private set; }
         /// <summary>Para las pruebas: el próximo final de turno avisa seguro.</summary>
         public bool TestForceMapEvent;
+        /// <summary>Para las pruebas: los desastres caen justo encima de una rata.</summary>
+        public static bool TestDisasterOnRat;
 
         private static BiomeType CurrentBiomeType => BiomeManager.Instance != null && BiomeManager.Instance.Current != null ? BiomeManager.Instance.Current.type : BiomeType.Meadow;
 
         /// <summary>Al acabar cada turno (servidor).</summary>
         private void MapEventsTurnEndServer()
         {
-            if (sandstormTurns > 0) sandstormTurns--;
+            if (sandstormTurns > 0 && --sandstormTurns == 0) MapEventFxClientRpc(MapEventFx.SandEnd, Vector2.zero, 0f);
             // Un evento ya avisado pasa siempre (aunque luego se apague la regla)
             if (mapEventArmed)
             {
@@ -38,7 +40,7 @@ namespace Ratms.Networking
                 MapEventsDone++;
                 AnnounceClientRpc(Ratms.UI.Loc.Pack(EventName(biome)), new Color(1f, 0.55f, 0.15f));
                 StartCoroutine(MapEventRoutine(biome));
-                chaosExtraTransition += 4.5f;
+                chaosExtraTransition += biome == BiomeType.Factory || biome == BiomeType.Graveyard ? 6f : 5f;
                 int alive = 0;
                 foreach (var t in teams) if (TeamAlive(t)) alive++;
                 mapEventCooldown = Mathf.Max(3, alive * 2 + Random.Range(0, 3));
@@ -90,56 +92,42 @@ namespace Ratms.Networking
             if (t == null) yield break;
             float x0 = t.transform.position.x + 2.5f, x1 = t.transform.position.x + t.WorldSize.x - 2.5f;
             Vector2 Ground(float x) => new Vector2(x, Weather050.GroundBelow(x, t));
-            Vector2 NearRat() { var r = new List<NetworkHealth>(LivingRats()); float x = r.Count > 0 ? r[Random.Range(0, r.Count)].BodyCenter.x + Random.Range(-4f, 4f) : Random.Range(x0, x1); return Ground(Mathf.Clamp(x, x0, x1)); }
+            Vector2 NearRat() { var r = new List<NetworkHealth>(LivingRats()); float x = r.Count > 0 ? r[Random.Range(0, r.Count)].BodyCenter.x + (TestDisasterOnRat ? 0f : Random.Range(-4f, 4f)) : Random.Range(x0, x1); return Ground(Mathf.Clamp(x, x0, x1)); }
             yield return new WaitForSeconds(0.6f);
             switch (b)
             {
-                case BiomeType.Meadow:   // topos: agujeros que salen del suelo aquí y allá
-                    for (int i = 0; i < 6; i++) { ServerBlast(NearRat(), 1.1f, 15, 4f); yield return new WaitForSeconds(0.35f); }
+                case BiomeType.Meadow:   // topos: corren bajo la hierba y salen de golpe
+                    for (int i = 0; i < 6; i++) { StartCoroutine(MoleServer(NearRat())); yield return new WaitForSeconds(0.35f); }
                     break;
-                case BiomeType.Sewer:    // cocodrilos: muerden a las ratas cerca del agua
+                case BiomeType.Sewer:    // cocodrilos: saltan del agua a por las ratas de la orilla
                 {
                     var sea = WaterDeathZone.Current;
                     float wy = sea != null ? sea.SurfaceY : t.transform.position.y;
                     int bites = 0;
                     foreach (var h in new List<NetworkHealth>(LivingRats()))
-                        if (h.BodyCenter.y < wy + 2.4f)
-                        {
-                            h.ApplyDamageServer(25, h.BodyCenter, DamageType.Melee, DamageCause.Carro);
-                            MapEventFxClientRpc(0, h.BodyCenter, 0f);
-                            bites++;
-                            yield return new WaitForSeconds(0.3f);
-                        }
-                    if (bites == 0) MapEventFxClientRpc(0, Ground(Random.Range(x0, x1)), 0f);
+                        if (h.BodyCenter.y < wy + 2.4f) { StartCoroutine(CrocServer(h)); bites++; yield return new WaitForSeconds(0.3f); }
+                    if (bites == 0)   // nadie a mano: salta en mar abierto, a dar el susto
+                    {
+                        var low = new List<NetworkHealth>(LivingRats()); low.Sort((a, c) => a.BodyCenter.y.CompareTo(c.BodyCenter.y));
+                        if (TestDisasterOnRat && low.Count > 0) { yield return CrocServer(low[0]); break; }
+                        float x = Random.Range(x0, x1); for (int i = 0; i < 40 && DestructibleTerrain.IsSolidAtWorld(new Vector2(x, wy + 0.3f)); i++) x = Random.Range(x0 - 4f, x1 + 4f);
+                        MapEventFxClientRpc(MapEventFx.Croc, new Vector2(x, wy + 1.6f), 0f);
+                    }
                     break;
                 }
-                case BiomeType.Kitchen:  // fuegos en los fogones
-                    for (int i = 0; i < 4; i++) { FireSystem.ServerIgnite(NearRat() + Vector2.up * 0.3f, Vector2.up * 2f, 1.2f, 8); yield return new WaitForSeconds(0.3f); }
+                case BiomeType.Kitchen:  // se vuelca una sartén gigante
+                    yield return PanServer(NearRat(), Ground);
                     break;
-                case BiomeType.Dump:     // alud de basura: barriles y yunques del cielo
+                case BiomeType.Dump:     // alud: neveras, ruedas y bolsas de punta a punta, y algún barril de propina
                 {
                     float top = t.transform.position.y + t.WorldSize.y + 1f;
-                    for (int i = 0; i < 4; i++) { var p = NearRat(); SpawnItemServer(ItemKind.Barrel, 0, new Vector2(p.x, Mathf.Min(top, p.y + 12f))); yield return new WaitForSeconds(0.25f); }
-                    for (int i = 0; i < 2; i++)
-                    {
-                        var p = NearRat();
-                        var g = NetworkTrenchArsenal.SpawnLooseServer(NetworkGadget.Kind.Anvil, new Vector2(p.x, Mathf.Min(top, p.y + 12f)));
-                        if (g != null) g.ServerInit(Vector2.down * 3f);
-                        yield return new WaitForSeconds(0.3f);
-                    }
+                    StartCoroutine(SweepServer(MapEventFx.Trash, x0, x1, Ground));
+                    for (int i = 0; i < 2; i++) { yield return new WaitForSeconds(0.8f); var p = NearRat(); SpawnItemServer(ItemKind.Barrel, 0, new Vector2(p.x, Mathf.Min(top, p.y + 12f))); }
                     break;
                 }
-                case BiomeType.Arctic:   // avalancha: barre el mapa de un lado a otro
-                {
-                    bool fromLeft = Random.value < 0.5f;
-                    for (int i = 0; i <= 10; i++)
-                    {
-                        float x = Mathf.Lerp(fromLeft ? x0 : x1, fromLeft ? x1 : x0, i / 10f);
-                        ServerBlast(Ground(x), 1.4f, 12, 7f);
-                        yield return new WaitForSeconds(0.18f);
-                    }
+                case BiomeType.Arctic:   // avalancha: una pared de nieve de un lado a otro
+                    yield return SweepServer(MapEventFx.Snow, x0, x1, Ground);
                     break;
-                }
                 case BiomeType.Desert:   // tormenta de arena: viento a tope dos rondas
                 {
                     int alive = 0;
@@ -149,21 +137,12 @@ namespace Ratms.Networking
                     MapEventFxClientRpc(1, Vector2.zero, Wind.Value);
                     break;
                 }
-                case BiomeType.Graveyard:   // los muertos se levantan: nubes de gas de las tumbas
-                    for (int i = 0; i < 3; i++) { GasSystem.ServerRelease(NearRat() + Vector2.up * 0.3f, 10); yield return new WaitForSeconds(0.4f); }
+                case BiomeType.Graveyard:   // los muertos se levantan, y huelen
+                    for (int i = 0; i < 3; i++) { StartCoroutine(DeadServer(NearRat())); yield return new WaitForSeconds(0.95f); }
                     break;
-                case BiomeType.Factory:  // prensa hidráulica: yunques
-                {
-                    float top = t.transform.position.y + t.WorldSize.y + 1f;
-                    for (int i = 0; i < 3; i++)
-                    {
-                        var p = NearRat();
-                        var g = NetworkTrenchArsenal.SpawnLooseServer(NetworkGadget.Kind.Anvil, new Vector2(p.x, Mathf.Min(top, p.y + 12f)));
-                        if (g != null) g.ServerInit(Vector2.down * 4f);
-                        yield return new WaitForSeconds(0.45f);
-                    }
+                case BiomeType.Factory:  // la prensa: marca el sitio y baja
+                    for (int i = 0; i < 3; i++) { StartCoroutine(PressServer(NearRat())); yield return new WaitForSeconds(1.25f); }
                     break;
-                }
                 case BiomeType.Hemicycle:   // votación sorpresa: sale una de tres
                 {
                     int vote = Random.Range(0, 3);

@@ -196,7 +196,12 @@ namespace Ratms.Networking
             StartCoroutine(MoabRoutine(p.x, fromLeft ? 1 : -1));
         }
 
-        private const float MoabPlaneSpeed = 9f, MoabFall = 8.5f;
+        private const float MoabWait = 2f, JetSpeed = 27f, MoabFall = 8.5f;
+
+        /// <summary>Pruebas: -1 = al azar.</summary>
+        public static int TestMoabKind = -1; private static int lastMoab = -1;
+        /// <summary>Una de las cuatro, sin repetir la de la última vez.</summary>
+        private static int MoabKind() { if (TestMoabKind >= 0) return TestMoabKind & 3; lastMoab = lastMoab < 0 ? Random.Range(0, 4) : (lastMoab + Random.Range(1, 4)) & 3; return lastMoab; }
 
         private IEnumerator MoabRoutine(float x, int dir)
         {
@@ -207,23 +212,21 @@ namespace Ratms.Networking
             while (hit.y > floor && !DestructibleTerrain.IsSolidAtWorld(hit)) hit.y -= 0.1f;
             hit.y = Mathf.Max(hit.y, floor);
             sky = Mathf.Max(sky, hit.y + 13f);   // que se la vea caer
-            float arrive = 18f / MoabPlaneSpeed, fall = (sky - 1f - hit.y) / MoabFall;
-            MoabClientRpc(new Vector2(x, sky), dir, hit, arrive, fall);
+            float arrive = MoabWait, fall = (sky - 1f - hit.y) / MoabFall;
+            MoabClientRpc(new Vector2(x, sky), dir, hit, arrive, fall, (byte)MoabKind());
             yield return new WaitForSeconds(arrive + fall);
             NetworkTurnManager.Instance?.ServerMoab(hit);
             movement?.ShortenEndTurnClientRpc(7.5f);
         }
 
         [ClientRpc]
-        private void MoabClientRpc(Vector2 drop, int dir, Vector2 hit, float arrive, float fall)
+        private void MoabClientRpc(Vector2 drop, int dir, Vector2 hit, float arrive, float fall, byte kind)
         {
-            var go = new GameObject("AvionMoab");
-            go.AddComponent<PlaneFlyby>().Init(new Vector2(drop.x - dir * 18f, drop.y), dir, MoabPlaneSpeed, 40f / MoabPlaneSpeed);
-            go.transform.localScale = Vector3.one * 2.4f;
-            Sfx.PlayPitched(Sfx.Id.Plane, 1f, 0.7f);
+            // 0.99.28: el reactor. Se le oye venir y, cuando lo ves, ya ha pasado
+            PlaneFlyby.Launch(Craft.Jet, drop.x, drop.y, dir, JetSpeed, arrive - PlaneFlyby.RunIn / JetSpeed, kind);
             WorldDamagePopup.SpawnImpact(drop + Vector2.down * 1.5f, "¡MOAB EN CAMINO!", new Color(1f, 0.65f, 0.2f));
             CameraFollow.Instance?.FocusOnImpact(new Vector3(drop.x, drop.y - 3f, 0f), arrive + 0.1f);
-            MoabBomb.Drop(drop + Vector2.down * 1f, hit, dir, arrive, fall);
+            MoabBomb.Drop(drop + Vector2.down * 1f, hit, dir, arrive, fall, kind);
         }
 
         // ==============================================================
@@ -235,7 +238,7 @@ namespace Ratms.Networking
             if (mode != 0 && heliView == null)
             {
                 heliView = new GameObject("Helicoptero").AddComponent<HeliView>();
-                heliView.Begin(heliPos.Value);
+                heliView.Begin(heliPos.Value, mode == 2);
             }
             if (heliView == null) return;
             if (mode == 0) { heliView.Leave(); heliView = null; return; }

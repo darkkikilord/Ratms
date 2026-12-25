@@ -19,9 +19,7 @@ namespace Ratms.Networking
             return s;
         }
 
-        public static Sprite Helicopter() => Forged("heli", WeaponIcons.HeliBody, 0.5f, 0.5f);
         public static Sprite HeliRotor(int frame) => Forged("rotor" + frame, () => WeaponIcons.HeliRotor(frame), 0.5f, 0.5f);
-        public static Sprite Moab() => Forged("moab", WeaponIcons.MoabBomb, 0.5f, 0.5f);
         public static Sprite WormHead(int frame) => Forged("gusano" + frame, () => WeaponIcons.WormHead(frame), 0.5f, 0.5f);
         public static Sprite WormRing() => Forged("anillo", WeaponIcons.WormRing, 0.5f, 0.5f);
         public static Sprite RadSign() => Forged("radiacion", WeaponIcons.RadSign, 0.5f, 0.03f);

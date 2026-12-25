@@ -70,7 +70,10 @@ namespace Ratms.Testing
 
             yield return prepare("bola de fuego", 5f); h0 = Hp();
             yield return Press(WeaponsMenuUI.WeaponId.Fireball, diana().BodyCenter);
-            yield return new WaitForSeconds(2.5f);
+            yield return new WaitForSeconds(0.45f); yield return Capture("A02b_fuego_coge_aire");
+            yield return WaitFor(() => Gadgets(NetworkGadget.Kind.Fireball) > 0, 1f, "que salga la bola", fatal: false); yield return new WaitForSeconds(0.14f); yield return Capture("A02c_fuego_volando");
+            yield return new WaitForSeconds(1f); yield return Capture("A02d_suelo_encendido"); yield return new WaitForSeconds(1f);
+            Check($"Bola de fuego: coge aire {NetworkTrenchArsenal.Breaths}, llamas en el suelo {Fx.GroundFlames}", NetworkTrenchArsenal.Breaths > 0 && Fx.GroundFlames > 0, "Bola de fuego: no se ve coger aire o no enciende el suelo");
             Check($"Bola de fuego → la diana pierde {h0 - Hp()}", h0 - Hp() > 0, "Bola de fuego: no dio a la diana");
 
             // ---- Con clic ----
@@ -91,8 +94,10 @@ namespace Ratms.Testing
             yield return prepare("lluvia de minas", 0f);
             int m0 = Gadgets(NetworkGadget.Kind.Mine);
             yield return Click(WeaponsMenuUI.WeaponId.MineStrike, (Vector2)rat.transform.position + new Vector2(rat.FacingRight ? 4f : -4f, 0f));
-            yield return new WaitForSeconds(3f);
+            yield return new WaitForSeconds(1.45f); yield return Capture("A04b_minas_avion"); yield return new WaitForSeconds(1.1f); yield return Capture("A04c_minas_paracaidas"); yield return new WaitForSeconds(1.3f); yield return Capture("A04d_minas_encienden");
+            yield return new WaitForSeconds(2.2f);
             int mines = Gadgets(NetworkGadget.Kind.Mine) - m0;
+            Check($"Minas: paracaídas {NetworkGadget.MineChutes}, luces {NetworkGadget.MineLights}", NetworkGadget.MineChutes >= 3 && NetworkGadget.MineLights >= 1, "Minas: sin paracaídas o sin luz al posarse");
             Check($"Lluvia de minas → minas nuevas: {mines}", mines >= 3, "Lluvia de minas: no cayeron minas");
 
             // ---- Desastres ----
@@ -110,7 +115,8 @@ namespace Ratms.Testing
 
             yield return prepare("terremoto", 3f); h0 = Hp();
             yield return Press(WeaponsMenuUI.WeaponId.Earthquake);
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(0.25f); yield return Capture("A07b_terremoto_onda"); yield return new WaitForSeconds(0.45f); yield return Capture("A07c_terremoto_lejos"); yield return new WaitForSeconds(1.6f);
+            Check($"Terremoto: ondas {QuakeShow.Waves}, grietas {QuakeShow.Cracked}", QuakeShow.Waves > 0 && QuakeShow.Cracked >= 3, "Terremoto: la onda no recorre la tierra");
             Check($"Terremoto → la diana pierde {h0 - Hp()}", h0 - Hp() >= 8, "Terremoto: no hace daño");
 
             // ---- Ratas que andan solas ----
@@ -150,6 +156,7 @@ namespace Ratms.Testing
             yield return Capture("A09_topo_cavando");
             yield return WaitFor(() => Gadgets(NetworkGadget.Kind.Mole) == 0, 6f, "que explote el topo", fatal: false);
             Check($"Topo excavador → ha cavado y explotado: {Gadgets(NetworkGadget.Kind.Mole) == 0}", Gadgets(NetworkGadget.Kind.Mole) == 0, "Topo: no explotó");
+            Log($"  (topo: la tierra se ha movido {NetworkGadget.MoleHeaves} veces por encima)");
 
             yield return prepare("estampida", 0f);
             yield return Press(WeaponsMenuUI.WeaponId.Stampede);
@@ -182,7 +189,9 @@ namespace Ratms.Testing
             yield return prepare("empujón", 0.85f);
             float x0 = diana().BodyCenter.x;
             yield return Press(WeaponsMenuUI.WeaponId.Prod, diana().BodyCenter);
-            yield return new WaitForSeconds(0.8f);
+            yield return new WaitForSeconds(0.33f); yield return Capture("A11b_calambrazo"); yield return new WaitForSeconds(0.25f); yield return Capture("A11c_calambrazo");
+            yield return WaitFor(() => diana() == null || Mathf.Abs(diana().BodyCenter.x - x0) > 0.3f, 2f, "que salga volando", fatal: false); yield return new WaitForSeconds(0.12f); yield return Capture("A11d_tiesa"); yield return new WaitForSeconds(0.8f);
+            Check($"Empujón: calambrazos {NetworkTrenchArsenal.Zaps}, fotogramas de esqueleto {RatAppearance.TestXRay}", NetworkTrenchArsenal.Zaps > 0 && RatAppearance.TestXRay > 0, "Empujón: no se ve el esqueleto");
             float pushed = diana() != null ? Mathf.Abs(diana().BodyCenter.x - x0) : 0f;
             Check($"Empujón → la diana se mueve {pushed:0.0} u", pushed > 0.5f, "Empujón: no mueve a la diana");
 
@@ -197,7 +206,7 @@ namespace Ratms.Testing
             yield return prepare("muelle", 0f);
             float yy = rb.position.y;
             yield return Press(WeaponsMenuUI.WeaponId.SuperJump);
-            float peak = yy;
+            float peak = yy; yield return new WaitForSeconds(0.2f); yield return Capture("A11e_muelle_aplastado"); yield return new WaitForSeconds(0.16f); yield return Capture("A11f_muelle_sale");
             for (float t = 0; t < 1.5f; t += Time.deltaTime) { peak = Mathf.Max(peak, rb.position.y); yield return null; }
             Check($"Muelle → sube {peak - yy:0.0} u", peak - yy > 2.5f, "Muelle: no salta");
 
@@ -214,7 +223,8 @@ namespace Ratms.Testing
             yield return prepare("balanza", 3f);
             me.CurrentHealth.Value = me.MaxHealth; diana().CurrentHealth.Value = 20;
             yield return Press(WeaponsMenuUI.WeaponId.Scales);
-            yield return new WaitForSeconds(0.6f);
+            yield return new WaitForSeconds(0.8f); yield return Capture("A12b_balanza_sube"); yield return new WaitForSeconds(0.55f); yield return Capture("A12c_balanza_pasa"); yield return new WaitForSeconds(0.75f); yield return Capture("A12d_balanza_reparte"); yield return new WaitForSeconds(1.4f);
+            Check($"Balanza: vista {ScalesShow.Shown}, corazones {ScalesShow.Hearts}", ScalesShow.Shown > 0 && ScalesShow.Hearts > 0, "Balanza: no sale o no pasa corazones");
             int a = me.CurrentHealth.Value, b = Hp();
             Check($"Balanza de la justicia → mía {a} · diana {b}", Mathf.Abs(a - b) <= 1, "Balanza: no iguala la vida");
 
@@ -222,7 +232,8 @@ namespace Ratms.Testing
             Vector2 tp = me.BodyCenter + new Vector2(rat.FacingRight ? 2.5f : -2.5f, -1.2f);
             bool solidBefore = DestructibleTerrain.IsSolidAtWorld(tp);
             yield return Press(WeaponsMenuUI.WeaponId.Blowtorch, tp);
-            yield return new WaitForSeconds(2f);
+            yield return new WaitForSeconds(0.8f); yield return Capture("A12e_soplete"); yield return new WaitForSeconds(1.1f); yield return Capture("A12f_soplete_al_rojo"); yield return new WaitForSeconds(1.4f); yield return Capture("A12g_soplete_se_enfria");
+            Check($"Soplete: careta {RatAppearance.TestMasks}, bordes al rojo {Fx.HotSpots}", RatAppearance.TestMasks > 0 && Fx.HotSpots > 20, "Soplete: sin careta o sin bordes al rojo");
             Check($"Soplete → antes sólido {solidBefore}, después aire {!DestructibleTerrain.IsSolidAtWorld(tp)}", !DestructibleTerrain.IsSolidAtWorld(tp), "Soplete: no abre túnel");
 
             yield return prepare("martillo", 0f);

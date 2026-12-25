@@ -13,7 +13,7 @@ namespace Ratms.Networking
     ///     se quedan ardiendo y queman (ver <see cref="FireSystem"/>).
     ///   • METRALLETA (Q): ESPACIO suelta una ráfaga de balas que se abre un
     ///     poco; cada bala quita poco, pero si entran todas, duele.
-    ///   • ATAQUE AÉREO (R) y NAPALM (F): clic en el mapa. Un biplano cruza el
+    ///   • ATAQUE AÉREO (R) y NAPALM (F): clic en el mapa. Un avión cruza el
     ///     cielo y suelta cinco bombas (o cinco bidones de napalm) sobre ese
     ///     punto. No hacen falta manos: se pide por radio.
     ///
@@ -403,9 +403,7 @@ namespace Ratms.Networking
         [ClientRpc]
         private void PlaneClientRpc(float startX, float y, int dir, float speed, bool napalm, float targetX)
         {
-            var go = new GameObject(napalm ? "AvionNapalm" : "AvionBombardero");
-            var fly = go.AddComponent<PlaneFlyby>();
-            fly.Init(new Vector2(startX, y), dir, speed, 36f / speed);
+            PlaneFlyby.Launch(napalm ? Craft.Burner : Craft.Bomber, targetX, y, dir, speed);
             Sfx.Play(Sfx.Id.Plane, 0.9f, 0f);
             // La cámara mira la ZONA del objetivo (no al avión): se le ve entrar
             // por arriba, soltar la carga y las explosiones.
@@ -497,54 +495,6 @@ namespace Ratms.Networking
             if (held != null) Destroy(held.gameObject);
             if (reticle != null) Destroy(reticle.gameObject);
             base.OnDestroy();
-        }
-    }
-
-    /// <summary>
-    ///  El biplano que cruza la pantalla (solo visual, local). Deja estela de
-    ///  humo y hace ruido de motor; se destruye solo al salir.
-    /// </summary>
-    public class PlaneFlyby : MonoBehaviour
-    {
-        private Vector2 pos;
-        private int dir;
-        private SpriteRenderer prop;
-        private float speed, dieAt, nextPuff, nextDrone;
-
-        public void Init(Vector2 start, int direction, float spd, float lifetime)
-        {
-            pos = start;
-            dir = direction;
-            speed = spd;
-            dieAt = Time.time + lifetime;
-            var sr = gameObject.AddComponent<SpriteRenderer>();
-            sr.sprite = WeaponArt.Plane();
-            sr.sortingOrder = 80;
-            transform.localScale = new Vector3(dir * 1.35f, 1.35f, 1f);   // girado entero: la hélice va con él
-            prop = new GameObject("Helice").AddComponent<SpriteRenderer>();
-            prop.transform.SetParent(transform, false); prop.transform.localPosition = new Vector3(34f, 0f, 0f) / 32f; prop.sortingOrder = 81;
-            transform.position = pos;
-        }
-
-        private void Update()
-        {
-            using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkArsenal.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            pos.x += dir * speed * Time.deltaTime;
-            // Cabeceo suave: así parece que vuela y no que se desliza.
-            transform.position = new Vector3(pos.x, pos.y + Mathf.Sin(Time.time * 3f) * 0.08f, 0f);
-            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 2.3f) * 2.5f);
-            prop.sprite = WeaponArt.Prop((int)(Time.time * 32f) % 3);
-            if (Time.time >= nextPuff)
-            {
-                nextPuff = Time.time + 0.06f;
-                Fx.TrailPuff((Vector2)transform.position + new Vector2(dir * 0.35f, 0.5f));   // por el escape
-            }
-            if (Time.time >= nextDrone)
-            {
-                nextDrone = Time.time + 1.6f;
-                Sfx.Play(Sfx.Id.Plane, 0.5f, 0f);
-            }
-            if (Time.time >= dieAt) Destroy(gameObject);
         }
     }
 }

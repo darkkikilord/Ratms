@@ -29,14 +29,14 @@ namespace Ratms.Networking
                     Radio(f, -7, -3); f.At(9, -8, 30, 0.72f);
                     f.Ell(0, -2, 9, 10, Green).Box(0, 8, 8, 5, Steel, 1, 2.4f).Bar(3, 10, 11, 3, 1.4f, Steel).Ring(-6, 11, 4, 1.6f, Brass);
                     f.Line(-6, 1, 6, 1, Green, 1).Line(-6, -5, 6, -5, Green, 1).Line(-2, -10, -2, 6, Green, 1);
-                    f.At(8, 12, 0, 0.34f); Heli(f, false); break;
+                    f.Base(7, 10, 0, 1); FatMini(f); f.Base(0, 0, 0, 1); break;
                 case W.HeliGun:
                     Radio(f, -7, -3);
                     for (int i = 0; i < 3; i++) { f.At(4 + i * 5.6f, -9 - i * 0.6f, 82); f.Tube(-6, 3, 0, 2.2f, Brass).Poly(Orange, 1.6f, 3, 2.2f, 8.4f, 0.4f, 8.4f, -0.4f, 3, -2.2f); }
-                    f.At(8, 12, 0, 0.34f); Heli(f, false); break;
+                    f.Base(7, 10, 0, 1); WaspMini(f); f.Base(0, 0, 0, 1); break;
                 case W.Moab:
                     f.At(0, 0); f.Fire(0, -19, 34, 13);
-                    f.At(1, 3, -54, 0.62f); MoabShape(f); break;
+                    f.At(1, 1.4f, -50); MoabMini(f); break;
                 case W.Worm:
                     f.At(0, -14); f.Ell(-9, 0, 11, 4.6f, Sand).Ell(8, -1, 12, 4.4f, Sand);
                     f.At(0, 0); f.Bar(-13, -12, -12, 2, 5.4f, WormD, 5.8f).Bar(-12, 2, -4, 9, 5.8f, WormM, 6.4f).Bar(-4, 9, 5, 7, 6.4f, WormM, 7);
@@ -67,50 +67,6 @@ namespace Ratms.Networking
         }
 
         /// <summary>Helicóptero de perfil mirando a la derecha (unos 90×40 px), sin el rotor de arriba.</summary>
-        private static F Heli(F f, bool pilot)
-        {
-            // Cola
-            f.Poly(Army, 3, -8, 7, -40, 9, -41, 5, -8, -4).Poly(ArmyD, 2, -37, 7, -44, 19, -40, 19, -33, 8).Poly(ArmyD, 1.6f, -36, 5, -43, -1, -39, -1, -32, 5);
-            f.Line(-34, 7, -14, 5, ArmyD, 1);
-            // Patines
-            f.Bar(-7, -13, -10, -20, 1, Gun).Bar(10, -13, 12, -20, 1, Gun).Bar(-17, -20.6f, 20, -20.6f, 1.2f, Steel).Bar(20, -20.6f, 24, -18, 1.2f, Steel);
-            // Cuerpo
-            f.Ell(4, -2, 20, 12.6f, Army, 7).Box(-6, 1, 19, 17, Army, 5, 6).Box(0, 11.6f, 19, 5, ArmyD, 2, 2.4f).Bar(1, 12, 1, 18, 1.8f, Gun);
-            f.Poly(Window, 3.4f, 9, 8, 15.5f, 6, 21.6f, 1, 23, -4, 10, -4.6f);
-            f.Line(15, 6, 14.4f, -4, ArmyD, 0);
-            if (pilot)
-            {
-                f.Ell(13.6f, 0.4f, 3.6f, 3.2f, Fur).Bar(14, -0.4f, 17.6f, -1.4f, 1.7f, Fur, 0.9f).Ell(13, 3, 4, 2.8f, Olive).Dot(15, 0.8f, Dark, 0, 1).Dot(18, -1.4f, Pink, 3, 1);
-                f.Line(20, 3, 21.6f, 0, Window, 4);
-            }
-            f.Box(-3, -1, 13, 13, Dark, 1.6f, 3).Box(-3, -6.6f, 13, 2, Steel, 0.6f, 1);
-            // Escarapela
-            f.Ell(-14, 0.6f, 3.8f, 3.8f, Blue, 1.2f, false).Ell(-14, 0.6f, 1.9f, 1.9f, Hazard, 1, false);
-            f.Box(12, -11, 13, 2.2f, Hazard, 0.6f, 1, false).Tube(18, 27, -13, 1.5f, Gun).Ell(17, -13, 3, 2.6f, Gun);
-            if (!pilot) return f;
-            // 0.99.20: en la partida, con todo: juntas, remaches, boca pintada, artillera en la puerta, cohetera y escape
-            f.Bar(-20, 5.6f, -20, -6, 0.35f, ArmyD, 0.35f, false).Bar(-28, 7, -28, -1, 0.35f, ArmyD, 0.35f, false).Bar(-10, 9.4f, 6, 9.4f, 0.35f, ArmyD, 0.35f, false).Bar(-8, 13, -15, 11.4f, 1.5f, Rust, 1.2f);
-            Patch(f.At(), -24, 2, 6, 4, Rust, -6); f.At(4, 1);
-            f.Ell(-4, 0.4f, 3.8f, 3.6f, FurD, 2).Ell(-7.4f, 3, 2.1f, 2.3f, Skin, 1.2f).Bar(-2, -0.4f, 2.2f, -1.2f, 1.9f, FurD, 0.9f).Ell(-4, 3, 4, 2, Olive, 1.6f).Dot(-2.4f, 0.8f, GlowR, 3, 1).Dot(2.6f, -1.2f, Pink, 3, 1);
-            f.Box(-3, -5, 9, 2.6f, Dark, 0.6f).Tube(-2, 9, -4, 0.9f, Gun).Ell(-15, -14, 7, 3.6f, Olive, 2.6f).Tube(-10, -7, -14, 3, Dark).Dot(-7.6f, -12.8f, Red, 3, 1).Dot(-7.6f, -15, Red, 3, 1);
-            f.Bar(-40, 16.6f, -36, 16.6f, 1, Hazard, 1, false).Bar(-41, 13.4f, -36, 13.4f, 1, Hazard, 1, false);
-            SharkMouthAt(f, 17.4f, -7.4f, 0.62f);
-            return f;
-        }
-
-        private static void SharkMouthAt(F f, float x, float y, float s) { SharkMouth(f, x + 4, y + 1, s); f.At(4, 1); }
-
-        private static void MoabShape(F f)
-        {
-            f.Poly(Steel, 1.6f, -24, 2, -33, 11, -26, 11, -17, 5).Poly(Steel, 1.6f, -24, -2, -33, -11, -26, -11, -17, -5).Box(-28, 0, 9, 3, Gun, 0.6f, 1.4f);
-            f.Bar(-20, 0, 15, 0, 8, Orange, 9.4f).Poly(Orange, 5, 14, 9.6f, 24, 6, 30, 0, 24, -6, 14, -9.6f).Box(-9, 0, 3.4f, 17, Dark, 0.6f, 4).Box(9, 0, 3.4f, 19, Dark, 0.6f, 4);
-            f.Ell(29, 0, 2.6f, 2.6f, Gun).Ell(0.4f, 1, 5, 4.4f, White, 2, false).Dot(-1.6f, 1.6f, Dark, 0, 2).Dot(1.4f, 1.6f, Dark, 0, 2).Line(-1, -2, 2, -2, Dark, 0);
-            // 0.99.20: juntas, remaches, óxido, franja de peligro y argolla
-            f.Bar(-16, 5.6f, -16, -5.6f, 0.3f, Rust, 0.3f, false).Bar(-4.6f, 8, -4.6f, -8, 0.3f, Rust, 0.3f, false).Bar(5.6f, 8.6f, 5.6f, -8.6f, 0.3f, Rust, 0.3f, false).Box(16.4f, 0, 2.4f, 17, Hazard, 0.4f, 4, false);
-            for (int i = 0; i < 5; i++) f.Dot(-9, -7 + i * 3.4f, Steel, 4).Dot(9, -7.4f + i * 3.6f, Steel, 4);
-            f.Ring(0, 10.6f, 2, 1, Steel).Poly(Rust, 1, 20, -4, 24, -5.6f, 26, -2.6f, 22, -1.6f).Bar(-13, 4.6f, -11, 5.4f, 0.5f, WhiteS, 0.5f, false);
-        }
-
         /// <summary>La boca del gusano: anillo de carne, tres pétalos y dientes hacia dentro.</summary>
         private static void WormMouth(F f, float open = 1f)
         {
@@ -127,7 +83,6 @@ namespace Ratms.Networking
         // ------------------------------------------------------------------
         //  DIBUJOS PARA LA PARTIDA
         // ------------------------------------------------------------------
-        public static F HeliBody() { var f = new F(96); f.At(4, 1); return Heli(f, true); }
         /// <summary>Palas vistas de canto; <paramref name="frame"/> 0-2, cada vez más cortas (parece que giran).</summary>
         public static F HeliRotor(int frame)
         {
@@ -136,7 +91,6 @@ namespace Ratms.Networking
             f.Bar(-w, 0.6f, w, 0.6f, 1.2f, Gun, 1.2f).Bar(-w * 0.6f, 0, w * 0.75f, 0, 0.8f, Steel).Box(0, 0, 8, 4, Dark, 1, 1.6f);
             return f;
         }
-        public static F MoabBomb() { var f = new F(72); f.At(0, 0); MoabShape(f); return f; }
         public static F WormHead(int frame)
         {
             var f = new F(64); f.At(-4, 0);

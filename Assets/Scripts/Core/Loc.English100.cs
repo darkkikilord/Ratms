@@ -71,6 +71,8 @@ namespace Ratms.UI
             // 0.99.27
             ("¡FUMP!", "FOOMP!"), ("Currú.", "Coo."), ("¡TRRRRRRRR!", "BRRRRRRRT!"), ("¡AAAAAAAAH!", "AAAAAAAAH!"), ("¡QUITAAAAOS!", "MOOOOOVE!"), ("¡Decidle a mi madre que no fui yooo!", "Tell my mum it wasn't meee!"), ("¡ABRAZO GRUPAAAL!", "GROUP HUUUG!"),
             ("¡Corre hacia ellas!  ·  {0}: reventar ya", "Run at them!  ·  {0}: blow up now"), ("← →: ¡corre hacia ellas!  ·  ESPACIO: reventar ya", "← →: run at them!  ·  SPACE: blow up now"),
+            // 0.99.28
+            ("Burp.", "Burp."), ("Dame lo mío…", "Give me what's mine…"), ("¿Quién me ha enterrado?", "Who buried me?"), ("Aún me debes queso…", "You still owe me cheese…"),
         };
     }
 }

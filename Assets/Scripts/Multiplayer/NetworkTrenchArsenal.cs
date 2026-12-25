@@ -184,20 +184,14 @@ namespace Ratms.Networking
                     InstantServerRpc((byte)id, dir);
                     endTurnIn = id switch
                     {
-                        WeaponsMenuUI.WeaponId.Parachute => 9f, WeaponsMenuUI.WeaponId.Meteors => 8f, WeaponsMenuUI.WeaponId.Fireball => 4f,
-                        WeaponsMenuUI.WeaponId.Blowtorch => 5f, WeaponsMenuUI.WeaponId.Drill => 5f, WeaponsMenuUI.WeaponId.Earthquake => 5f,
+                        WeaponsMenuUI.WeaponId.Parachute => 9f, WeaponsMenuUI.WeaponId.Meteors => 8f, WeaponsMenuUI.WeaponId.Fireball => 5f, WeaponsMenuUI.WeaponId.Scales => 5f, WeaponsMenuUI.WeaponId.Prod => 4f,
+                        WeaponsMenuUI.WeaponId.Blowtorch => 5f, WeaponsMenuUI.WeaponId.Drill => 5f, WeaponsMenuUI.WeaponId.Earthquake => 6f,
                         WeaponsMenuUI.WeaponId.Pistol => 3f, WeaponsMenuUI.WeaponId.Kamikaze => KamikazeSeconds + 3f, _ => 3f,
                     };
                     return true;
                 case WeaponsMenuUI.WeaponId.SuperJump:
                     if (!fireDown) return false;
-                    {
-                        // La física de la rata la lleva su dueño: el salto es aquí mismo.
-                        var rb = GetComponent<Rigidbody2D>();
-                        if (rb != null) rb.linearVelocity = new Vector2(rb.linearVelocity.x * 0.5f + (movement != null && movement.FacingRight ? 1.5f : -1.5f), 13f);
-                        movement?.TestResetFallTracking();
-                        InstantServerRpc((byte)id, dir);
-                    }
+                    InstantServerRpc((byte)id, dir); StartCoroutine(SpringRoutine());   // la física de la rata la lleva su dueño: el salto es aquí mismo
                     endTurnIn = 6f;
                     return true;
                 case WeaponsMenuUI.WeaponId.Homing:
@@ -223,7 +217,7 @@ namespace Ratms.Networking
                     else if (id != WeaponsMenuUI.WeaponId.Pigeon)
                     {
                         ClickServerRpc((byte)id, p.Value);
-                        endTurnIn = id == WeaponsMenuUI.WeaponId.Homing ? 10f : id == WeaponsMenuUI.WeaponId.Anvil ? 7f : 6f;
+                        endTurnIn = id == WeaponsMenuUI.WeaponId.Homing ? 10f : id == WeaponsMenuUI.WeaponId.Anvil || id == WeaponsMenuUI.WeaponId.MineStrike ? 7f : 6f;
                     }
                     else
                     {
@@ -697,12 +691,8 @@ namespace Ratms.Networking
                     break;
                 }
                 case WeaponsMenuUI.WeaponId.MineStrike:
-                    for (int i = 0; i < 5; i++)
-                    {
-                        var g = SpawnGadget(NetworkGadget.Kind.Mine, new Vector2(p.x + (i - 2) * 0.95f, top + i * 0.6f));
-                        if (g != null) { g.quietSpawn = true; g.ServerInit(Vector2.down * 2f); }
-                    }
-                    FxClientRpc(4, p, Vector2.down);
+                    NetworkTurnManager.Instance?.HoldTurnServer(8f);
+                    StartCoroutine(MinesRoutine(p.x, p.x >= body.x ? 1 : -1));
                     break;
             }
         }
@@ -719,15 +709,9 @@ namespace Ratms.Networking
                 case WeaponsMenuUI.WeaponId.Pistol:
                     StartCoroutine(PistolRoutine(dir));
                     break;
-                case WeaponsMenuUI.WeaponId.Fireball:
-                {
-                    var g = SpawnGadget(NetworkGadget.Kind.Fireball, Hand(dir));
-                    if (g != null) g.ServerInit(dir * 11f);
-                    FxClientRpc(5, Hand(dir), dir);
-                    break;
-                }
+                case WeaponsMenuUI.WeaponId.Fireball: StartCoroutine(FireballRoutine(dir)); break;   // 0.99.28: coge aire
                 case WeaponsMenuUI.WeaponId.FirePunch: StartCoroutine(PunchRoutine(dir)); break;   // 0.99.24: se agacha antes
-                case WeaponsMenuUI.WeaponId.Prod: CloseHit(false, dir, body, melee); break;
+                case WeaponsMenuUI.WeaponId.Prod: StartCoroutine(ProdRoutine(dir, body, melee)); break;   // 0.99.28: primero, el calambrazo
                 case WeaponsMenuUI.WeaponId.Kamikaze:
                     StartCoroutine(KamikazeRoutine());   // 0.99.27: primero corre
                     break;
@@ -745,69 +729,36 @@ namespace Ratms.Networking
                 case WeaponsMenuUI.WeaponId.SuperJump:
                     FxClientRpc(8, body, Vector2.up);
                     break;
-                case WeaponsMenuUI.WeaponId.Scales:
-                {
-                    var all = new List<NetworkHealth>();
-                    foreach (var h in FindObjectsByType<NetworkHealth>(FindObjectsSortMode.None))
-                        if (h != null && h.IsSpawned && !h.IsDead.Value) all.Add(h);
-                    if (all.Count == 0) break;
-                    int sum = 0; foreach (var h in all) sum += h.CurrentHealth.Value;
-                    int avg = Mathf.Max(1, Mathf.RoundToInt(sum / (float)all.Count));
-                    foreach (var h in all)
-                    {
-                        int diff = avg - h.CurrentHealth.Value;
-                        if (diff > 0) h.HealServer(diff, 0);
-                        else if (diff < 0) h.ApplyDamageServer(-diff, h.BodyCenter, DamageType.Generic);
-                    }
-                    FxClientRpc(9, body, Vector2.up);
-                    break;
-                }
+                case WeaponsMenuUI.WeaponId.Scales: StartCoroutine(ScalesRoutine(body)); break;
                 case WeaponsMenuUI.WeaponId.Blowtorch:
                     StartCoroutine(TorchRoutine(dir, 14, 0.42f, 0.5f, true));
                     break;
                 case WeaponsMenuUI.WeaponId.Drill:
                     StartCoroutine(DrillRoutine());
                     break;
-                case WeaponsMenuUI.WeaponId.Earthquake:
-                    foreach (var h in FindObjectsByType<NetworkHealth>(FindObjectsSortMode.None))
-                    {
-                        if (h == null || !h.IsSpawned || h.IsDead.Value) continue;
-                        h.ApplyDamageServer(8, h.BodyCenter, DamageType.Generic);
-                        h.ApplyKnockbackClientRpc(new Vector2(Random.Range(-5f, 5f), Random.Range(3f, 6f)), 0.6f);
-                    }
-                    FxClientRpc(10, body, Vector2.up);
-                    break;
+                case WeaponsMenuUI.WeaponId.Earthquake: StartCoroutine(QuakeRoutine(body)); break;
                 case WeaponsMenuUI.WeaponId.Meteors:
                     StartCoroutine(MeteorRoutine());
                     break;
             }
         }
 
-        /// <summary>(Servidor) El golpe del puño de fuego o de la picana.</summary>
-        private void CloseHit(bool punch, Vector2 dir, Vector2 body, float melee)
+        /// <summary>(Servidor) El golpe del puño de fuego.</summary>
+        private void CloseHit(Vector2 dir, Vector2 body, float melee)
         {
-            Vector2 center = body + new Vector2(dir.x >= 0f ? 0.55f : -0.55f, punch ? 0.2f : 0f);
+            Vector2 center = body + new Vector2(dir.x >= 0f ? 0.55f : -0.55f, 0.2f);
             var done = new HashSet<NetworkHealth>();
             foreach (var c in Physics2D.OverlapCircleAll(center, 0.6f))
             {
                 var nh = c != null ? c.GetComponentInParent<NetworkHealth>() : null;
                 if (nh == null || nh == ownHealth || nh.IsDead.Value || !done.Add(nh)) continue;
                 float side = Mathf.Sign(nh.BodyCenter.x - body.x);
-                if (punch)
-                {
-                    nh.ApplyDamageServer(Mathf.RoundToInt(30 * melee), nh.BodyCenter, DamageType.Melee, body, DamageCause.Puno);
-                    nh.ApplyKnockbackClientRpc(new Vector2(side * 2.5f, 12f), 0.6f);
-                    StartCoroutine(LateFire(nh.BodyCenter));   // 0.99.24: arde donde estaba, cuando ya va por los aires (si le prende encima, le corta el vuelo)
-                }
-                else
-                {
-                    nh.ApplyDamageServer(Mathf.Max(1, Mathf.RoundToInt(3 * melee)), nh.BodyCenter, DamageType.Melee, body, DamageCause.Picana);
-                    nh.ApplyKnockbackClientRpc(new Vector2(side * 8f, 2.5f), 0.5f);
-                }
+                nh.ApplyDamageServer(Mathf.RoundToInt(30 * melee), nh.BodyCenter, DamageType.Melee, body, DamageCause.Puno);
+                nh.ApplyKnockbackClientRpc(new Vector2(side * 2.5f, 12f), 0.6f);
+                StartCoroutine(LateFire(nh.BodyCenter));   // 0.99.24: arde donde estaba, cuando ya va por los aires (si le prende encima, le corta el vuelo)
             }
-            if (!punch) { NetworkTurnManager.Instance?.ServerShock(center); NetworkTurnManager.Instance?.ServerSpark(center, 0.3f); }   // 0.99.21
-            if (punch) HopClientRpc(9f);
-            FxClientRpc(punch ? (byte)6 : (byte)1, center, dir);
+            HopClientRpc(9f);
+            FxClientRpc(6, center, dir);
             if (done.Count > 0 && movement != null) movement.ShortenEndTurnClientRpc(2f);
         }
 
@@ -856,6 +807,29 @@ namespace Ratms.Networking
                 FxClientRpc(burns ? (byte)11 : (byte)2, p, dir);
                 yield return new WaitForSeconds(0.1f);
             }
+        }
+
+        private const float MinePlaneSpeed = 14f;
+
+        /// <summary>0.99.28 — Las minas las suelta el bombardero al pasar (antes salían de la nada).</summary>
+        private IEnumerator MinesRoutine(float x, int dir)
+        {
+            float y = NetworkArsenal.SkyY(x), t0 = Time.time;
+            MinesClientRpc(x, y, dir);
+            for (int i = 0; i < 5; i++)
+            {
+                float dx = (i - 2) * 0.95f, when = (PlaneFlyby.RunIn + dx) / MinePlaneSpeed;
+                while (Time.time - t0 < when) yield return null;
+                var g = SpawnGadget(NetworkGadget.Kind.Mine, new Vector2(x + dir * dx, y - 0.6f));
+                if (g != null) { g.quietSpawn = true; g.ServerInit(Vector2.down * 2f); g.ServerFloat(6f); }
+            }
+        }
+
+        [ClientRpc]
+        private void MinesClientRpc(float x, float y, int dir)
+        {
+            PlaneFlyby.Launch(Craft.Bomber, x, y, dir, MinePlaneSpeed); Sfx.Play(Sfx.Id.Plane, 0.8f);
+            CameraFollow.Instance?.FocusOnImpact(new Vector3(x, y - 3.5f, 0f), PlaneFlyby.RunIn / MinePlaneSpeed + 1.6f);
         }
 
         private IEnumerator MeteorRoutine()
@@ -950,16 +924,12 @@ namespace Ratms.Networking
                 case 1: Sfx.Play(Sfx.Id.Swish, 0.9f); Fx.Sparks(at, 3, new Color(0.9f, 0.9f, 1f, 1f), 1f, 3f); break;
                 case 2: Sfx.Play(Sfx.Id.Dig, 0.6f, 0.15f); Fx.Dust(at, -dir, 5); break;
                 // 0.28
-                case 4: Sfx.Play(Sfx.Id.Plane, 0.6f); break;
                 case 5: Fx.MuzzleFlash(at, dir); Sfx.Play(Sfx.Id.Flame, 0.9f); break;
                 case 6: Sfx.Play(Sfx.Id.Flesh, 1f); Sfx.Play(Sfx.Id.Flame, 0.5f); Fx.Sparks(at, 10, new Color(1f, 0.55f, 0.15f, 1f), 2f, 5f);
                         WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.5f, "¡PUÑO DE FUEGO!", new Color(1f, 0.6f, 0.2f)); break;
                 case 7: Sfx.Play(Sfx.Id.TurnStart, 0.7f); break;   // 0.99.25: la cura la enseña HealShow
-                case 8: Sfx.Play(Sfx.Id.Twang, 1f, 0.05f); Fx.Dust(at + Vector2.down * 0.4f, Vector2.up, 8); break;
-                case 9: Sfx.Play(Sfx.Id.Choir, 0.6f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 1f, "¡JUSTICIA!", new Color(1f, 0.9f, 0.5f)); break;
-                case 10: Sfx.Play(Sfx.Id.Thunder, 1f, 0.05f); if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.6f, 1.6f);
-                         WorldDamagePopup.SpawnImpact(at + Vector2.up * 1.2f, "¡TERREMOTO!", new Color(1f, 0.55f, 0.3f)); break;
-                case 11: Sfx.Play(Sfx.Id.Flame, 0.5f, 0.15f); Fx.Sparks(at, 4, new Color(1f, 0.6f, 0.2f, 1f), 1f, 3f); break;
+                case 8: SpringShowAt(at); break;   // 0.99.28
+                case 11: TorchStep(at, dir); break;   // 0.99.28
                 case 12: Fx.Explosion(at, 3f); Sfx.Play(Sfx.Id.BigExplosion, 1f); WorldDamagePopup.SpawnImpact(at + Vector2.up, "¡BANZAI!", new Color(1f, 0.4f, 0.2f));
                          if (CameraFollow.Instance != null) { CameraFollow.Instance.Shake(0.7f, 0.8f); CameraFollow.Instance.FocusOnImpact(at, 1.5f); } break;
                 default: Sfx.Play(Sfx.Id.Thud, 0.7f); Fx.Dust(at + Vector2.down * 0.3f, Vector2.up, 8); break;

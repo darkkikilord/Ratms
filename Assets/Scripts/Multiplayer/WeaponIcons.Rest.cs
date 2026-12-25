@@ -115,8 +115,7 @@ namespace Ratms.Networking
 
                 // ================= DESDE EL CIELO =================
                 case W.AirStrike:
-                    f.At(0, 5, 8); f.Poly(Olive, 2, -14, 1, -20, 9, -15, 9, -8, 3).Bar(-15, 0, 11, 0, 2, Olive, 4.4f).Ell(3, 4, 3.6f, 2.6f, Water);
-                    f.Box(1, 7.6f, 17, 2.6f, Olive, 1, 1.4f).Box(1, -4, 21, 2.8f, Olive, 1, 1.4f).Bar(-4, 7, -4, -3, 0.6f, Gun).Bar(7, 7, 7, -3, 0.6f, Gun).Ell(13, 0, 2.4f, 4, Steel).Ell(16, 0, 1, 8, Rope).Ell(-7, 0.6f, 2.4f, 2.4f, Red, 1.4f, false);
+                    f.Base(0, 6, 6, 1); BomberMini(f); f.Base(0, 0, 0, 1);
                     f.At(-8, -10, -66); Bomb(f, Gun); f.At(6, -13, -66); Bomb(f, Gun); break;
                 case W.Napalm:
                     f.At(0, 0); f.Fire(-10, -18, 15, 18).Fire(9, -18, 15, 17).Fire(0, -18, 18, 22);

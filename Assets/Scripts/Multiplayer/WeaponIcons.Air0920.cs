@@ -38,38 +38,6 @@ namespace Ratms.Networking
             f.At();
         }
 
-        /// <summary>El biplano (unos 86×44).</summary>
-        public static F PlaneBody()
-        {
-            var f = new F(96); f.At();
-            // Tren de aterrizaje
-            f.Bar(12, -9, 15, -17, 1, Wood).Bar(18, -9, 15, -17, 1, Wood).Ell(15, -18, 5, 5, Dark, 2).Ell(15, -18, 2.4f, 2.4f, Steel, 1.4f);
-            f.Bar(-36, -3, -39, -8, 0.8f, Wood).Ell(-39, -9, 1.8f, 1.8f, Dark);
-            // Cola
-            f.Poly(Red, 2, -30, 4, -38, 18, -45, 18, -46, 4, -42, 0).Bar(-38, 17, -39.4f, 2, 0.6f, DarkRed, 0.6f, false).Box(-38, 3.4f, 17, 2.6f, Tan, 1.2f, 1.4f);
-            // Fuselaje
-            f.Poly(Olive, 6, -42, 4, -8, 9, 20, 9, 24, 6, 24, -6, 18, -9, -8, -7, -41, 0);
-            for (int i = 0; i < 4; i++) f.Bar(-34 + i * 8, 4.4f + i * 0.9f, -34 + i * 8, -0.6f - i * 1.3f, 0.35f, ArmyD, 0.35f, false);
-            f.Bar(-38, 2.4f, 12, 0.4f, 0.3f, ArmyD, 0.3f, false);
-            // Remiendo de chapa y escarapela
-            f.Box(-9, -3.4f, 8, 5, Rust, 0.4f, 1).Dot(-12, -1.8f, Steel, 3).Dot(-6, -1.8f, Steel, 3).Dot(-12, -5, Steel, 3).Dot(-6, -5, Steel, 3);
-            f.Ell(-20, 1.8f, 4.6f, 4.6f, White, 1, false).Ell(-20, 1.8f, 3.1f, 3.1f, Red, 1, false).Ell(-20, 1.8f, 1.4f, 1.4f, Hazard, 1, false);
-            // Morro
-            f.Poly(Red, 5, 14, 9.4f, 26, 8.4f, 30, 4, 30, -4, 26, -8.4f, 14, -9.4f).Box(14.6f, 0, 1.6f, 18, Hazard, 0.6f, 3, false);
-            SharkMouth(f, 21, -4, 0.7f);
-            for (int i = 0; i < 3; i++) f.Tube(17 + i * 3.6f, 19 + i * 3.6f, 9.6f - i * 0.5f, 1.1f, Gun);
-            f.Bar(17, 11, 10, 12, 1, Rust, 0.8f).Ell(31, 0, 3.4f, 4.2f, Steel, 3);
-            // Piloto y parabrisas
-            f.Ell(-11, 9.4f, 8, 2.4f, Dark, 1.4f); Pilot(f, -12, 15, 0.9f, DWood); f.Poly(Window, 1, -1, 9, 0.6f, 14, 2.6f, 9);
-            // Alas, montantes y tirantes
-            f.Bar(5, -8, 4, 25, 0.8f, Wood).Bar(20, -8, 21, 25, 0.8f, Wood).Bar(5, -8, 21, 24, 0.25f, Steel, 0.25f, false).Bar(20, -8, 4, 24, 0.25f, Steel, 0.25f, false);
-            f.Box(14, 26, 32, 4.6f, Tan, 2.2f, 2.4f).Box(4, 26, 1, 4, TanD, 0.3f, 1, false).Box(12, 26, 1, 4, TanD, 0.3f, 1, false).Box(20, 26, 1, 4, TanD, 0.3f, 1, false).Box(28.4f, 26, 3, 4.6f, Red, 1.4f, 2, false);
-            f.Box(7, -8.4f, 34, 4.4f, Tan, 2.1f, 2.4f).Box(-5, -8.4f, 1, 3.8f, TanD, 0.3f, 1, false).Box(8, -8.4f, 1, 3.8f, TanD, 0.3f, 1, false).Box(22.4f, -8.4f, 3, 4.4f, Red, 1.4f, 2, false);
-            // Ametralladora en el ala
-            f.Tube(14, 32, 29.4f, 0.9f, Gun).Box(14, 29.4f, 8, 2.4f, Dark, 0.6f);
-            return f;
-        }
-
         /// <summary>Hélice de canto (0-2, cada vez más corta) con su borrón.</summary>
         public static F PropBlur(int frame)
         {

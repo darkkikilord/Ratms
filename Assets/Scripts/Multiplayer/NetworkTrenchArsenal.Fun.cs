@@ -114,7 +114,7 @@ namespace Ratms.Networking
                 case W.Roulette:
                     if (!fireDown) return false;
                     RouletteServerRpc(dir);
-                    endTurnIn = 4f;
+                    endTurnIn = RouletteWait + 3f;
                     return true;
                 case W.Promise:
                     if (!fireDown) return false;
@@ -546,10 +546,10 @@ namespace Ratms.Networking
 
         private IEnumerator RouletteRoutine(Vector2 dir)
         {
-            NewFxClientRpc(4, MyBody, dir);   // gira el tambor: clic... clic...
-            yield return new WaitForSeconds(1.1f);
+            bool self = Random.Range(0, 6) == 0; RouletteClientRpc(self);   // 0.99.28: se va la luz y el tambor frena bala a bala
+            yield return new WaitForSeconds(RouletteWait);
             if (ownHealth == null || ownHealth.IsDead.Value) yield break;
-            if (Random.Range(0, 6) == 0)
+            if (self)
             {
                 // ¡Por la culata!
                 Vector2 b = MyBody;
@@ -842,11 +842,6 @@ namespace Ratms.Networking
                     WorldDamagePopup.SpawnImpact(a + Vector2.up * 1.6f, "¡FLUSH!", new Color(0.75f, 0.65f, 0.4f));
                     cam?.Shake(0.3f, 0.5f);
                     break;
-                case 4:   // ruleta: gira el tambor
-                    Sfx.Play(Sfx.Id.Click, 1f);
-                    WorldDamagePopup.SpawnImpact(a + Vector2.up * 1.1f, "*clic*… *clic*…", new Color(0.85f, 0.85f, 0.85f));
-                    StartCoroutine(Clicks());
-                    break;
                 case 5:   // ¡por la culata!
                     Sfx.Play(Sfx.Id.SniperShot, 1f);
                     Fx.MuzzleFlash(a, -b); WeaponFeel.Shot(a, -b, W.Roulette);
@@ -941,15 +936,6 @@ namespace Ratms.Networking
         }
 
         private static readonly string[] CannonCries = { "¡Era brooomaaa!", "¡Mamáááá!", "¡Esto no estaba en el contratooo!", "¡Apuntad bien, ineptos!" };
-
-        private IEnumerator Clicks()
-        {
-            for (int i = 0; i < 2; i++)
-            {
-                yield return new WaitForSeconds(0.35f);
-                Sfx.Play(Sfx.Id.Click, 0.9f, 0.1f);
-            }
-        }
 
         // ==============================================================
         //  AYUDAS VISUALES DEL DUEÑO (0.50)

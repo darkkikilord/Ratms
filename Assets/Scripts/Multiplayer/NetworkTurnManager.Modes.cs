@@ -71,7 +71,9 @@ namespace Ratms.Networking
                             var a = gen.GetSurfaceWorldPos(cx - d, 20); if (a.HasValue && a.Value.y >= dry) { s = a; break; }
                             var b = gen.GetSurfaceWorldPos(cx + d, 20); if (b.HasValue && b.Value.y >= dry) { s = b; break; }
                         }
+                        if (TerrainGenerator.HillSpot is Vector2Int hs) s = terrain.transform.position + new Vector3(hs.x + 0.5f, hs.y + 1f) / terrain.PixelsPerUnit;   // 0.99.25: el llano que se guardó al hacer el mapa
                         HillPos.Value = s.HasValue ? (Vector2)s.Value : new Vector2(cx, terrain.transform.position.y + terrain.WorldSize.y * 0.5f);
+                        if (s.HasValue) StartCoroutine(HillBuild((Vector2)s.Value));   // 0.99.25: una cima con sacos
                     }
                     AnnounceClientRpc(Loc.Pack("¡REY DE LA COLINA!\nAcaba tu turno junto a la bandera ({0} puntos para ganar)", HillTarget), new Color(1f, 0.85f, 0.3f));
                     break;
@@ -151,13 +153,29 @@ namespace Ratms.Networking
             if (menu != null) menu.SelectedIndexNet.Value = weapon;
         }
 
+        /// <summary>0.99.25: levanta la cima, le pone sacos a los lados y clava la bandera arriba.</summary>
+        private System.Collections.IEnumerator HillBuild(Vector2 foot)
+        {
+            var land = NetworkDestructibleTerrain.Instance; if (land == null) yield break;
+            land.ServerMound(foot, HillRadius * 2f + 0.6f, 1.05f); yield return new WaitForSeconds(0.3f);
+            for (int s = -1; s <= 1; s += 2) { float? g = GroundBelow(new Vector2(foot.x + s * 1.75f, foot.y + 2f), 3f); if (g.HasValue) land.ServerSandbags(new Vector2(foot.x + s * 1.75f, g.Value + 0.14f), 0.9f, 0.5f); }
+            HillSettle();
+        }
+        /// <summary>La bandera baja con el suelo si se lo vuelan (nunca hasta el agua).</summary>
+        private void HillSettle()
+        {
+            float? g = GroundBelow(HillPos.Value + Vector2.up * 1.6f, 9f); float sea = WaterDeathZone.Current != null ? WaterDeathZone.Current.SurfaceY : -999f;
+            if (g.HasValue && g.Value > sea + 0.3f && Mathf.Abs(g.Value - HillPos.Value.y) > 0.05f) HillPos.Value = new Vector2(HillPos.Value.x, g.Value);
+        }
+        private static float? GroundBelow(Vector2 from, float reach) { for (float d = 0f; d < reach; d += 0.05f) if (DestructibleTerrain.IsSolidAtWorld(from + Vector2.down * d)) return from.y - d; return null; }
+
         /// <summary>Colina: al acabar el turno de un equipo, punto si tiene una rata junto a la bandera.</summary>
         private bool ModesOnTurnEnd(int teamIndex)
         {
             if (CurrentGame != GameMode.Colina || teamIndex < 0 || GameEnded.Value) return false;
             var team = teams.Find(t => t.index == teamIndex);
             if (team == null || !TeamAlive(team)) return false;
-            bool onHill = false;
+            HillSettle(); bool onHill = false;
             foreach (var r in team.rats)
             {
                 if (!IsAlive(r)) continue;
@@ -197,9 +215,7 @@ namespace Ratms.Networking
     public class ModeVisuals : MonoBehaviour
     {
         private NetworkTurnManager tm;
-        private GameObject flag;
-        private SpriteRenderer cloth;
-        private LineRenderer ring;
+        private HillShow show;   // 0.99.25
         private GUIStyle style;
 
         private void Awake() => tm = GetComponent<NetworkTurnManager>();
@@ -209,61 +225,9 @@ namespace Ratms.Networking
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkTurnManager.Modes.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (tm == null || !tm.IsSpawned) return;
             bool hill = tm.CurrentGame == GameMode.Colina && tm.HillPos.Value != Vector2.zero;
-            if (hill && flag == null) BuildFlag();
-            if (flag != null)
-            {
-                flag.SetActive(hill);
-                if (!hill) return;
-                flag.transform.position = tm.HillPos.Value;
-                // La tela ondea y se pinta del color del equipo que va ganando
-                int lead = -1, best = 0;
-                for (int i = 0; i < tm.HillScore.Count; i++) if (tm.HillScore[i] > best) { best = tm.HillScore[i]; lead = i; }
-                cloth.color = lead >= 0 ? (Color)RatAppearance.ColorForTeam(lead) : new Color(0.95f, 0.92f, 0.85f);
-                cloth.transform.localScale = new Vector3(1f + 0.08f * Mathf.Sin(Time.time * 6f), 1f, 1f);
-            }
+            if (hill && show == null) show = HillShow.Create(tm); else if (!hill && show != null) Destroy(show.gameObject);
         }
-
-        private void BuildFlag()
-        {
-            flag = new GameObject("BanderaColina");
-            // Mástil
-            var pole = new GameObject("Mastil").AddComponent<SpriteRenderer>();
-            Ratms.World.GameLights.Light(pole);
-            pole.transform.SetParent(flag.transform, false);
-            pole.sprite = Solid(new Color32(90, 64, 40, 255));
-            pole.transform.localScale = new Vector3(0.08f, 1.6f, 1f);
-            pole.transform.localPosition = new Vector3(0f, 0.8f, 0f);
-            pole.sortingOrder = 30;
-            // Tela
-            cloth = new GameObject("Tela").AddComponent<SpriteRenderer>();
-            Ratms.World.GameLights.Light(cloth);
-            cloth.transform.SetParent(flag.transform, false);
-            cloth.sprite = Solid(Color.white, new Vector2(0f, 0.5f));
-            cloth.transform.localPosition = new Vector3(0.04f, 1.38f, 0f);
-            cloth.transform.localScale = new Vector3(0.7f, 0.42f, 1f);
-            cloth.sortingOrder = 31;
-            // Círculo de la zona
-            ring = flag.AddComponent<LineRenderer>();
-            ring.useWorldSpace = false;
-            ring.loop = true;
-            ring.positionCount = 48;
-            for (int i = 0; i < 48; i++)
-            {
-                float a = i / 48f * Mathf.PI * 2f;
-                ring.SetPosition(i, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * NetworkTurnManager.HillRadius);
-            }
-            ring.widthMultiplier = 0.06f;
-            ring.material = new Material(Shader.Find("Sprites/Default"));
-            ring.startColor = ring.endColor = new Color(1f, 0.85f, 0.3f, 0.45f);
-            ring.sortingOrder = 29;
-        }
-
-        private static Sprite Solid(Color32 c, Vector2? pivot = null)
-        {
-            var t = new Texture2D(1, 1) { filterMode = FilterMode.Point };
-            t.SetPixel(0, 0, c); t.Apply();
-            return Sprite.Create(t, new Rect(0, 0, 1, 1), pivot ?? new Vector2(0.5f, 0.5f), 1f);
-        }
+        private void OnDestroy() { if (show != null) Destroy(show.gameObject); }
 
         private void OnGUI()
         {

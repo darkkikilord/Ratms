@@ -13,15 +13,15 @@ namespace Ratms.Testing
     public partial class AutoPlayTest
     {
         /// <summary>Entra en una partida local tranquila (sin cajas, viento ni prisas).</summary>
-        private IEnumerator EnterCalmMatch(System.Action<NetworkTurnManager> got)
+        private IEnumerator EnterCalmMatch(System.Action<NetworkTurnManager> got, GameMode game = GameMode.Normal, Weather weather = Weather.Despejado)
         {
             MatchRules.OverrideLocalTeams = 2;
             MatchRules.OverrideRatsPerTeam = 2;
             MatchRules.OverrideTurnSeconds = 600;
             MatchRules.OverrideSuddenDeathSeconds = 0f;
             MatchRules.OverrideCrateChance = 0f;
-            MatchRules.OverrideWeather = Weather.Despejado;
-            MatchRules.Game = GameMode.Normal;
+            MatchRules.OverrideWeather = weather;
+            MatchRules.Game = game;
             Ratms.UI.MainMenuController mm = null;
             yield return WaitFor(() => SceneManager.GetActiveScene().name == "MainMenu" && (mm = FindFirstObjectByType<Ratms.UI.MainMenuController>()) != null, 30f, "el menú");
             if (finished) yield break;

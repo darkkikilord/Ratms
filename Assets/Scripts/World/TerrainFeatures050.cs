@@ -85,7 +85,7 @@ namespace Ratms.World
             {
                 if (tries == 120) maxBump += 4;
                 int x0 = rng.Next(len + 8, w - len - 8);
-                if (top[x0] < 20) continue;
+                if (top[x0] < 20 || TerrainGenerator.Reserved(x0, x0 + len)) continue;   // 0.99.25: ni lava ni géiseres en la colina o los castillos
                 int lo = top[x0], hi = top[x0];
                 bool ok = true;
                 for (int x = x0; x < x0 + len; x++)

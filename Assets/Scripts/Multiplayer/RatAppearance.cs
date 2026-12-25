@@ -410,7 +410,7 @@ namespace Ratms.Networking
                 float hp = health.CurrentHealth.Value / (float)health.MaxHealth;
                 int w = hp > 0.66f ? 0 : hp > 0.33f ? 1 : 2;
                 if (w != wound) { wound = w; Redraw(); }
-                if (!health.Marks.Equals(inj)) { inj = health.Marks; Redraw(); }
+                var marks = MarksNow(); if (!marks.Equals(inj)) { inj = marks; Redraw(); }
                 // A rastras: deja un reguero de sangre al avanzar.
                 if (health.Crawling && Mathf.Abs(vx) > 0.3f && Time.time > nextCrawlDrip)
                 {
@@ -481,6 +481,7 @@ namespace Ratms.Networking
                                                   (1f - 0.18f * squash) * sy * vis / Mathf.Max(0.0001f, Mathf.Abs(ls.y)), 1f);
             HatTick(); WeaponFeel.PoseBody(movement, sr.transform);   // 1.0: la coz
             MovesTick(dt);   // 0.99.23
+            StatesTick();    // 0.99.25: qué le pasa
             if (roll == Roll.None) ApplyEmote();   // 0.37
             Gore050Tick();  // 0.50: reguero, charco y tripas
         }
@@ -735,7 +736,7 @@ namespace Ratms.Networking
                 if (custom != null) return new FrameSet(custom);
             }
             var st = style ?? RatStyle.None;
-            var key = (lookCode, (noArm ? 1 << 24 : 0) | (team.r << 16) | (team.g << 8) | team.b, wound + splat * 4 + inj * 16, st.Hash, inj.sewn, inj.stuck);
+            var key = (lookCode, (noArm ? 1 << 24 : 0) | (team.r << 16) | (team.g << 8) | team.b, wound + splat * 4 + inj * 16 + (inj.wraps << 16), st.Hash, inj.sewn, inj.stuck);
             if (cache.TryGetValue(key, out var cached)) return cached;
             var look = RatLook.Unpack(lookCode);
             bool lively = Lively(st);
@@ -986,6 +987,7 @@ namespace Ratms.Networking
             if (gOut != G.None) { Wear(RatStyle.Slot.Outfit); DrawOutfit(z, gOut, Phase.Body); }
             else DrawOutfit099(mat, shade, style, a, bob);
 
+
             // --- Pata de delante (o pata de palo) ---
             if (frontLegGone && !frontPeg) LegStump(mat, shade, a.frontLegX, a.legH, footLift);
             else if (sFront > 0 && !frontLegGone) { LegB(pen, a.frontLegX, frontFoot, footLift, a, RatBuild.LegRat, DonorK + sFront, 0, 1f); pen.costura(Hi(a.frontLegX + frontFoot / 2) - 1, Hi(1.6f + footLift + a.legH), 6); }   // 1.0
@@ -1027,6 +1029,7 @@ namespace Ratms.Networking
             }
             z.mx = Hi(armX + b.armLen + a.armR * 1.3f); z.my = Hi(ay);
             if (gOut != G.None) { Wear(RatStyle.Slot.Outfit); DrawOutfit(z, gOut, Phase.Front); }
+            DrawWraps(z, inj.wraps);   // 0.99.25: las vendas, por encima de toda la ropa
             bool noArm = iOut.noArm || b.arms < 0 || armless;
             // Hombro de atrás vendado si también ha perdido ese brazo
             if (backArmGone)

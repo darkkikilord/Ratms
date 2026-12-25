@@ -720,6 +720,7 @@ namespace Ratms.World
             using var perfScope = Ratms.World.PerfProbe.Time("Terreno: cráter");   // 0.83: prueba de rendimiento
             if (pixels == null) return;
             FlushPending();   // 0.80: el escombro de antes, primero (igual en todos los PCs)
+            Ratms.Networking.FortShow.Crumble(this, worldPos, worldRadius * craterRadiusScale);   // 0.99.25: los sillares
 
             // World → espacio local del terreno → píxel
             Vector3 local = transform.InverseTransformPoint(worldPos);

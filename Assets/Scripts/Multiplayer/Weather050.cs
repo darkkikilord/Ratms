@@ -16,7 +16,7 @@ namespace Ratms.Networking
     /// </summary>
     public static class Weather050
     {
-        private static GameObject night, tornado, heat, ice;
+        private static GameObject night, tornado, heat, ice, frost;
 
         /// <summary>Lo llama <see cref="WeatherFx"/> al cambiar el clima.</summary>
         public static void Rebuild(Weather w)
@@ -25,6 +25,7 @@ namespace Ratms.Networking
             Toggle(ref tornado, w == Weather.Tornado, "Tornado", typeof(TornadoFx));
             Toggle(ref heat, w == Weather.Calor, "Calima", typeof(HeatHaze));
             Toggle(ref ice, w == Weather.Helada, "MarHelado", typeof(IceSheets));
+            Toggle(ref frost, w == Weather.Helada, "Escarcha", typeof(FrostFx));   // 0.99.25
         }
 
         private static void Toggle(ref GameObject go, bool on, string name, System.Type comp)

@@ -41,7 +41,7 @@ namespace Ratms.Networking
             Fx.Sparks(c + Vector2.up * 0.2f, 4, new Color(1f, 0.6f, 0.15f, 1f), 1f, 2.5f);
             Fx.TrailPuff(c + Vector2.up * 0.35f);
             var look = no.GetComponent<RatAppearance>();
-            if (look != null) look.HitFlash();
+            if (look != null) { look.HitFlash(); look.Burn(1.3f); }   // 0.99.25: corre en llamas
         }
 
         /// <summary>

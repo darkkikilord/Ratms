@@ -8,17 +8,17 @@ namespace Ratms.Networking
     public class FlagPoles : MonoBehaviour
     {
         private const int Strips = 9; private const float PoleH = 1.75f, Cell = 0.068f;
-        private sealed class Pole { public int team, version; public Transform root; public SpriteRenderer[] cloth; public float y, vy, lean, see = 1f; public bool gone; }
+        private sealed class Pole { public int team, version; public Transform root; public SpriteRenderer[] cloth; public float y, vy, lean, see = 1f; public bool gone, fort; }
         private static FlagPoles instance;
         private readonly List<Pole> poles = new(); private float nextGround;
-        public static int Count { get { int n = 0; if (instance != null) foreach (var p in instance.poles) if (!p.gone) n++; return n; } }
-        public static Vector2? PosOf(int team) { if (instance != null) foreach (var p in instance.poles) if (p.team == team && !p.gone) return p.root.position; return null; }
+        public static int Count { get { int n = 0; if (instance != null) foreach (var p in instance.poles) if (!p.gone && !p.fort) n++; return n; } }
+        public static Vector2? PosOf(int team) { if (instance != null) foreach (var p in instance.poles) if (p.team == team && !p.gone && !p.fort) return p.root.position; return null; }
 
         public static void Plant(int team)
         {
             if (MatchRules.Mode == MatchMode.Practice) return;
             if (instance == null) instance = new GameObject("Banderas").AddComponent<FlagPoles>();
-            foreach (var p in instance.poles) if (p.team == team) { instance.Dress(p); return; }
+            foreach (var p in instance.poles) if (p.team == team && !p.fort) { instance.Dress(p); return; }
             NetworkPlayerMovement lead = null;
             foreach (var m in NetworkPlayerMovement.All) if (m != null && m.IsSpawned && !m.IsTestDummy && m.TeamIndex.Value == team && (lead == null || m.NetworkObjectId < lead.NetworkObjectId)) lead = m;
             if (lead != null) instance.Build(team, lead.transform.position);
@@ -28,7 +28,7 @@ namespace Ratms.Networking
         public static void Pull(int team)
         {
             if (instance == null) return;
-            for (int i = instance.poles.Count - 1; i >= 0; i--) if (instance.poles[i].team == team) { Destroy(instance.poles[i].root.gameObject); instance.poles.RemoveAt(i); }
+            for (int i = instance.poles.Count - 1; i >= 0; i--) if (instance.poles[i].team == team && !instance.poles[i].fort) { Destroy(instance.poles[i].root.gameObject); instance.poles.RemoveAt(i); }
         }
 
         private void Build(int team, Vector2 at)
@@ -38,11 +38,25 @@ namespace Ratms.Networking
             foreach (float off in new[] { -1.9f, 1.9f, -2.7f, 2.7f, -1.3f, 1.3f, -3.6f, 3.6f, -0.7f, 0f })
             {
                 float y = Ground(x0 + off, at.y + 1.2f); if (float.IsNaN(y) || Mathf.Abs(y - at.y) > 2.6f) continue;
-                float free = Nearest(new Vector2(x0 + off, y + 0.5f)); if (free <= best + 0.05f) continue;
+                float free = Nearest(new Vector2(x0 + off, y + 0.5f)); var hill = NetworkTurnManager.Instance; if (hill != null && hill.CurrentGame == GameMode.Colina && Vector2.Distance(hill.HillPos.Value, new Vector2(x0 + off, y)) < 2.4f) free *= 0.2f; if (free <= best + 0.05f) continue;
                 best = free; g = y; at.x = x0 + off; if (free > 1.7f) break;
             }
             if (float.IsNaN(g)) return;
-            var p = new Pole { team = team, root = new GameObject("Bandera " + team).transform, y = g, cloth = new SpriteRenderer[Strips], lean = Random.Range(-4f, 4f) };
+            Raise(team, at, g, false);
+        }
+
+        /// <summary>0.99.25: otra bandera del equipo, en lo alto de su castillo.</summary>
+        public static void OnFort(int team, Vector2 top)
+        {
+            if (instance == null) instance = new GameObject("Banderas").AddComponent<FlagPoles>();
+            float g = Ground(top.x, top.y + 0.5f); if (!float.IsNaN(g)) instance.Raise(team, top, g, true);
+        }
+        /// <summary>Pruebas: banderas en los castillos.</summary>
+        public static int OnForts { get { int n = 0; if (instance != null) foreach (var p in instance.poles) if (!p.gone && p.fort) n++; return n; } }
+
+        private void Raise(int team, Vector2 at, float g, bool fort)
+        {
+            var p = new Pole { team = team, fort = fort, root = new GameObject("Bandera " + team).transform, y = g, cloth = new SpriteRenderer[Strips], lean = Random.Range(-4f, 4f) };
             p.root.SetParent(transform); p.root.position = new Vector3(at.x, g, 0f);
             SpriteRenderer Bit(string n, Vector2 pos, Vector2 size, Color c, int order)
             {
@@ -82,6 +96,7 @@ namespace Ratms.Networking
             foreach (var p in poles)
             {
                 if (p.gone) continue;
+                if (p.version != TeamFlag.Version) Dress(p);
                 if (look && !DestructibleTerrain.IsSolidAtWorld(new Vector2(p.root.position.x, p.y - 0.08f)) || p.vy < 0f)
                 {
                     p.vy -= 14f * dt; p.y += p.vy * dt; p.lean = Mathf.MoveTowards(p.lean, p.lean < 0f ? -24f : 24f, 60f * dt);

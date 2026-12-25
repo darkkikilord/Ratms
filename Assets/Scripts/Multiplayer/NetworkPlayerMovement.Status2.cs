@@ -232,7 +232,7 @@ namespace Ratms.Networking
         private void Status2LateUpdate()
         {
             Status3LateUpdate(); PinLateUpdate();
-            bool glued = Glued.Value && (health == null || !health.IsDead.Value);
+            bool glued = Glued.Value && (health == null || !health.IsDead.Value) && !TeleShow.Hides(this);   // 0.99.25: mientras viaja no se ve
             if (glued && glueSr == null)
             {
                 var go = new GameObject("Pegamento");
@@ -252,7 +252,7 @@ namespace Ratms.Networking
         }
 
         // ---- 0.99.6: hilos de cola entre la rata y el suelo; se estiran si algo la empuja ----
-        private LineRenderer[] strands;
+        private LineRenderer[] strands; private RatAppearance strainLook;
         private readonly Vector2[] strandFeet = new Vector2[6];
         private static Material strandMat;
 
@@ -263,7 +263,8 @@ namespace Ratms.Networking
                 if (strands != null) { foreach (var l in strands) if (l != null) Destroy(l.gameObject); strands = null; }
                 return;
             }
-            Vector2 c = health != null ? health.BodyCenter : (Vector2)transform.position;
+            if (strainLook == null) strainLook = GetComponent<RatAppearance>();
+            Vector2 c = (health != null ? health.BodyCenter : (Vector2)transform.position) + Vector2.up * (strainLook != null ? strainLook.StrainNow : 0f);   // 0.99.25: tira de ellos
             float size = Mathf.Max(0.6f, SizeMul.Value), feetY = health != null ? health.FeetY : c.y - 0.4f;
             if (strands == null)
             {

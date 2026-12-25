@@ -753,7 +753,7 @@ namespace Ratms.Networking
                     foreach (var h in all)
                     {
                         int diff = avg - h.CurrentHealth.Value;
-                        if (diff > 0) h.HealServer(diff);
+                        if (diff > 0) h.HealServer(diff, 0);
                         else if (diff < 0) h.ApplyDamageServer(-diff, h.BodyCenter, DamageType.Generic);
                     }
                     FxClientRpc(9, body, Vector2.up);
@@ -988,7 +988,7 @@ namespace Ratms.Networking
                 case 5: Fx.MuzzleFlash(at, dir); Sfx.Play(Sfx.Id.Flame, 0.9f); break;
                 case 6: Sfx.Play(Sfx.Id.Flesh, 1f); Sfx.Play(Sfx.Id.Flame, 0.5f); Fx.Sparks(at, 10, new Color(1f, 0.55f, 0.15f, 1f), 2f, 5f);
                         WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.5f, "¡PUÑO DE FUEGO!", new Color(1f, 0.6f, 0.2f)); break;
-                case 7: Sfx.Play(Sfx.Id.TurnStart, 0.7f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.8f, "+30", new Color(0.5f, 1f, 0.5f)); break;
+                case 7: Sfx.Play(Sfx.Id.TurnStart, 0.7f); break;   // 0.99.25: la cura la enseña HealShow
                 case 8: Sfx.Play(Sfx.Id.Twang, 1f, 0.05f); Fx.Dust(at + Vector2.down * 0.4f, Vector2.up, 8); break;
                 case 9: Sfx.Play(Sfx.Id.Choir, 0.6f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 1f, "¡JUSTICIA!", new Color(1f, 0.9f, 0.5f)); break;
                 case 10: Sfx.Play(Sfx.Id.Thunder, 1f, 0.05f); if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.6f, 1.6f);

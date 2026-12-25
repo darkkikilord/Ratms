@@ -16,19 +16,22 @@ namespace Ratms.Networking
         public const int FrontLeg = 0, BackLeg = 1, FrontArm = 2, BackArm = 3, EyeSlot = 4, TailSlot = 5;
         public readonly byte injuries;
         public readonly ulong sewn, stuck;
+        /// <summary>0.99.25: vueltas de venda en la barriga (0-4), de cuando la curaron.</summary>
+        public readonly byte wraps;
 
-        public RatMarks(byte injuries, ulong sewn, ulong stuck) { this.injuries = injuries; this.sewn = sewn; this.stuck = stuck; }
+        public RatMarks(byte injuries, ulong sewn, ulong stuck, byte wraps = 0) { this.wraps = wraps; this.injuries = injuries; this.sewn = sewn; this.stuck = stuck; }
         public static implicit operator RatMarks(int injuries) => new((byte)injuries, 0, 0);
         public static implicit operator int(RatMarks m) => m.injuries;
 
         /// <summary>Color de la dueña de la parte cosida en ese hueco (0 = es suya).</summary>
         public byte Sewn(int slot) => (byte)(sewn >> slot * 8);
         /// <summary>Lo mismo pero sin nada roto (para recortar una pata que aún estaba entera).</summary>
-        public RatMarks Whole => new(0, sewn, 0);
+        public RatMarks Whole => new(0, sewn, 0, wraps);
+        public RatMarks With(byte turns) => new(injuries, sewn, stuck, turns);
 
-        public bool Equals(RatMarks o) => injuries == o.injuries && sewn == o.sewn && stuck == o.stuck;
+        public bool Equals(RatMarks o) => injuries == o.injuries && sewn == o.sewn && stuck == o.stuck && wraps == o.wraps;
         public override bool Equals(object o) => o is RatMarks m && Equals(m);
-        public override int GetHashCode() => injuries * 397 ^ sewn.GetHashCode() * 31 ^ stuck.GetHashCode();
+        public override int GetHashCode() => injuries * 397 ^ sewn.GetHashCode() * 31 ^ stuck.GetHashCode() ^ wraps << 24;
     }
 
     public partial class RatAppearance

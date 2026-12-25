@@ -258,7 +258,7 @@ namespace Ratms.Networking
                 nh.ApplyDamageServer(Mathf.RoundToInt(biteDamage * (movement != null ? movement.Body.melee : 1f)), nh.BodyCenter, DamageType.Melee, origin, DamageCause.Mordisco);
                 nh.ApplyKnockbackClientRpc((dir + Vector2.up * 0.3f).normalized * biteKnockback, 0.4f);
             }
-            if (done.Count > 0) ownHealth.HealServer(biteHeal);
+            if (done.Count > 0) ownHealth.HealServer(biteHeal, 0);
             BiteFxClientRpc(center, dir, done.Count > 0);
             if (done.Count > 0 && movement != null) movement.ShortenEndTurnClientRpc(1.6f);
         }

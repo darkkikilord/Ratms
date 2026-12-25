@@ -64,6 +64,7 @@ namespace Ratms.UI
             ("AQUÍ NO HAY NADIE", "NOBODY HERE"), ("GUERRA A LAS PIEDRAS", "WAR ON ROCKS"), ("clic", "click"),
             ("W/S apunta. Mantén ESPACIO para lanzarla. Se pega a una rata y lleva la cuenta de los turnos que le quedan. ¡Pásasela a otra tocándola!", "W/S to aim. Hold SPACE to throw it. It sticks to a rat and counts down the turns left. Pass it on by touching someone!"),
             ("¡CLAVADA!", "PINNED!"), ("¡Ñññg!", "Nnngh!"), ("¡Casi, casi!", "Almost!"), ("¡Suelta!", "Let go!"), ("¡POR LA ESPALDA!", "BACKSTAB!"),
+            ("¡Crac!", "Crack!"),   // 0.99.25
         };
     }
 }

@@ -20,14 +20,14 @@ namespace Ratms.World.Scenery
         ///  Busca sitios llanos sobre el agua y planta piezas. <paramref name="waterPx"/>:
         ///  altura del mar en píxeles (no se planta nada que se moje).
         /// </summary>
-        public static List<Placed> PlacePieces(bool[] solid, int w, int h, int seed, SceneryTheme theme, int waterPx)
+        public static List<Placed> PlacePieces(bool[] solid, int w, int h, int seed, SceneryTheme theme, int waterPx, List<RectInt> keepOut = null)
         {
             var list = new List<Placed>();
             var arts = theme.SetPieces(new System.Random(seed ^ 0x51ECE));
             if (arts.Count == 0) return list;
             var rng = new System.Random(seed ^ 0x9A1ACE);
             int count = Mathf.Max(3, Mathf.RoundToInt(w / 440f));
-            var used = new List<RectInt>();
+            var used = new List<RectInt>(); if (keepOut != null) used.AddRange(keepOut);   // 0.99.25: los castillos
             int next = rng.Next(arts.Count);
             for (int n = 0; n < count; n++)
             {

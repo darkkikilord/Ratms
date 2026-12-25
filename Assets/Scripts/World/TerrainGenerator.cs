@@ -40,7 +40,7 @@ namespace Ratms.World
     ///  (piedritas / matas de hierba).
     /// </summary>
     [RequireComponent(typeof(DestructibleTerrain))]
-    public class TerrainGenerator : MonoBehaviour
+    public partial class TerrainGenerator : MonoBehaviour
     {
         // ============================================================
         //  TAMAÑO
@@ -286,7 +286,7 @@ namespace Ratms.World
             // el ambiente no tuviera escenario: ver PaintWormsShape).
             ApplyBiomeColorsIfAvailable();
 
-            lastIslandTops.Clear();
+            lastIslandTops.Clear(); Forts.Clear(); fortStone = null;
             Color32[] pixels = PaintWormsShape(out int[] heightLine);
 
             TerrainFeatures050.Apply(pixels, width, height, seed, terrain);
@@ -309,6 +309,7 @@ namespace Ratms.World
             // preguntarnos "¿a qué altura está el suelo en esta X de mundo?"
             // y pegar a las ratas a la superficie actual del mapa procedural.
             lastHeightLine = heightLine;
+            if (Application.isPlaying) Ratms.Networking.FortShow.Begin();
         }
 
         /// <summary>
@@ -337,14 +338,15 @@ namespace Ratms.World
         private Color32[] PaintWormsShape(out int[] heightLine)
         {
             var shape = MatchShape == MapShape.Dibujado ? DrawnMap.Build(DrawnMap.Match ?? DrawnMap.Skull(), width, height, seed) : WormsTerrainShape.Build(width, height, seed, MatchShape);
-            if (Ratms.Networking.MatchRules.EffectiveGame == Ratms.Networking.GameMode.Fuertes) FortShape(shape.solid);
+            if (Ratms.Networking.MatchRules.EffectiveGame == Ratms.Networking.GameMode.Fuertes) FortShape(shape.solid);   // 0.99.25: castillos (TerrainGenerator.Forts25.cs)
+            PickHill(shape.solid);   // 0.99.25
             // 0.90 — ESCENARIOS: piezas sólidas plantadas (determinista: misma semilla = mismo mapa)
             // y todo pintado con el tema del ambiente.
             var bmS = BiomeManager.Instance;
             var theme = bmS != null && bmS.Current != null ? Scenery.SceneryThemes.For(bmS.Current.type) : null;
             if (theme != null)
             {
-                var pieces = Scenery.SceneryPainter.PlacePieces(shape.solid, width, height, seed, theme, 60);
+                var pieces = Scenery.SceneryPainter.PlacePieces(shape.solid, width, height, seed, theme, 60, KeepOut());
                 var painted = Scenery.SceneryPainter.Paint(shape.solid, width, height, seed, theme, pieces);
                 heightLine = new int[width];
                 for (int x = 0; x < width; x++)
@@ -353,6 +355,7 @@ namespace Ratms.World
                 lastBackdropLine = new int[width];
                 for (int x = 0; x < width; x++)
                     lastBackdropLine[x] = Mathf.Min(shape.backdropLine[x], heightLine[x] - 24);
+                PaintForts(painted);
                 return painted;
             }
             var pixels = new Color32[width * height];
@@ -380,36 +383,6 @@ namespace Ratms.World
             for (int x = 0; x < width; x++)
                 lastBackdropLine[x] = Mathf.Min(shape.backdropLine[x], heightLine[x] - 24);
             return pixels;
-        }
-
-        /// <summary>
-        ///  0.25 — MODO FUERTES: canal de agua en medio y un torreón almenado en
-        ///  cada lado (los equipos aparecen cada uno en su mitad).
-        /// </summary>
-        private void FortShape(bool[] solid)
-        {
-            float ppu = PixelsPerUnit;
-            int seabed = 20;
-            // Canal central hasta el agua
-            int g0 = Mathf.RoundToInt(width * 0.43f), g1 = Mathf.RoundToInt(width * 0.57f);
-            for (int x = g0; x < g1; x++)
-                for (int y = seabed; y < height; y++) solid[y * width + x] = false;
-            // Torreones
-            int half = Mathf.RoundToInt(1.6f * ppu), towerH = Mathf.RoundToInt(3.6f * ppu), merlon = Mathf.Max(4, Mathf.RoundToInt(0.4f * ppu));
-            foreach (float fx in new[] { 0.17f, 0.83f })
-            {
-                int cx = Mathf.RoundToInt(width * fx);
-                int top = seabed;
-                for (int y = height - 1; y >= 0; y--) if (solid[y * width + cx]) { top = y; break; }
-                int roof = Mathf.Min(height - Mathf.RoundToInt(3f * ppu), top + towerH);
-                for (int x = cx - half; x <= cx + half; x++)
-                {
-                    if (x < 0 || x >= width) continue;
-                    bool gap = ((x - (cx - half)) / merlon) % 2 == 1;
-                    int yTop = gap ? roof - merlon : roof;
-                    for (int y = seabed; y <= yTop; y++) solid[y * width + x] = true;
-                }
-            }
         }
 
         // ============================================================

@@ -318,7 +318,7 @@ namespace Ratms.Networking
             {
                 int heal = Mathf.Max(1, lost / 2);
                 int before = me.CurrentHealth.Value;
-                me.HealServer(heal);
+                me.HealServer(heal, 3);
                 if (me.CurrentHealth.Value > before) ChaosFxClientRpc(3, me.BodyCenter, me.CurrentHealth.Value - before);
             }
             if (karma) chaosKarma.Add((me, Mathf.Max(1, Mathf.RoundToInt(lost * 0.3f))));

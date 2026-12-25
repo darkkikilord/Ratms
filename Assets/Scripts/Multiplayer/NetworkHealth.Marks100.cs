@@ -23,7 +23,9 @@ namespace Ratms.Networking
         public readonly NetworkVariable<ulong> StuckNet = new(0);
 
         /// <summary>Los 16 bits de arriba de lo cosido son sus cicatrices y medallas (<see cref="Veterans"/>): se pueden esconder.</summary>
-        public RatMarks Marks => new(Injuries.Value, Veterans.Show ? SewnNet.Value : SewnNet.Value & 0xFFFFFFFFFFFFUL, StuckNet.Value);
+        public RatMarks Marks => new(Injuries.Value, Veterans.Show ? SewnNet.Value : SewnNet.Value & 0xFFFFFFFFFFFFUL, StuckNet.Value, (byte)(Wraps.Value ? 4 : 0));
+        /// <summary>0.99.25: la han curado y lleva las vendas puestas (hasta el final).</summary>
+        public readonly NetworkVariable<bool> Wraps = new(false);
         public bool TailLost => (Injuries.Value & 128) != 0;
 
         private RatAppearance lookRef;

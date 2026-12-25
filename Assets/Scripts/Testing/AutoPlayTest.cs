@@ -209,6 +209,7 @@ namespace Ratms.Testing
             if (role == "pad") { yield return RunPad(); yield break; }   // 0.96
             if (role == "armas") { yield return RunGuns(); yield break; }   // 0.99.22
             if (role == "mapa") { yield return RunMap23(); yield break; }   // 0.99.23
+            if (role == "estados") { yield return RunStates25(); yield break; }   // 0.99.25
             if (role == "golpes") { yield return RunHits24(); yield break; }   // 0.99.24
             if (role == "mezclas") { yield return RunMixes(); yield break; }   // 0.99.21
             if (role == "lectura") { yield return RunLegible(); yield break; }   // 0.99.20

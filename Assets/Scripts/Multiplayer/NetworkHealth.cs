@@ -433,10 +433,20 @@ namespace Ratms.Networking
         }
 
         /// <summary>(Servidor) Cura a la rata (botiquín), sin pasar de su vida máxima.</summary>
-        public void HealServer(int amount)
+        /// <param name="show">0 = solo el alivio y el número; 1 = jeringa, vendas y número; 2 = jeringa y vendas (el número ya sale en otro sitio); 3 = nada (ya lo enseña quien llama).</param>
+        public void HealServer(int amount, byte show = 1)
         {
             if (!IsServer || IsDead.Value || amount <= 0) return;
-            CurrentHealth.Value = Mathf.Min(MaxHealth, CurrentHealth.Value + amount);
+            int was = CurrentHealth.Value; CurrentHealth.Value = Mathf.Min(MaxHealth, was + amount);
+            if (show is 1 or 2) Wraps.Value = true;
+            if (show < 3) HealShowClientRpc((short)(CurrentHealth.Value - was), show);
+        }
+        /// <summary>0.99.25: que curarse se note.</summary>
+        [ClientRpc]
+        private void HealShowClientRpc(short gained, byte show)
+        {
+            if (TryGetComponent<RatAppearance>(out var look)) look.HealShow(show != 0);
+            if (show < 2 && gained > 0) WorldDamagePopup.SpawnImpact(BodyCenter + Vector2.up * 0.9f, "+" + gained, new Color(0.5f, 1f, 0.5f));
         }
 
         /// <summary>

@@ -495,7 +495,7 @@ namespace Ratms.Networking
             }
             if (it.kind == ItemKind.HealthCrate)
             {
-                h.HealServer(MatchRules.HealthCrateAmount);
+                h.HealServer(MatchRules.HealthCrateAmount, 2);
                 return (it.id, Ratms.UI.Loc.Pack("+{0} vida", MatchRules.HealthCrateAmount), new Color(0.5f, 1f, 0.5f));
             }
             if (it.content == TrapContent)

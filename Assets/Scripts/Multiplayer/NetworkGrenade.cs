@@ -464,7 +464,7 @@ namespace Ratms.Networking
             if (explosionSfx != null)
                 AudioSource.PlayClipAtPoint(explosionSfx, at, explosionSfxVolume);
 
-            Fx.Explosion(at, Chaos.BlastRadius(IsDynamite.Value ? Mathf.Max(explosionRadius, 4f) : Variant.Value == 2 ? 1.5f : Variant.Value == 1 ? 2.2f : explosionRadius));
+            Fx.Explosion(at, Chaos.BlastRadius(IsDynamite.Value ? Mathf.Max(explosionRadius, 4f) : Variant.Value == 2 ? 1.5f : Variant.Value == 1 ? 2.2f : explosionRadius), IsDynamite.Value ? Fx.Blast.Dynamite : Fx.Blast.Grenade);
             Sfx.Play(IsDynamite.Value ? Sfx.Id.BigExplosion : Sfx.Id.Explosion);
 
             // POPUP DE IMPACTO: feedback visual fijo aunque la granada

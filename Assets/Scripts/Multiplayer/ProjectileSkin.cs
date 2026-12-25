@@ -48,9 +48,26 @@ namespace Ratms.Networking
                 if (d.sqrMagnitude > 1e-6f)
                     angle = Mathf.LerpAngle(angle, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg, 0.5f);
             }
+            else if (turns != 0f) angle += turns * 360f * Time.deltaTime;   // 0.99.22: a su ritmo, para que se le vea girar
             else if (spinPerUnit != 0f)
                 angle -= d.x * spinPerUnit;   // rueda hacia donde va
-            art.rotation = Quaternion.Euler(0f, 0f, angle);
+            float q = Time.time - quiverAt;
+            art.rotation = Quaternion.Euler(0f, 0f, angle + (q < 1.1f ? Mathf.Sin(q * 70f) * 15f * (1f - q / 1.1f) * (1f - q / 1.1f) : 0f));
+        }
+
+        // ---- 0.99.22: flechas y bumeranes que no se pierden ----
+        private float turns, quiverAt = -10f;
+        private static Material trailMat;
+        public void TurnsPerSecond(float t) => turns = t;
+        /// <summary>Se acaba de clavar: tiembla.</summary>
+        public void Quiver() => quiverAt = Time.time;
+        /// <summary>Estela desde un punto del dibujo.</summary>
+        public void Trail(float width, float seconds, Color color, Vector2 from)
+        {
+            if (trailMat == null) trailMat = new Material(Shader.Find("Sprites/Default")) { hideFlags = HideFlags.DontSave };
+            var go = new GameObject("Estela"); go.transform.SetParent(art, false); go.transform.localPosition = from;
+            var t = go.AddComponent<TrailRenderer>(); t.sharedMaterial = trailMat; t.time = seconds; t.startWidth = width; t.endWidth = 0f; t.minVertexDistance = 0.05f; t.sortingOrder = 49; t.numCapVertices = 1;
+            t.startColor = color; t.endColor = new Color(color.r, color.g, color.b, 0f);
         }
     }
 }

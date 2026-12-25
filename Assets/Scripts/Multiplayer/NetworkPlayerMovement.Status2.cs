@@ -189,12 +189,14 @@ namespace Ratms.Networking
         private void Status2ServerUpdate()
         {
             if (Glued.Value && health != null && health.IsDead.Value) Glued.Value = false;
+            PinServerUpdate();
         }
 
         /// <summary>(Dueño) Viento sobre la diminuta y pisotones de la gigante. Nunca corta el paso.</summary>
         private bool Status2FixedTick()
         {
             if (Status3FixedTick()) return true;
+            if (PinFixedTick()) return true;   // 0.99.22
             // Arenas movedizas: te hundes despacito; andar cuesta y saltar casi no sirve.
             if (InQuicksand && (health == null || !health.IsDead.Value))
             {
@@ -229,7 +231,7 @@ namespace Ratms.Networking
 
         private void Status2LateUpdate()
         {
-            Status3LateUpdate();
+            Status3LateUpdate(); PinLateUpdate();
             bool glued = Glued.Value && (health == null || !health.IsDead.Value);
             if (glued && glueSr == null)
             {
@@ -297,6 +299,7 @@ namespace Ratms.Networking
             GlueStrands(false);
             DestroyStatus3Visuals();
             if (glueSr != null) Destroy(glueSr.gameObject);
+            PinDestroy();
         }
     }
 }

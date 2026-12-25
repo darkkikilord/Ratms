@@ -124,12 +124,6 @@ namespace Ratms.Networking
             }
         }
 
-        /// <summary>Casquillo que salta de una metralleta.</summary>
-        public static void Casing(Vector2 at, float side)
-        {
-            ref var p = ref I.New(at, new Vector2(side * Random.Range(1.5f, 3.2f), Random.Range(1.5f, 3.5f)), Random.Range(1.4f, 2.4f), square, GibOrder);
-            p.gravity = 10f; p.s0 = p.s1 = 2.2f / 32f; p.c0 = new Color(0.95f, 0.74f, 0.3f); p.fadeLate = true; p.spin = 900f; p.collides = true; p.bounces = 2; p.restitution = 0.45f; p.sticks = true;
-        }
 
         // ============================================================
         //  ARMAS DE SIEMPRE

@@ -608,6 +608,14 @@ namespace Ratms.Networking
             TracerClientRpc(o, end, hitRat);
         }
 
+        public static int TestBackstabs;
+        [ClientRpc]
+        private void BackstabClientRpc(Vector2 at)
+        {
+            WorldDamagePopup.SpawnImpact(at + Vector2.up * 1.1f, "¡POR LA ESPALDA!", new Color(1f, 0.25f, 0.2f));
+            Sfx.Play(Sfx.Id.Flesh, 1f, 0.05f); Fx.Sparks(at, 8, new Color(1f, 0.9f, 0.9f, 1f), 2f, 6f);
+        }
+
         [ServerRpc]
         private void BayonetServerRpc(Vector2 dir, ServerRpcParams rpc = default)
         {
@@ -622,7 +630,10 @@ namespace Ratms.Networking
                 if (nh == null || nh == ownHealth || nh.IsDead.Value || done.Contains(nh)) continue;
                 done.Add(nh);
                 var meMv = GetComponent<NetworkPlayerMovement>();
-                nh.ApplyDamageServer(Mathf.RoundToInt(bayonetDamage * (meMv != null ? meMv.Body.melee : 1f)), nh.BodyCenter, DamageType.Melee, body, DamageCause.Bayoneta);
+                // 0.99.22: por la espalda, el doble
+                var vic = nh.GetComponent<NetworkPlayerMovement>(); bool stab = vic != null && (nh.BodyCenter.x - body.x) * (vic.FacingRight ? 1f : -1f) > 0.05f;
+                if (stab) { TestBackstabs++; BackstabClientRpc(nh.BodyCenter); }
+                nh.ApplyDamageServer(Mathf.RoundToInt(bayonetDamage * (stab ? 2f : 1f) * (meMv != null ? meMv.Body.melee : 1f)), nh.BodyCenter, DamageType.Melee, body, DamageCause.Bayoneta);
                 // La bayoneta SIEMPRE arranca algo (si las mutilaciones están activadas).
                 if (!nh.IsDead.Value && MatchRules.EffectiveMutilations)
                 {
@@ -948,22 +959,18 @@ namespace Ratms.Networking
         [ClientRpc]
         private void TracerClientRpc(Vector2 from, Vector2 to, bool hitRat)
         {
-            var go = new GameObject("Bala");
-            var lr = go.AddComponent<LineRenderer>();
-            lr.material = new Material(Shader.Find("Sprites/Default"));
-            lr.startWidth = 0.05f; lr.endWidth = 0.02f;
-            lr.startColor = new Color(1f, 0.97f, 0.75f, 1f);
-            lr.endColor = new Color(1f, 0.8f, 0.4f, 0.6f);
-            lr.positionCount = 2;
-            lr.SetPosition(0, from); lr.SetPosition(1, to);
-            lr.sortingOrder = 300;
-            Destroy(go, 0.09f);
+            // 0.99.22: la del francotirador deja una raya larga; la de la pistola, corta
+            bool sniper = heldId == WeaponsMenuUI.WeaponId.Sniper; Vector2 d = (to - from).normalized;
             Sfx.Play(Sfx.Id.SniperShot, 1f, 0.05f);
-            Vector2 d = (to - from).normalized;
             Fx.MuzzleFlash(from, d);
             WeaponFeel.Shot(from, d, heldId);
-            Fx.Sparks(to, 6, new Color(1f, 0.85f, 0.4f, 1f), 2f, 5f);
-            if (hitRat && Fx.GoreOn) Fx.Blood(to, d, 1.2f);
+            if (!sniper) Fx.Casing(from - d * 0.3f, d.x >= 0f ? -1f : 1f);
+            Fx.Tracer(from, to, sniper ? 0.2f : 0.11f, new Color(1f, 0.97f, 0.78f, 1f), () =>
+            {
+                Fx.Sparks(to, 6, new Color(1f, 0.85f, 0.4f, 1f), 2f, 5f);
+                if (hitRat) { if (Fx.GoreOn) Fx.Blood(to, d, 1.2f); }
+                else { Fx.Dust(to, -d, 6); Fx.BulletHole(to, d, sniper ? 2f : 1.4f); }
+            });
             if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.12f, 0.15f);
         }
 

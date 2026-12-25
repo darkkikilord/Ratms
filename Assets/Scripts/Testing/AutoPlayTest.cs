@@ -207,6 +207,7 @@ namespace Ratms.Testing
             if (role == "marcas" || role == "comic" || role == "trench" || role == "trench2" || role == "water" || role == "fun" || role == "pixels" || role == "define" || role == "biomes" || role == "gore") { yield return RunTrench(); yield break; }
             if (role == "chaos") { yield return RunChaos(); yield break; }   // 0.84
             if (role == "pad") { yield return RunPad(); yield break; }   // 0.96
+            if (role == "armas") { yield return RunGuns(); yield break; }   // 0.99.22
             if (role == "mezclas") { yield return RunMixes(); yield break; }   // 0.99.21
             if (role == "lectura") { yield return RunLegible(); yield break; }   // 0.99.20
             if (role == "showtime") { yield return RunShowtime(); yield break; }   // 0.97
@@ -1245,6 +1246,7 @@ namespace Ratms.Testing
                 if (rat.IsSpawned && !rat.IsTestDummy && mine0 != null && rat.TeamIndex.Value != mine0.TeamIndex.Value)
                     rat.GetComponent<NetworkHealth>().ApplyDamageServer(9999, rat.transform.position, DamageType.Explosion);
             yield return WaitFor(() => tm.GameEnded.Value, 10f, "el final de la partida", fatal: false);
+            yield return WaitFor(() => FindFirstObjectByType<VictoryOverlay>() is { enabled: true }, 15f, "el cartel de victoria (sale tras la repetición)", fatal: false);
             yield return new WaitForSeconds(1.2f);
             var ov = FindFirstObjectByType<VictoryOverlay>();
             Log($"Victoria → cartel: {(ov != null && ov.enabled ? "✓" : "⚠ no aparece")} · estadísticas: {(MatchStats.Last != null ? MatchStats.Last.teams.Count + " equipos ✓" : "⚠ no llegaron")}");

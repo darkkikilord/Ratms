@@ -27,12 +27,12 @@ namespace Ratms.Networking
             w.sr = go.AddComponent<SpriteRenderer>();
             w.sr.sprite = line;
             w.sr.sortingOrder = 250;
-            w.sr.color = new Color(1f, 1f, 1f, 0.55f);
-            w.vel = dir.normalized * Random.Range(8f, 12f);
+            w.sr.color = new Color(1f, 1f, 1f, 0.8f);
+            w.vel = dir.normalized * Random.Range(12f, 18f);
             w.life = Random.Range(0.35f, 0.6f);
             go.transform.position = at;
             go.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
-            go.transform.localScale = new Vector3(Random.Range(2.5f, 4.5f), 1.5f, 1f);
+            go.transform.localScale = new Vector3(Random.Range(3.5f, 8f), Random.Range(1.4f, 2.4f), 1f);
         }
 
         private void Update()
@@ -42,7 +42,7 @@ namespace Ratms.Networking
             if (age >= life) { Destroy(gameObject); return; }
             transform.position += (Vector3)(vel * Time.deltaTime);
             var c = sr.color;
-            c.a = 0.55f * (1f - age / life);
+            c.a = 0.8f * (1f - age / life);
             sr.color = c;
         }
     }

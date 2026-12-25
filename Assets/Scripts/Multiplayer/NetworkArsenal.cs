@@ -200,7 +200,8 @@ namespace Ratms.Networking
         [ClientRpc]
         private void FlameFxClientRpc(Vector2 at, Vector2 dir)
         {
-            Fx.MuzzleFlash(at, dir);
+            Fx.FlameJet(at, dir, flameInterval);   // 0.99.22: un chorro de verdad
+            WeaponFeel.Shot(at, dir, WeaponsMenuUI.WeaponId.Flamethrower);
             if (Time.time >= nextFlameSound)
             {
                 nextFlameSound = Time.time + 0.22f;
@@ -318,25 +319,16 @@ namespace Ratms.Networking
         /// <summary>Trazadora, chispas y polvo de una bala (metralleta y helicóptero).</summary>
         public static void BulletFx(Vector2 from, Vector2 to, bool hitRat)
         {
-            var go = new GameObject("Bala");
-            var lr = go.AddComponent<LineRenderer>();
-            if (tracer == null) tracer = new Material(Shader.Find("Sprites/Default"));
-            lr.sharedMaterial = tracer;
-            lr.startWidth = 0.03f; lr.endWidth = 0.055f;
-            lr.startColor = new Color(1f, 0.95f, 0.6f, 1f);
-            lr.endColor = new Color(1f, 0.75f, 0.3f, 0.5f);
-            lr.positionCount = 2;
-            lr.SetPosition(0, from); lr.SetPosition(1, to);
-            lr.sortingOrder = 300;
-            Destroy(go, 0.05f);
-            Ratms.World.GameLights.Flash(to, 1.6f, 0.08f, Ratms.World.GameLights.Warm, 1.2f);
-
-            Sfx.Play(Sfx.Id.MachineGun, 0.7f, 0.12f);
+            // 0.99.22: la bala se ve ir, y lo que hace, lo hace al llegar
             Vector2 dir = (to - from).normalized;
-            if (Random.value < 0.5f) Fx.MuzzleFlash(from, dir);
-            Fx.Sparks(to, hitRat ? 4 : 3, new Color(1f, 0.85f, 0.4f, 1f), 1.5f, 4f);
-            if (!hitRat) Fx.Dust(to, -dir, 3);
-            else if (Fx.GoreOn) Fx.Blood(to, dir, 0.4f);
+            Fx.Tracer(from, to, 0.1f, new Color(1f, 0.95f, 0.62f, 1f), () =>
+            {
+                Ratms.World.GameLights.Flash(to, 1.6f, 0.08f, Ratms.World.GameLights.Warm, 1.2f);
+                Fx.Sparks(to, hitRat ? 4 : 5, new Color(1f, 0.85f, 0.4f, 1f), 1.5f, 5f);
+                if (!hitRat) { Fx.Dust(to, -dir, 4); Fx.BulletHole(to, dir); } else if (Fx.GoreOn) Fx.Blood(to, dir, 0.4f);
+            });
+            Sfx.Play(Sfx.Id.MachineGun, 0.7f, 0.12f);
+            if (Random.value < 0.6f) Fx.MuzzleFlash(from, dir);
             if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.04f, 0.06f);
         }
 

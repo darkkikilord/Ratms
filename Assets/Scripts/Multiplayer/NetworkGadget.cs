@@ -267,6 +267,7 @@ namespace Ratms.Networking
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGadget.FixedUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!IsServer || exploded || rb == null) return;
+            if (Type == Kind.Arrow && rb.linearVelocity.sqrMagnitude > 1f) arrowVel = rb.linearVelocity;   // 0.99.22: al chocar, la física ya la ha rebotado
             float age = Time.time - spawnTime;
             if (ownerIgnored && age > 0.4f && !IsWalker(Type)) IgnoreOwner(false);
 
@@ -582,12 +583,15 @@ namespace Ratms.Networking
         }
 
         /// <summary>FLECHA en el cuerpo: daño y un efecto al azar.</summary>
+        private Vector2 arrowVel;
         private void ArrowHit(NetworkHealth nh, Vector2 at)
         {
             exploded = true;
-            Vector2 v = rb != null ? rb.linearVelocity : Vector2.right;
+            Vector2 v = arrowVel.sqrMagnitude > 0.1f ? arrowVel : rb != null ? rb.linearVelocity : Vector2.right;
             nh.ApplyDamageServer(16, nh.BodyCenter, DamageType.Bullet, at, DamageCause.Flecha);
-            nh.ApplyKnockbackClientRpc(v.normalized * 2.5f + Vector2.up * 1.5f, 0.15f);
+            // 0.99.22: si detrás hay pared, la deja clavada en ella
+            var pinned = nh.GetComponent<NetworkPlayerMovement>();
+            if (pinned == null || !pinned.PinServer(v)) nh.ApplyKnockbackClientRpc(v.normalized * 2.5f + Vector2.up * 1.5f, 0.15f);
             int effect = Random.Range(0, 4);
             bool mutil = MatchRules.EffectiveMutilations;
             switch (effect)
@@ -621,7 +625,7 @@ namespace Ratms.Networking
             if (rb != null) { rb.linearVelocity = Vector2.zero; rb.simulated = false; }
             ThudClientRpc();
             Shorten(1f);
-            Invoke(nameof(Despawn), 2f);
+            Invoke(nameof(Despawn), 3.5f);
         }
 
         private void SpawnShrapnel(Vector2 at)
@@ -724,7 +728,7 @@ namespace Ratms.Networking
         [ClientRpc]
         private void ExplosionFxClientRpc(Vector2 at, float radius, bool big, bool quiet)
         {
-            Fx.Explosion(at, radius);
+            Fx.Explosion(at, radius, Type switch { Kind.Mine or Kind.Mole => Fx.Blast.Dynamite, Kind.MortarShell or Kind.Shrapnel or Kind.HeliGrenade or Kind.Pigeon => Fx.Blast.Grenade, Kind.Homing or Kind.Firework => Fx.Blast.Rocket, _ => Fx.Blast.Normal });
             Sfx.Play(big ? Sfx.Id.BigExplosion : Sfx.Id.Explosion, quiet ? 0.5f : 1f);
             if (!quiet) WorldDamagePopup.SpawnImpact(at, big ? "¡ALELUYA!" : "¡BUM!", big ? new Color(1f, 0.92f, 0.4f) : new Color(1f, 0.45f, 0.15f));
             if (CameraFollow.Instance != null)
@@ -745,7 +749,12 @@ namespace Ratms.Networking
         }
         [ClientRpc] private void BounceClientRpc() => Sfx.Play(Type == Kind.GasCan ? Sfx.Id.Metal : Sfx.Id.Thud, 0.3f, 0.2f);
         [ClientRpc] private void HopClientRpc() => Sfx.Play(Sfx.Id.Squeak, 0.35f, 0.25f);
-        [ClientRpc] private void ThudClientRpc() => Sfx.Play(Sfx.Id.Thud, 0.5f, 0.1f);
+        [ClientRpc]
+        private void ThudClientRpc()
+        {
+            Sfx.Play(Sfx.Id.Thud, 0.5f, 0.1f);
+            if (Type == Kind.Arrow && TryGetComponent<ProjectileSkin>(out var skin)) { skin.Quiver(); Fx.Dust(transform.position, Vector2.up, 4); Sfx.Play(Sfx.Id.Twang, 0.35f, 0.15f); }   // 0.99.22
+        }
 
         [ClientRpc]
         private void SplashClientRpc(Vector2 at)
@@ -795,7 +804,7 @@ namespace Ratms.Networking
                 case Kind.Pigeon: s = WeaponArt.Pigeon(0); size = 0.9f; break;
                 case Kind.MortarShell: s = WeaponArt.AirBomb(); size = 0.7f; face = true; break;
                 case Kind.Shrapnel: s = WeaponArt.Bomblet(); size = 0.6f; spin = 260f; break;
-                case Kind.Arrow: s = WeaponArt.Arrow(); size = 0.9f; face = true; break;
+                case Kind.Arrow: s = WeaponArt.Arrow(); size = 1.4f; face = true; break;
                 case Kind.GasCan: s = WeaponArt.GasCan(); spin = 120f; break;
                 case Kind.Cheese: s = WeaponArt.Cheese(); spin = 140f; break;
                 case Kind.HolyCheese: s = WeaponArt.HolyCheese(); size = 1f; spin = 90f; break;
@@ -814,7 +823,9 @@ namespace Ratms.Networking
                 case Kind.Meteor: s = WeaponArt.Meteor(); size = 1f; spin = 90f; break;
                 default: if (!FunLook(out s, out size, out face, out spin)) return; break;   // 0.50
             }
-            ProjectileSkin.Apply(gameObject, s, size, face, spin);
+            var skin = ProjectileSkin.Apply(gameObject, s, size, face, spin);
+            if (Type == Kind.Arrow) skin.Trail(0.14f, 0.3f, new Color(1f, 1f, 0.94f, 0.75f), Vector2.zero);   // 0.99.22: que no se pierdan
+            if (Type == Kind.Boomerang) { skin.TurnsPerSecond(-2.6f); skin.Trail(0.2f, 0.26f, new Color(1f, 0.86f, 0.5f, 0.7f), new Vector2(0.17f, -0.05f)); skin.Trail(0.12f, 0.2f, new Color(1f, 0.97f, 0.85f, 0.5f), new Vector2(-0.17f, 0.11f)); }
             foreach (var sr in GetComponentsInChildren<SpriteRenderer>(true))
                 if (sr.gameObject.name == "Arte" && sr.sprite == s) art = sr;
 

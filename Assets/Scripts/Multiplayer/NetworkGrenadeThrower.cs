@@ -166,6 +166,7 @@ namespace Ratms.Networking
             Vector3 hand = ownerMovement != null ? ownerMovement.HandPosition : transform.position;
             heldDynamite.position = new Vector3(hand.x, hand.y - 0.05f, transform.position.z);
             heldDynamite.rotation = Quaternion.Euler(0f, 0f, right ? -20f : 20f);
+            if (ownerMovement != null) WeaponFeel.Held(ownerMovement, heldDynamite.GetComponent<SpriteRenderer>(), WeaponsMenuUI.WeaponId.Dynamite);   // 0.99.22
         }
 
         private void OnDisable()

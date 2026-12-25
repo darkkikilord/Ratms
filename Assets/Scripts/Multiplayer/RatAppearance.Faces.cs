@@ -37,7 +37,7 @@ namespace Ratms.Networking
                 faceSprites[frames] = set = new Sprite[(int)Face.Count * 3];
             }
             int k = (int)face * 3 + (f == Frame.Air || f == Frame.Air1 ? 2 : f == Frame.Idle1 ? 1 : 0);
-            if (set[k] == null) set[k] = DrawWithFace(face, f, Look, Team, wound, splat, inj, Style);
+            if (set[k] == null) { armless = armed; try { set[k] = DrawWithFace(face, f, Look, Team, wound, splat, inj, Style); } finally { armless = false; } }
             return set[k];
         }
 

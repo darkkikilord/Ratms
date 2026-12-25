@@ -93,7 +93,7 @@ namespace Ratms.Networking
         private int artVersion = -1;
         private bool lively;
         private static readonly Frame[] IdleOrder = { Frame.Idle0, Frame.Idle2, Frame.Idle3, Frame.Idle1, Frame.Idle4, Frame.Idle5 };
-        private void Redraw() => frames = GetFrames(LookNow.Pack(), Team, wound, splat, inj, StyleNow);
+        private void Redraw() => frames = GetFrames(LookNow.Pack(), Team, wound, splat, inj, StyleNow, armed);
 
         /// <summary>0.99: estilo (objetos de personalización) de esta rata.</summary>
         public RatStyle Style { get; private set; } = RatStyle.None;
@@ -753,7 +753,7 @@ namespace Ratms.Networking
         // ============================================================
         //  DIBUJO
         // ============================================================
-        private static FrameSet GetFrames(ulong lookCode, Color32 team, int wound = 0, int splat = 0, RatMarks inj = default, RatStyle? style = null)
+        private static FrameSet GetFrames(ulong lookCode, Color32 team, int wound = 0, int splat = 0, RatMarks inj = default, RatStyle? style = null, bool noArm = false)
         {
             // 0.50: rata dibujada a mano (editor de píxeles)
             var lk = RatLook.Unpack(lookCode);
@@ -763,7 +763,7 @@ namespace Ratms.Networking
                 if (custom != null) return new FrameSet(custom);
             }
             var st = style ?? RatStyle.None;
-            var key = (lookCode, (team.r << 16) | (team.g << 8) | team.b, wound + splat * 4 + inj * 16, st.Hash, inj.sewn, inj.stuck);
+            var key = (lookCode, (noArm ? 1 << 24 : 0) | (team.r << 16) | (team.g << 8) | team.b, wound + splat * 4 + inj * 16, st.Hash, inj.sewn, inj.stuck);
             if (cache.TryGetValue(key, out var cached)) return cached;
             var look = RatLook.Unpack(lookCode);
             bool lively = Lively(st);
@@ -771,8 +771,9 @@ namespace Ratms.Networking
             result = new FrameSet((int)Frame.Count, i =>
             {
                 var f = (Frame)i;
-                return lively || f <= Frame.Hurt ? Draw(f, look, team, wound, splat, inj, st)
-                    : result[(int)(f == Frame.Air1 ? Frame.Air : f == Frame.Idle2 || f == Frame.Idle3 ? Frame.Idle0 : Frame.Idle1)];
+                if (!lively && f > Frame.Hurt) return result[(int)(f == Frame.Air1 ? Frame.Air : f == Frame.Idle2 || f == Frame.Idle3 ? Frame.Idle0 : Frame.Idle1)];
+                armless = noArm;
+                try { return Draw(f, look, team, wound, splat, inj, st); } finally { armless = false; }
             });
             cache[key] = result;
             return result;
@@ -1054,7 +1055,7 @@ namespace Ratms.Networking
             }
             z.mx = Hi(armX + b.armLen + a.armR * 1.3f); z.my = Hi(ay);
             if (gOut != G.None) { Wear(RatStyle.Slot.Outfit); DrawOutfit(z, gOut, Phase.Front); }
-            bool noArm = iOut.noArm || b.arms < 0;
+            bool noArm = iOut.noArm || b.arms < 0 || armless;
             // Hombro de atrás vendado si también ha perdido ese brazo
             if (backArmGone)
             {
@@ -1062,7 +1063,7 @@ namespace Ratms.Networking
                 Set(mat, shade, Mathf.RoundToInt(armX - 3.4f), Mathf.RoundToInt(ay), Blood, 0);
             }
             if (sArm2 > 0 && !backArmGone) { ArmB(pen, armX - 2.6f, ay - 2.2f, a.armR * 0.9f, 0, DonorK + sArm2, -0.4f); pen.costura(Hi(armX - 2.6f - a.armR * 0.6f), Hi(ay - 2.2f) - 2, 5, true); }   // 1.0
-            if (sArm > 0 && !frontArmGone) { ArmB(pen, armX, ay, a.armR, 0, DonorK + sArm, b.armLen); pen.costura(Hi(armX - a.armR * 0.55f), Hi(ay) - 3, 6, true); }
+            if (sArm > 0 && !frontArmGone && !armless) { ArmB(pen, armX, ay, a.armR, 0, DonorK + sArm, b.armLen); pen.costura(Hi(armX - a.armR * 0.55f), Hi(ay) - 3, 6, true); }
             else if (noArm) { if (b.arms < 0 && !iOut.noArm) { pen.punto(armX - 1f, ay + 0.4f, 1.3f, Scar); pen.costura(Hi(armX - 1f), Hi(ay) - 2, 5, true); } }
             else if (frontArmGone)
             {

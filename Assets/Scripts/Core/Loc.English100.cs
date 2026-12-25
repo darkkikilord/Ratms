@@ -55,6 +55,8 @@ namespace Ratms.UI
             ("ESPACIO la suelta: anda despacito, atraviesa la tierra y aparta a bolsazos a quien estorbe. A los 7 segundos, bombazo.", "SPACE releases her: she walks slowly, straight through the ground, swatting anyone in her way. After 7 seconds, a big blast."),
             ("ESPACIO la suelta: no explota. Corre dejando un reguero de gas venenoso por todo el camino.", "SPACE releases it: it doesn't explode. It runs leaving a trail of poison gas all the way."),
             ("ESPACIO suelta nueve ratas en tromba: pisan poco, pero se llevan a la gente por delante. Ideal cerca del agua.", "SPACE lets out nine rats at full speed: they barely hurt, but they sweep people away. Great near water."),
+            // 0.99.22
+            ("¡CLAVADA!", "PINNED!"), ("¡Ñññg!", "Nnngh!"), ("¡Casi, casi!", "Almost!"), ("¡Suelta!", "Let go!"), ("¡POR LA ESPALDA!", "BACKSTAB!"),
         };
     }
 }

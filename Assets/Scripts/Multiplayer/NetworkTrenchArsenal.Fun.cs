@@ -781,6 +781,7 @@ namespace Ratms.Networking
         private IEnumerator FanLocal(Vector2 o, Vector2 dir)
         {
             Sfx.Play(Sfx.Id.Whoosh, 1f);
+            WeaponFeel.Gale(movement, o, dir, FanRange, FanTime);   // 0.99.22: aspas girando y ratas inclinadas
             for (float t = 0f; t < FanTime; t += 0.05f)
             {
                 if (((int)(t * 20f)) % 2 == 0)
@@ -789,7 +790,9 @@ namespace Ratms.Networking
                     WaterSystem.Blow(o, dir, FanRange, 1.4f);
                     BodyParts.Blow(o, dir, FanRange, 1.6f);
                 }
-                WindStreak.Spawn(o + new Vector2(-dir.y, dir.x) * Random.Range(-0.6f, 0.6f) + dir * Random.Range(0.2f, 1.5f), dir);
+                for (int k = 0; k < 2; k++) WindStreak.Spawn(o + new Vector2(-dir.y, dir.x) * Random.Range(-1f, 1f) + dir * Random.Range(0.2f, 3f), dir);
+                Fx.Gust(o, dir, FanRange);   // 0.99.22
+                if (((int)(t * 20f)) % 6 == 0) { Sfx.Play(Sfx.Id.Whoosh, 0.35f, 0.2f); Ratms.World.LivingGround.Puff(o + dir * 2f, dir, 4f, 1f); CameraFollow.Instance?.Shake(0.03f, 0.2f); }
                 yield return new WaitForSeconds(0.05f);
             }
         }

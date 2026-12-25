@@ -301,7 +301,7 @@ namespace Ratms.Networking
             if (explosionSfx != null)
                 AudioSource.PlayClipAtPoint(explosionSfx, at, explosionSfxVolume);
 
-            Fx.Explosion(at, radius);
+            Fx.Explosion(at, radius, Variant.Value == 2 ? Fx.Blast.Normal : Fx.Blast.Rocket);
             if (Variant.Value == 2) Fx.FireBurst(at, 1.2f);
             Sfx.Play(Sfx.Id.Explosion, Variant.Value == 0 ? 1f : 0.75f);
 

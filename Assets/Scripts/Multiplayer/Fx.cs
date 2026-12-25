@@ -398,7 +398,7 @@ namespace Ratms.Networking
         ///  columna de humo que se lleva el viento, piedras del color del suelo
         ///  que rebotan, cascotes ardiendo con estela, ascuas y chispas.
         /// </summary>
-        public static void Explosion(Vector2 at, float radius)
+        public static void Explosion(Vector2 at, float radius, Blast kind = Blast.Normal)
         {
             using var perfScope = Ratms.World.PerfProbe.Time("Efectos: explosión");   // 0.83: prueba de rendimiento
             var fx = I;
@@ -428,7 +428,8 @@ namespace Ratms.Networking
             ring.c0 = new Color(1f, 0.96f, 0.85f, 0.75f); ring.c1 = new Color(1f, 0.85f, 0.6f, 0f);
 
             // Bolas de fuego: blanco → naranja → humo oscuro
-            for (int i = 0; i < 16; i++)
+            int fires = kind == Blast.Grenade ? 7 : kind == Blast.Normal ? 16 : 10, smokes = kind == Blast.Grenade ? 3 : kind == Blast.Dynamite ? 8 : 11;   // 0.99.22: cada una, lo suyo
+            for (int i = 0; i < fires; i++)
             {
                 Vector2 d = Random.insideUnitCircle;
                 ref var p = ref fx.New(at + d * r * 0.3f, d * Random.Range(1.2f, 3.2f) * (r / 2.5f), Random.Range(0.55f, 0.95f), Cloud(i)); Shine(ref p);
@@ -438,7 +439,7 @@ namespace Ratms.Networking
                 p.spin = Random.Range(-200f, 200f); p.rot = Random.Range(0f, 360f);
             }
             // Humo: aparece, sube en columna, se queda flotando y se lo lleva el viento (0.99.5: dura más)
-            for (int i = 0; i < 11; i++)
+            for (int i = 0; i < smokes; i++)
             {
                 Vector2 d = Random.insideUnitCircle;
                 float g = Random.Range(0.13f, 0.3f);
@@ -490,6 +491,7 @@ namespace Ratms.Networking
             // Chispas
             Sparks(at, 16, new Color(1f, 0.92f, 0.5f, 1f), 5f, 11f);
             Explosion0995(at, r, k, dirt);
+            BlastLook(at, r, k, dirt, kind);   // 0.99.22
         }
 
         /// <summary>

@@ -288,6 +288,7 @@ namespace Ratms.Networking
             // Pegamento: dura el PRÓXIMO turno de la rata pegada; al acabarlo, se seca y se despega.
             var rat = FindRat(ratId);
             if (rat != null && rat.Glued.Value) rat.UnglueServer(false);
+            if (rat != null) rat.UnpinServer();   // 0.99.22
             LimpetOnTurnEnd();
             WeatherTurnEnd();   // 0.50: lluvia ácida
             TerrainTurnEnd();   // 0.50: mareas y géiseres

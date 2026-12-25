@@ -129,23 +129,21 @@ namespace Ratms.Networking
         {
             recoil = 1f;
             WeaponFeel.Shot(from, to - from, WeaponsMenuUI.WeaponId.Shotgun);
-            // Trazo del disparo que se desvanece en un instante
-            var go = new GameObject("ShotTracer");
-            var lr = go.AddComponent<LineRenderer>();
-            lr.material = new Material(Shader.Find("Sprites/Default"));
-            lr.startWidth = 0.05f; lr.endWidth = 0.02f;
-            lr.startColor = new Color(1f, 0.95f, 0.6f, 1f);
-            lr.endColor = new Color(1f, 0.7f, 0.3f, 0.6f);
-            lr.positionCount = 2;
-            lr.SetPosition(0, from); lr.SetPosition(1, to);
-            lr.sortingOrder = 300;
-            Destroy(go, 0.09f);
-
+            // 0.99.22: un puñado de perdigones que se abren (el golpe es el del centro)
+            Vector2 dir = (to - from).normalized, side = new Vector2(-dir.y, dir.x); float far = (to - from).magnitude;
             Sfx.Play(Sfx.Id.Shot);
-            Vector2 dir = (to - from).normalized;
-            Fx.MuzzleFlash(from, dir);                                        // fogonazo de la boca
-            Fx.Sparks(to, hitRat ? 8 : 6, new Color(1f, 0.85f, 0.4f, 1f), 2f, 5f);
-            if (!hitRat) Fx.Dust(to, -dir, 8);                                // tierra que salta del impacto
+            Fx.MuzzleFlash(from, dir); Fx.Casing(from - dir * 0.5f, dir.x >= 0f ? -1f : 1f);
+            for (int i = -2; i <= 2; i++)
+            {
+                Vector2 end = to + side * (i * Mathf.Min(0.13f, far * 0.03f)); bool main = i == 0;
+                Fx.Tracer(from, end, main ? 0.13f : 0.07f, new Color(1f, 0.93f, 0.6f, 1f), () =>
+                {
+                    Fx.Sparks(end, main ? (hitRat ? 8 : 6) : 2, new Color(1f, 0.85f, 0.4f, 1f), 2f, 5f);
+                    if (hitRat) return;
+                    if (main) Fx.Dust(end, -dir, 8);
+                    Fx.BulletHole(end, dir, 1.3f);
+                });
+            }
             WorldDamagePopup.SpawnImpact(to, hitRat ? "¡PUM!" : "pum", new Color(1f, 0.85f, 0.35f));
             if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.08f, 0.12f);
         }

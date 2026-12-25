@@ -535,7 +535,7 @@ namespace Ratms.Networking
             using var perfScope = Ratms.World.PerfProbe.Time("Daño: avisos en cada PC");   // 0.83: prueba de rendimiento
             DamageType type = (DamageType)typeByte;
             lastDamageType = type;
-            WorldDamagePopup.Spawn(hitPoint, amount, type);
+            WorldDamagePopup.Spawn(hitPoint, amount, type, this);
             OnDamagedClient?.Invoke(this, amount, lethal);   // 0.51: sensación de golpe (GameFeel)
             if (type == DamageType.Water) { Fx.Splash(hitPoint); Sfx.Play(Sfx.Id.Splash); RatVoice.Say(this, RatVoice.Kind.Splash); return; }
             if (type == DamageType.Drown)

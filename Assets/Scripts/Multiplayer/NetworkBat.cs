@@ -218,6 +218,7 @@ namespace Ratms.Networking
             visual.rotation = Quaternion.Euler(0f, 0f, angle);
             // Si mira a la izquierda, volteamos en Y para que el bate no quede "boca abajo".
             visualRenderer.flipY = !right;
+            WeaponFeel.Held(movement, visualRenderer, WeaponsMenuUI.WeaponId.Bat);   // 0.99.22
         }
 
         // ==============================================================

@@ -575,7 +575,7 @@ namespace Ratms.Networking
         [ClientRpc]
         private void BlastFxClientRpc(Vector2 at, float radius, bool big)
         {
-            Fx.Explosion(at, radius);
+            Fx.Explosion(at, radius, big ? Fx.Blast.Rocket : Fx.Blast.Dynamite);
             if (big) Fx.FireBurst(at, radius);
             Sfx.Play(big ? Sfx.Id.BigExplosion : Sfx.Id.Explosion);
             WorldDamagePopup.SpawnImpact(at, big ? "¡BRUUUM!" : "¡BUM!", new Color(1f, 0.45f, 0.15f));

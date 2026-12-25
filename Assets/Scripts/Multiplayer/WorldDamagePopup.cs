@@ -61,15 +61,19 @@ namespace Ratms.Networking
 
             var go = new GameObject("WorldImpactPopup") { layer = DeathReplay.LabelLayer };
             go.SetActive(false);
-            go.transform.position = new Vector3(worldPos.x, worldPos.y + 0.4f, z);
+            // 0.99.22: si ya hay otro cartel ahí, este se pone encima en vez de pisarlo
+            float y = worldPos.y + 0.4f; words.RemoveAll(o => o == null || Time.time - o.startTime > 0.8f);
+            for (int pass = 0; pass < 4; pass++) foreach (var o in words) if (Mathf.Abs(o.startPos.x - worldPos.x) < 2.2f && Mathf.Abs(o.startPos.y - y) < 0.42f) y = o.startPos.y + 0.44f;
+            go.transform.position = new Vector3(worldPos.x, y, z);
 
             var pop = go.AddComponent<WorldDamagePopup>();
-            pop.BuildRaw(text, color);
+            pop.BuildRaw(text, color); words.Add(pop);
 
             go.SetActive(true);
             return pop;
         }
 
+        private static readonly System.Collections.Generic.List<WorldDamagePopup> words = new();
         private void BuildRaw(string text, Color color)
         {
             tmp = gameObject.AddComponent<TextMeshPro>();
@@ -102,92 +106,45 @@ namespace Ratms.Networking
             startPos = transform.position;
         }
 
-        public static WorldDamagePopup Spawn(Vector3 worldPos, int amount, DamageType type)
+        // ---- 0.99.22: el número, a secas ----
+        // Solo la cifra. Si llegan varios golpes seguidos a la misma rata, se suman en el mismo número,
+        // y cuanto más duele, más grande y más rojo.
+        private static readonly System.Collections.Generic.Dictionary<Object, WorldDamagePopup> running = new();
+        private int total; private bool number; private float life = Lifetime, size = FontSize, firstAt;
+        public static int TestNumbers, TestMerged; public static string TestLast;
+
+        public static WorldDamagePopup Spawn(Vector3 worldPos, int amount, DamageType type, Object who = null)
         {
             using var perfScope = Ratms.World.PerfProbe.Time("Daño: número de daño");   // 0.83: prueba de rendimiento
-            // Z FIJA (-4): el popup vive en 2D ortográfico y el sortingOrder=32000
-            // ya garantiza el orden de pintado. Si pongo la Z relativa a la cámara
-            // en el momento del spawn, cuando la cámara vuelve a su sitio (tras
-            // seguir al misil) el popup se queda colgado en una Z DETRÁS de la
-            // cámara nueva — y desaparece. Con Z fija siempre se ve.
-            float z = ZPosition;
-
-            // CLAVE PARA MATAR LA "T" FANTASMA:
-            // Creamos el GameObject DESACTIVADO. Así, cuando hagamos
-            // AddComponent<TextMeshPro>() dentro de Build, el Awake/OnEnable
-            // de TMP NO corre todavía y no genera la malla con el placeholder
-            // por defecto que aparecía como "T". Cuando todo esté configurado,
-            // activamos el GameObject de golpe y TMP arranca con el texto YA
-            // bien puesto.
+            if (who != null && type != DamageType.Water && running.TryGetValue(who, out var old) && old != null && Time.time - old.startTime < 0.75f && Time.time - old.firstAt < 6f)
+            {
+                old.Add(amount, type, worldPos); TestMerged++; return old;
+            }
+            // Desactivado hasta tener el texto puesto: si no, TextMeshPro enseña una «T» de relleno un instante.
             var go = new GameObject("WorldDamagePopup") { layer = DeathReplay.LabelLayer };
             go.SetActive(false);
-            go.transform.position = new Vector3(worldPos.x, worldPos.y + 0.4f, z);
-
+            go.transform.position = new Vector3(worldPos.x, worldPos.y + 0.45f, ZPosition);
             var pop = go.AddComponent<WorldDamagePopup>();
-            pop.Build(amount, type);
-
-            // Ahora sí, "encendemos" el popup con el texto correcto desde el
-            // primer frame.
+            pop.BuildRaw(type == DamageType.Water ? Ratms.UI.Loc.T("¡AGUA!") : amount.ToString(), GetColor(type));
+            if (type != DamageType.Water)
+            {
+                pop.number = true; pop.total = 0; pop.firstAt = Time.time; TestNumbers++;
+                pop.Add(amount, type, worldPos);
+                if (who != null) { if (running.Count > 32) running.Clear(); running[who] = pop; }
+            }
             go.SetActive(true);
-
-            Debug.Log($"[WorldDamagePopup] Spawn at {go.transform.position} → '{pop.tmp?.text}' ({type}, {amount} dmg)");
             return pop;
         }
 
-        private void Build(int amount, DamageType type)
+        private void Add(int amount, DamageType type, Vector3 at)
         {
-            // 1) TextMeshPro de mundo (no UI). Esto crea internamente
-            //    MeshRenderer + MeshFilter — no necesitamos hacerlo a mano.
-            //    Como el GameObject está desactivado, TMP no se inicializa
-            //    todavía: configuramos en frío y al activar todo arranca limpio.
-            tmp = gameObject.AddComponent<TextMeshPro>();
-            // Doble salvavidas: lo apagamos por componente. Así, aunque alguien
-            // active el GO antes de tiempo, TMP no pinta nada hasta que nos
-            // dé la gana. Lo encenderemos al final con el text ya en su sitio.
-            tmp.enabled = false;
-
-            // 1.1) Aseguramos que el TMP tiene FUENTE asignada. Cuando creamos
-            //      un TMP por código, en algunos proyectos (Unity 6 incluido)
-            //      el font asset default queda nulo y el texto sale invisible.
-            //      Forzamos el LiberationSans SDF de los TMP Essentials.
-            if (tmp.font == null)
-            {
-                var defaultFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
-                if (defaultFont != null) tmp.font = defaultFont;
-                else Debug.LogWarning("[WorldDamagePopup] No se encontró LiberationSans SDF. " +
-                                       "Importa los TMP Essentials desde Window > TextMeshPro.");
-            }
-
-            // 2) Texto y estilo según el tipo de daño.
-            //    Importante: el texto se asigna ANTES de cualquier otra cosa
-            //    para que cuando TMP arranque (al activar el GameObject) ya
-            //    sepa qué pintar y no use placeholder.
-            tmp.text = FormatText(amount, type);
-            tmp.color = GetColor(type);
-            tmp.fontSize = FontSize;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.fontStyle = FontStyles.Bold;
-            tmp.enableAutoSizing = false; // queremos tamaño fijo, sin sorpresas
-            // Outline para que se lea sobre cualquier fondo
-            tmp.outlineWidth = 0.2f;
-            tmp.outlineColor = Color.black;
-
-            // 3) Tamaño del rect del TMP — suficientemente ancho para "9999 💧"
-            tmp.rectTransform.sizeDelta = new Vector2(8f, 2f);
-            // Sorting order MUY alto para que esté por delante de TODO
-            // (terreno, ratas, agua, partículas...).
-            var mr = GetComponent<MeshRenderer>();
-            if (mr != null)
-            {
-                mr.sortingOrder = 32000;
-                mr.sortingLayerName = "Default";
-            }
-
-            // Reencendemos TMP ahora que el text correcto ya está puesto.
-            tmp.enabled = true;
-
-            startTime = Time.time;
-            startPos = transform.position;
+            total += amount; startTime = Time.time;
+            float k = Mathf.Clamp01((total - 4f) / 86f);                      // 4 o menos: pequeño · 90: enorme
+            size = Mathf.Lerp(3.2f, 9f, Mathf.Pow(k, 0.75f)); life = Mathf.Lerp(0.9f, 1.8f, k);
+            tmp.text = TestLast = total.ToString(); tmp.fontSize = size;
+            tmp.color = Color.Lerp(GetColor(type), new Color(1f, 0.12f, 0.08f), Mathf.Clamp01((total - 35f) / 40f));
+            startPos = new Vector3(at.x + 0.85f, Mathf.Max(at.y + 0.45f, startPos.y - 0.1f), ZPosition);
+            if (startPos.y > at.y + 1.6f) startPos.y = at.y + 1.6f;
         }
 
         private void OnEnable()
@@ -201,7 +158,7 @@ namespace Ratms.Networking
         private void Update()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: WorldDamagePopup.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            float t = (Time.time - startTime) / Lifetime;
+            float t = (Time.time - startTime) / life;
             if (t >= 1f)
             {
                 Destroy(gameObject);
@@ -211,6 +168,13 @@ namespace Ratms.Networking
             // Sube con curva ease-out (más rápido al principio, frena al final)
             float ease = 1f - Mathf.Pow(1f - t, 2f);
             transform.position = startPos + Vector3.up * FloatDistance * ease;
+            if (number)
+            {
+                // Entra de golpe (más, cuanto más grande) y se asienta; los gordos, además, tiemblan
+                float e = Time.time - startTime, big = Mathf.Clamp01((total - 25f) / 60f), pop = 1f + (0.35f + 0.9f * big) * Mathf.Exp(-e * 13f);
+                transform.localScale = Vector3.one * pop;
+                if (big > 0f && e < 0.35f) transform.position += (Vector3)(Random.insideUnitCircle * (0.1f * big * (1f - e / 0.35f)));
+            }
 
             // Fade alpha hacia 0 en la segunda mitad de la vida
             if (tmp != null)
@@ -220,32 +184,6 @@ namespace Ratms.Networking
                 c.a = alpha;
                 tmp.color = c;
             }
-        }
-
-        /// <summary>
-        ///  Formatea "amount" + prefijo/símbolo según el tipo de daño.
-        ///  Usamos texto ASCII en lugar de emojis porque la fuente por
-        ///  defecto de TextMeshPro (LiberationSans SDF) no tiene atlas de
-        ///  emojis — saldrían cuadrados vacíos.
-        /// </summary>
-        private static string FormatText(int amount, DamageType type)
-        {
-            // Daño "muerte instantánea" del agua: no muestres "9999",
-            // queda más limpio un símbolo claro.
-            if (type == DamageType.Water) return Ratms.UI.Loc.T("¡AGUA!");
-
-            string prefix = type switch
-            {
-                DamageType.Explosion => "*",  // estallido
-                DamageType.Fire      => "~",  // fuego
-                DamageType.Fall      => "v",  // caída
-                DamageType.Melee     => "x",  // golpe
-                DamageType.Poison    => "-",  // veneno (0.50: el "%" no se entendía; el color verde ya lo dice)
-                DamageType.Acid      => "-",  // 0.50 ácido
-                DamageType.Electric  => "-",  // 0.50 rayo
-                _                    => "-",
-            };
-            return $"{prefix}{amount}";
         }
 
         private static Color GetColor(DamageType type)

@@ -583,7 +583,7 @@ namespace Ratms.Networking
             {
                 case Kind.Firework: s = WeaponArt.Rocket(); size = 0.85f; face = true; return true;
                 case Kind.FireworkStar: s = WeaponArt.FireworkStar(); size = 1.9f; spin = 200f; return true;
-                case Kind.Boomerang: s = WeaponArt.Boomerang(); size = 0.85f; spin = -900f; return true;
+                case Kind.Boomerang: s = WeaponArt.Boomerang(); size = 1.35f; return true;
                 case Kind.Magnet: s = WeaponArt.MagnetIcon(); size = 0.9f; return true;
                 case Kind.HeliGrenade: s = WeaponArt.HeliGrenade(); size = 1.1f; spin = 420f; return true;
                 case Kind.Foam: s = WeaponArt.FoamBlob(); size = 1f; spin = 180f; return true;
@@ -595,6 +595,7 @@ namespace Ratms.Networking
             return false;
         }
 
+        private int magnetBeat;
         private void FunDraw()
         {
             switch (Type)
@@ -612,9 +613,11 @@ namespace Ratms.Networking
                     Ratms.World.GameLights.Add(art.transform.position, 1.5f, StarColor, 0.8f);
                     break;
                 case Kind.Magnet:
-                    if (Time.time - spawnTime > 0.7f && Time.time >= nextSpark)
+                    if (Time.time - spawnTime > 0.25f && Time.time >= nextSpark)
                     {
-                        nextSpark = Time.time + 0.12f;
+                        nextSpark = Time.time + 0.14f; Fx.MagnetScrap(art.transform.position, MagnetRange);   // 0.99.22: la chatarra tiembla y sale disparada
+                        if (++magnetBeat % 2 == 0) Fx.MagnetWave(art.transform.position, MagnetRange);
+                        Ratms.World.GameLights.Flash(art.transform.position, 3f, 0.25f, new Color(1f, 0.2f, 0.12f), 0.9f);
                         Vector2 p = (Vector2)art.transform.position + Random.insideUnitCircle.normalized * Random.Range(1.5f, 4f);
                         Fx.Sparks(p, 1, new Color(0.55f, 0.8f, 1f, 0.8f), 0.3f, 1f);
                     }

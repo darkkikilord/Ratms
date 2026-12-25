@@ -26,6 +26,7 @@ namespace Ratms.Networking
             public SpriteRenderer glow; public Sprite glowOf;
             public float loadAt = -9f; public W loading = W.None; public int step;   // recarga
             public SpriteRenderer prop;
+            public WeaponGrip.Rig grip; public RatAppearance look; public float lean;   // 0.99.22: las patas que la agarran
             public Vector3 homePos; public Quaternion homeRot; public bool hasHome;   // las que cuelgan del prefab
         }
 
@@ -46,6 +47,8 @@ namespace Ratms.Networking
             instance = go.AddComponent<WeaponFeel>();
         }
 
+        /// <summary>Pruebas: cuántas patas se le ven agarrando el arma.</summary>
+        public static int TestPaws(NetworkPlayerMovement r) => all.TryGetValue(r, out var s) && s.grip != null ? s.grip.paws : 0;
         private static State Of(NetworkPlayerMovement r)
         {
             if (!all.TryGetValue(r, out var s)) all[r] = s = new State { rat = r };
@@ -65,7 +68,7 @@ namespace Ratms.Networking
         /// <summary>Lo que pega la coz de cada arma (0 = nada).</summary>
         private static float KickOf(W w) => w switch
         {
-            W.MachineGun => 0.24f, W.Pistol => 0.5f, W.Roulette => 0.9f, W.Shotgun => 1f, W.Bazooka => 1f, W.Mortar => 0.8f, W.Sniper => 1.35f, W.RatCannon => 1.6f, _ => 0.5f,
+            W.MachineGun => 0.24f, W.Pistol => 0.5f, W.Roulette => 0.9f, W.Shotgun => 1f, W.Bazooka => 1f, W.Mortar => 0.8f, W.Sniper => 1.35f, W.RatCannon => 1.6f, W.Flamethrower => 0.05f, _ => 0.5f,
         };
 
         /// <summary>(Todos) Alguien ha disparado desde <paramref name="at"/>. Si no es de una rata (helicóptero), no pasa nada.</summary>
@@ -99,6 +102,7 @@ namespace Ratms.Networking
         /// <summary>El cuerpo entero: lo llama <see cref="RatAppearance"/> después de colocar los pies.</summary>
         public static void PoseBody(NetworkPlayerMovement rat, Transform body)
         {
+            GaleTilt(rat, body);
             if (rat == null || !all.TryGetValue(rat, out var s)) return;
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             s.backVel += (-s.back * 30f - s.backVel * 9f) * dt;
@@ -106,7 +110,11 @@ namespace Ratms.Networking
             if (s.back <= 0f && s.backVel < 0f) s.backVel = 0f;
             TestBack = Mathf.Max(TestBack, s.back);
             float sit = Time.time < s.sitUntil ? Mathf.Clamp01((s.sitUntil - Time.time) / 0.25f) * Mathf.Clamp01((1.1f - (s.sitUntil - Time.time)) / 0.12f) : 0f;
-            float want = s.back * 38f + sit * 48f + LoadTilt(s);
+            // 0.99.22: con el arma en la mano, el cuerpo acompaña a la puntería
+            bool aiming = s.seen >= Time.frameCount - 1;
+            if (aiming && s.back < 0.02f && sit <= 0f) s.side = rat.FacingRight ? 1f : -1f;
+            s.lean = Mathf.Lerp(s.lean, aiming ? Mathf.Clamp(rat.AimDegrees, -70f, 85f) * 0.15f - (WeaponGrip.TwoHands(s.id) ? 3f : 0f) : 0f, 1f - Mathf.Exp(-12f * dt));
+            float want = s.back * 38f + sit * 48f + LoadTilt(s) + s.lean;
             s.tilt = Mathf.Lerp(s.tilt, want, 1f - Mathf.Exp(-22f * dt));
             if (s.back < 0.002f && Mathf.Abs(s.tilt) < 0.1f) return;
             float x = -s.side * s.back;
@@ -135,6 +143,51 @@ namespace Ratms.Networking
             }
         }
 
+        // ==============================================================
+        //  0.99.22: VENTILADOR (aspas girando y ratas inclinadas)
+        // ==============================================================
+        private static NetworkPlayerMovement galeRat; private static Vector2 galeAt, galeDir; private static float galeRange, galeFrom = -10f, galeUntil = -10f;
+        private static SpriteRenderer fanSr, blades; private static Sprite bladeSprite; private static float bladeTurn;
+        public static float TestGaleTilt;
+
+        public static void Gale(NetworkPlayerMovement who, Vector2 at, Vector2 dir, float range, float seconds) { galeRat = who; galeAt = at; galeDir = dir.normalized; galeRange = range; galeFrom = Time.time; galeUntil = Time.time + seconds; }
+
+        private static void GaleTilt(NetworkPlayerMovement rat, Transform body)
+        {
+            if (rat == null || rat == galeRat || Time.time > galeUntil || rat.Health == null) return;
+            Vector2 d = rat.Health.BodyCenter - galeAt; float m = d.magnitude;
+            if (m > galeRange || m < 0.05f || Vector2.Dot(d / m, galeDir) < 0.7f) return;
+            float k = (1f - m / galeRange) * Mathf.Clamp01((galeUntil - Time.time) * 4f) * Mathf.Clamp01((Time.time - galeFrom) * 6f);
+            float deg = -Mathf.Sign(galeDir.x) * (12f + 22f * k + Mathf.Sin(Time.time * 31f) * 4f) * Mathf.Clamp01(k * 3f);
+            body.rotation = body.rotation * Quaternion.Euler(0f, 0f, deg); TestGaleTilt = Mathf.Max(TestGaleTilt, Mathf.Abs(deg));
+        }
+
+        private static void DrawFan()
+        {
+            bool on = Time.time < galeUntil + 0.5f && galeRat != null;
+            if (!on) { if (blades != null) { blades.enabled = false; fanSr.enabled = false; } return; }
+            if (blades == null)
+            {
+                fanSr = new GameObject("Ventilador").AddComponent<SpriteRenderer>(); GameLights.Light(fanSr); fanSr.sprite = WeaponArt.FanIcon(); fanSr.sortingOrder = 60;
+                blades = new GameObject("Aspas").AddComponent<SpriteRenderer>(); GameLights.Light(blades); blades.sprite = Blades(); blades.sortingOrder = 61;
+            }
+            Transform t = fanSr.transform; bool mine = all.TryGetValue(galeRat, out var s) && s.sr != null && s.id == W.Fan && s.seen == Time.frameCount && s.sr.enabled;
+            fanSr.enabled = !mine; blades.enabled = true;
+            if (mine) t = s.sr.transform; else { t.position = galeAt - galeDir * 0.35f; t.localScale = Vector3.one; t.rotation = Quaternion.identity; }
+            var b = fanSr.sprite.bounds; float flip = mine && s.sr.flipY ? -1f : 1f;
+            Vector3 c = t.TransformPoint(new Vector3(b.center.x, flip * (b.max.y - 5.5f / 32f), 0f));
+            bladeTurn += 1500f * Mathf.Clamp01((galeUntil + 0.5f - Time.time) / 0.5f) * Time.deltaTime;
+            blades.transform.SetPositionAndRotation(c, Quaternion.Euler(0f, 0f, -bladeTurn)); blades.transform.localScale = t.lossyScale;
+        }
+        private static Sprite Blades()
+        {
+            if (bladeSprite != null) return bladeSprite;
+            string[] r = { "...LL....", "..LMM....", "...MM..L.", "....oMMML", ".MMooo.ML", "LMMMo....", ".L..MM...", "....MML..", "....LL..." };
+            var x = new Texture2D(9, 9, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            for (int j = 0; j < 9; j++) for (int i = 0; i < 9; i++) x.SetPixel(i, 8 - j, r[j][i] switch { 'L' => new Color(0.95f, 0.97f, 1f), 'M' => new Color(0.62f, 0.72f, 0.82f), 'o' => new Color(0.75f, 0.2f, 0.18f), _ => Color.clear });
+            x.Apply(false); bladeSprite = Sprite.Create(x, new Rect(0, 0, 9, 9), new Vector2(0.5f, 0.5f), 32f); bladeSprite.hideFlags = HideFlags.DontSave; return bladeSprite;
+        }
+
         private static DestructibleTerrain land;
         private static DestructibleTerrain FindLand() { if (land == null) land = FindFirstObjectByType<DestructibleTerrain>(); return land; }
 
@@ -154,11 +207,14 @@ namespace Ratms.Networking
                 bool held = s.sr != null && s.seen == Time.frameCount && s.sr.enabled && s.sr.gameObject.activeInHierarchy;
                 s.heat = Mathf.Max(0f, s.heat - Time.deltaTime * (Time.time - s.lastShot < 0.4f ? 0f : 0.14f));
                 if (held) PoseGun(s);
+                if (s.look == null) s.look = s.rat.GetComponent<RatAppearance>();
+                if (held) WeaponGrip.Place(ref s.grip, s.look, s.sr, s.id); else WeaponGrip.Hide(s.grip, s.look);
                 Heat(s, held);
                 if (s.prop != null && (!held || s.loading == W.None)) s.prop.enabled = false;
             }
-            foreach (var d in dead) { if (all[d].glow != null) Destroy(all[d].glow.gameObject); if (all[d].prop != null) Destroy(all[d].prop.gameObject); all.Remove(d); }
+            foreach (var d in dead) { WeaponGrip.Clear(all[d].grip); if (all[d].glow != null) Destroy(all[d].glow.gameObject); if (all[d].prop != null) Destroy(all[d].prop.gameObject); all.Remove(d); }
             dead.Clear();
+            DrawFan();
         }
 
         /// <summary>La bazuca y la granada no se colocan solas: cuelgan del prefab. Se parte siempre de su sitio.</summary>
@@ -178,6 +234,7 @@ namespace Ratms.Networking
         private static void PoseGun(State s)
         {
             var t = s.sr.transform;
+            t.position += (Vector3)WeaponGrip.Tuck(s.id, s.rat.WeaponForward);   // 0.99.22: arrimada al cuerpo (la bazuca, al hombro)
             // El arma va con el cuerpo: si la coz lo echa atrás, ella también
             if (s.back > 0.002f) t.position += new Vector3(-s.side * s.back, 0f, 0f);
             if (Time.time < s.sitUntil) t.rotation = t.rotation * Quaternion.Euler(0f, 0f, (s.rat.WeaponForward.x >= 0f ? 1f : -1f) * 30f * Mathf.Clamp01((s.sitUntil - Time.time) * 4f));

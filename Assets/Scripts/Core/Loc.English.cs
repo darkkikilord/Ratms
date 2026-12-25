@@ -470,7 +470,7 @@ namespace Ratms.UI
             ("W/S apunta y ESPACIO dispara tres balas seguidas.", "W/S aims and SPACE fires three shots in a row."),
             ("Pégate al enemigo y pulsa ESPACIO: un gancho en llamas que lo lanza por los aires.", "Get close and press SPACE: a flaming uppercut that sends them flying."),
             ("Pégate al enemigo y pulsa ESPACIO: un empujoncito... ideal para tirarlo al agua.", "Get close and press SPACE: a little push... perfect for knocking them into the water."),
-            ("ESPACIO: tu rata se inmola con una gran explosión. Adiós, valiente.", "SPACE: your rat blows itself up in a huge explosion. Farewell, brave one."),
+            ("ESPACIO: echa a correr gritando con el chaleco puesto y revienta a los dos segundos. ESPACIO otra vez: ¡ya! Adiós, valiente.", "SPACE: runs off screaming with the vest on and blows up after two seconds. SPACE again: now! Farewell, brave one."),
             ("ESPACIO: tu rata se cura 30 de vida y se le quita el veneno.", "SPACE: your rat heals 30 health and gets rid of poison."),
             ("ESPACIO: un muelle te lanza muy alto. Luego puedes seguir moviéndote.", "SPACE: a spring launches you really high. You can keep moving afterwards."),
             ("ESPACIO: abres el paracaídas y caes despacio el resto del turno.", "SPACE: open the parachute and fall slowly for the rest of the turn."),

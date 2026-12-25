@@ -19,7 +19,7 @@ namespace Ratms.World
                 for (int y = y0; y <= Mathf.Min(y1, cy + (int)top); y++)
                 {
                     int i = y * textureWidth + x; if (IsSolidPixel(pixels[i])) { touched = true; continue; } if (!touched) continue;   // desde el suelo hacia arriba: nunca en el aire
-                    if (!crust) { crust = true; for (int d = 1; d <= 13 && y - d > 0; d++) { int j = i - d * textureWidth; if (!IsSolidPixel(pixels[j])) break; float q = Pix.Hash(x / 2, (y - d) / 2, 25) > 0.72f ? 0.68f : 0.8f; pixels[j] = new Color32((byte)(dirt.r * q), (byte)(dirt.g * q), (byte)(dirt.b * q), pixels[j].a); } }   // 0.99.25: la hierba queda enterrada
+                    if (!crust) { crust = true; int deep = 1 + (int)(12f * (1f - u * u) * (0.55f + 0.6f * Pix.Hash(x / 3, 11, 27))); for (int d = 1; d <= deep && y - d > 0; d++) { int j = i - d * textureWidth; if (!IsSolidPixel(pixels[j])) break; float q = Pix.Hash(x / 2, (y - d) / 2, 25) > 0.72f ? 0.68f : 0.8f; pixels[j] = new Color32((byte)(dirt.r * q), (byte)(dirt.g * q), (byte)(dirt.b * q), pixels[j].a); } }   // 0.99.25: la hierba queda enterrada
                     float k = y > cy + top - 1.5f ? 1.12f : Pix.Hash(x / 2, y / 2, 25) > 0.72f ? 0.68f : 0.86f; pixels[i] = new Color32((byte)Mathf.Min(255f, dirt.r * k), (byte)Mathf.Min(255f, dirt.g * k), (byte)Mathf.Min(255f, dirt.b * k), 255);
                 }
             }

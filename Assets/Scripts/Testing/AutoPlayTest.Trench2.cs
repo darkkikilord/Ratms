@@ -245,6 +245,7 @@ namespace Ratms.Testing
             yield return Press(WeaponsMenuUI.WeaponId.Kamikaze);
             yield return new WaitForSeconds(0.3f);
             yield return Capture("A15_kamikaze");
+            yield return new WaitForSeconds(0.4f); yield return Press(WeaponsMenuUI.WeaponId.Kamikaze);   // 0.99.27: corre; ESPACIO otra vez la adelanta
             yield return new WaitForSeconds(0.8f);
             Check($"Kamikaze → la diana pierde {h0 - Hp()} · mi rata muere: {me.IsDead.Value}", me.IsDead.Value && h0 - Hp() > 0, "Kamikaze: no explota o no muere");
         }

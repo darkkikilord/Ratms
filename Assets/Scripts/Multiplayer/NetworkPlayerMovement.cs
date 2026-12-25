@@ -1459,7 +1459,7 @@ namespace Ratms.Networking
             // siente mucho más "jugoso" que el impulso+drag.
             // ----------------------------------------------------------------
             // Mutilaciones: coja va más lenta y sin patas, a rastras.
-            float targetVx = inputX * maxSpeed * Body.speed * ChaosSpeed * (health != null ? health.SpeedFactor : 1f) * (OnMud() ? 0.45f : 1f) * (InPool ? 0.65f : 1f);   // 0.50: barro · 0.99.3: agua
+            float targetVx = ChuteDrift + inputX * maxSpeed * Body.speed * ChaosSpeed * RunBoost * (health != null ? health.SpeedFactor : 1f) * (OnMud() ? 0.45f : 1f) * (InPool ? 0.65f : 1f);   // 0.50: barro · 0.99.3: agua
             float accel = Mathf.Abs(targetVx) > 0.01f ? moveAcceleration : moveDeceleration;
             // 0.30 NIEVE: cuesta arrancar y, sobre todo, frenar (la rata patina un poco).
             if ((WeatherRules.Slippery || OnIce() || OnSlime()) && HasFootContact()) accel *= Mathf.Abs(targetVx) > 0.01f ? 0.45f : 0.16f;   // 0.50: el hielo de la helada también
@@ -1488,7 +1488,7 @@ namespace Ratms.Networking
                 Vector2 tangent = new Vector2(groundN.y, -groundN.x);   // a lo largo del suelo, hacia +x
                 float along = Mathf.Abs(newVx) * Mathf.Sign(inputX);
                 walkVel = tangent * along / Mathf.Max(0.5f, tangent.x);  // misma velocidad horizontal que en llano
-                walkVel = Vector2.ClampMagnitude(walkVel, maxSpeed * Body.speed * ChaosSpeed * 1.35f);
+                walkVel = Vector2.ClampMagnitude(walkVel, maxSpeed * Body.speed * ChaosSpeed * RunBoost * 1.35f);
             }
             // EN EL AIRE CONTRA UNA PARED: no empujamos hacia ella. Si lo
             // hacemos, el ROZAMIENTO con la pared frena la subida y el salto

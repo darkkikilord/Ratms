@@ -113,7 +113,7 @@ namespace Ratms.Networking
                 if (water || DestructibleTerrain.IsSolidAtWorld(to))
                 {
                     // Las que nacen ya dentro de la tierra (al mover la cámara) no salpican
-                    if (!DestructibleTerrain.IsSolidAtWorld(d.p) && to.y > c.y - hh - 0.5f) { splash[nextSplash] = new Splash { p = new Vector2(to.x, water && to.y < seaY ? seaY : d.p.y), t = 0f, onWater = water }; nextSplash = (nextSplash + 1) % splash.Length; if (d.fat > 1.5f) Burst(splash[(nextSplash + splash.Length - 1) % splash.Length].p, water); }
+                    if (!DestructibleTerrain.IsSolidAtWorld(d.p) && to.y > c.y - hh - 0.5f) { splash[nextSplash] = new Splash { p = new Vector2(to.x, water && to.y < seaY ? seaY : d.p.y), t = 0f, onWater = water }; nextSplash = (nextSplash + 1) % splash.Length; if (WeatherFx.Current == Weather.Acido) AcidFx.Hit(new Vector2(to.x, d.p.y), water); if (d.fat > 1.5f) Burst(splash[(nextSplash + splash.Length - 1) % splash.Length].p, water); }
                     d = New(c, hw, hh, false, false);
                 }
                 else

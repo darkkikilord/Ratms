@@ -175,8 +175,21 @@ namespace Ratms.Networking
             transform.SetPositionAndRotation(rat + Vector2.up * 0.12f, Quaternion.Euler(0f, 0f, tilt));
         }
         public void Fold() => fold = Time.time;
+        private Transform under; private float drape = -1f, footY; private Sprite cloth; private void OnDestroy() { if (cloth != null) Destroy(cloth); }
+        /// <summary>0.99.27: al posarse, la lona se le cae encima y la tapa un momento.</summary>
+        public void Drape(Transform rat, float foot)
+        {
+            under = rat; footY = foot; drape = Time.time; const int cut = 32; var t = sr.sprite.texture; if (t == null) return;   // solo la tela, sin cuerdas
+            cloth = Sprite.Create(t, new Rect(0, cut, t.width, t.height - cut), new Vector2(0.5f, 0f), 24f); sr.sprite = cloth;
+        }
         private void Update()
         {
+            if (drape >= 0f)
+            {
+                float d = Time.time - drape, down = Mathf.Clamp01(d / 0.22f), off = Mathf.Clamp01((d - 0.95f) / 0.4f); if (d > 1.4f || under == null) { Destroy(gameObject); return; }
+                float w = Mathf.Sin(d * 17f) * 0.06f * (1f - off); transform.localScale = new Vector3(0.8f - 0.12f * down + w, Mathf.Lerp(1f, 0.92f, down * down) - w - 0.55f * off, 1f);
+                transform.SetPositionAndRotation((Vector2)under.position + new Vector2(off * 0.9f, footY + Mathf.Lerp(1.5f, -0.04f, down * down) + 0.1f * off), Quaternion.Euler(0f, 0f, Mathf.Lerp(tilt, 0f, down) - 24f * off)); sr.color = new Color(1f, 1f, 1f, 1f - off); return;
+            }
             if (fold < 0f) { if (Time.time - born > 30f) Destroy(gameObject); return; }
             float k = (Time.time - fold) / 0.9f; if (k >= 1f) { Destroy(gameObject); return; }
             transform.localScale = new Vector3(1f + k * 0.35f, Mathf.Max(0.05f, 1f - k * 1.3f), 1f); transform.position += new Vector3(0.6f * Time.deltaTime, 0f, 0f); sr.color = new Color(1f, 1f, 1f, k < 0.6f ? 1f : (1f - k) / 0.4f);

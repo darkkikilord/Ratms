@@ -705,7 +705,7 @@ namespace Ratms.Networking
             WeaponId.Pistol => "W/S apunta y ESPACIO dispara tres balas seguidas.",
             WeaponId.FirePunch => "Pégate al enemigo y pulsa ESPACIO: un gancho en llamas que lo lanza por los aires.",
             WeaponId.Prod => "Pégate al enemigo y pulsa ESPACIO: un empujoncito... ideal para tirarlo al agua.",
-            WeaponId.Kamikaze => "ESPACIO: tu rata se inmola con una gran explosión. Adiós, valiente.",
+            WeaponId.Kamikaze => "ESPACIO: echa a correr gritando con el chaleco puesto y revienta a los dos segundos. ESPACIO otra vez: ¡ya! Adiós, valiente.",
             WeaponId.Medkit => "ESPACIO: tu rata se cura 30 de vida y se le quita el veneno.",
             WeaponId.SuperJump => "ESPACIO: un muelle te lanza muy alto. Luego puedes seguir moviéndote.",
             WeaponId.Parachute => "ESPACIO: abres el paracaídas y caes despacio el resto del turno.",

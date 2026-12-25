@@ -21,7 +21,7 @@ namespace Ratms.Networking
             if (sr == null || movement == null) return;
             if (arms26 == null) arms26 = movement.GetComponent<NetworkTrenchArsenal>();
             bool alive = health != null && !health.IsDead.Value;
-            GiantTick(alive); BalloonTick(alive, dt); CartTick(alive, dt); CannonTick(alive, dt); TomatoTick(dt);
+            GiantTick(alive); BalloonTick(alive, dt); CartTick(alive, dt); CannonTick(alive, dt); TomatoTick(dt); ShowTick(dt);
             float rise = Mathf.Max(0f, movement.Body.visual - 1.15f) * 0.85f; if (cannonWas) rise += 0.35f + 0.75f * Mathf.Clamp01(movement.WeaponForwardPublic.y); else if (cartWas) rise += 0.42f; LabelRise = Mathf.MoveTowards(LabelRise, rise, dt * 4f);
         }
         private void OnDestroy() => ToyClear();
@@ -29,6 +29,7 @@ namespace Ratms.Networking
         public float LabelRise { get; private set; }
         private void ToyClear()
         {
+            ShowClear();
             foreach (var o in new Object[] { bal, balLine, cartBack, cartFront, cannon, cannonTrail, cannonWheel }) if (o is Component c && c != null) Destroy(c.gameObject);
             foreach (var w in cartWheels) if (w != null) Destroy(w.gameObject);
             foreach (var s in splats) if (s.sr != null) Destroy(s.sr.gameObject);

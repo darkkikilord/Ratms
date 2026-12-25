@@ -43,7 +43,7 @@ namespace Ratms.Networking
             // 0.95: la frase solo se rehace cuando cambia algo de lo que dice (antes, en cada dibujo)
             var rope = rat.GetComponent<NetworkNinjaRope>();
             bool roped = rope != null && rope.IsAttached;
-            bool bomb = rat.FiredThisTurn && NetworkGadget.ActiveRatBombOf(rat.NetworkObjectId) != null;
+            bool kami = rat.TryGetComponent<NetworkTrenchArsenal>(out var ars) && ars.KamikazeRun, bomb = kami || rat.FiredThisTurn && NetworkGadget.ActiveRatBombOf(rat.NetworkObjectId) != null;
             var key = (roped, rat.FiredThisTurn, bomb, menu != null ? (int)menu.SelectedWeapon : -1, Ratms.UI.Loc.English, Ratms.UI.Controls.Version * 2 + (Ratms.UI.Pad.Active ? 1 : 0));
             if (hintText == null || !key.Equals(hintKey))
             {
@@ -70,6 +70,7 @@ namespace Ratms.Networking
         private (bool, bool, bool, int, bool, int) hintKey;
 
         /// <summary>0.96: las mismas ayudas, pero con los botones del mando.</summary>
+        private static bool Running(NetworkPlayerMovement rat) => rat.TryGetComponent<NetworkTrenchArsenal>(out var a) && a.KamikazeRun;   // 0.99.27
         private static string PadHintFor(NetworkPlayerMovement rat, WeaponsMenuUI menu)
         {
             string B(Ratms.UI.Controls.Act a) => Ratms.UI.Controls.PadShort(a);
@@ -78,6 +79,7 @@ namespace Ratms.Networking
             var rope = rat.GetComponent<NetworkNinjaRope>();
             if (rope != null && rope.IsAttached)
                 return Ratms.UI.Loc.F("Stick: balancearte, subir y bajar  ·  {0}: soltarte", jump);
+            if (Running(rat)) return Ratms.UI.Loc.F("¡Corre hacia ellas!  ·  {0}: reventar ya", fire);
             if (rat.FiredThisTurn)
                 return NetworkGadget.ActiveRatBombOf(rat.NetworkObjectId) != null
                     ? Ratms.UI.Loc.F("{0}: ¡revienta la rata-bomba!", fire)
@@ -122,6 +124,7 @@ namespace Ratms.Networking
             var rope = rat.GetComponent<NetworkNinjaRope>();
             if (rope != null && rope.IsAttached)
                 return T("← →: balancearte  ·  W/S: subir y bajar  ·  ESPACIO o ↑: soltarte");
+            if (Running(rat)) return T("← →: ¡corre hacia ellas!  ·  ESPACIO: reventar ya");
             if (rat.FiredThisTurn)
                 return NetworkGadget.ActiveRatBombOf(rat.NetworkObjectId) != null
                     ? T("ESPACIO: ¡revienta la rata-bomba!")

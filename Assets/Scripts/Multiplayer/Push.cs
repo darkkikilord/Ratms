@@ -45,7 +45,7 @@ namespace Ratms.Networking
         {
             NetworkGadget.Kind.RatBomb => RatBomb, NetworkGadget.Kind.RabidRat => RabidRat, NetworkGadget.Kind.GrannyRat => Granny, NetworkGadget.Kind.Mole => Mole,
             NetworkGadget.Kind.Mine => Mine, NetworkGadget.Kind.HolyCheese => HolyCheese, NetworkGadget.Kind.Cheese => Cheese, NetworkGadget.Kind.Fireball => Fireball,
-            NetworkGadget.Kind.Shrapnel => Shrapnel, NetworkGadget.Kind.HeliGrenade => HeliGrenade, NetworkGadget.Kind.Homing => Homing, NetworkGadget.Kind.Pigeon => Pigeon,
+            NetworkGadget.Kind.Shrapnel => Shrapnel, NetworkGadget.Kind.HeliGrenade => HeliGrenade, NetworkGadget.Kind.Homing => Homing, NetworkGadget.Kind.Pigeon or NetworkGadget.Kind.BirdBomb => Pigeon,
             NetworkGadget.Kind.BananaShard => Bomblet, NetworkGadget.Kind.Banana => Banana, NetworkGadget.Kind.MortarShell => Mortar,
             NetworkGadget.Kind.Firework => Firework, NetworkGadget.Kind.FireworkStar => Firework, _ => other,
         };

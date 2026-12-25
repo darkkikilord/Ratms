@@ -58,6 +58,7 @@ namespace Ratms.Networking
         private SpriteRenderer Part(string n, Sprite s, int over) => GadgetArt.New(n, s, art.sortingOrder + over, art.transform);
         private void UndressArms()
         {
+            Undress27();
             foreach (var p in new[] { mound, bag, cane, vest, foam, rope[0], rope[1], rope[2], rope[3] }) if (p != null) Destroy(p.gameObject);
             foreach (var c in corners) if (c != null) Destroy(c.gameObject);
         }

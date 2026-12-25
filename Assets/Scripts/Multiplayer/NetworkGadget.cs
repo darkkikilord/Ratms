@@ -43,6 +43,8 @@ namespace Ratms.Networking
             HeliGrenade = 31,
             // 0.99.20 (NetworkGadget.Walkers.cs)
             StampedeRat = 32,
+            // 0.99.27: la bomba que suelta la paloma
+            BirdBomb = 33,
         }
 
         /// <summary>¿Es una rata que anda sola?</summary>
@@ -157,7 +159,7 @@ namespace Ratms.Networking
             Kind.Cheese => 6f,
             Kind.HolyCheese => 4f,
             Kind.Shrapnel => 2.5f,
-            Kind.Pigeon => 9f,
+            Kind.Pigeon => 9f, Kind.BirdBomb => 4f,
             Kind.MortarShell => 8f,
             Kind.Arrow => 8f,
             Kind.Banana => 3.5f,
@@ -288,7 +290,8 @@ namespace Ratms.Networking
                 case Kind.GrannyRat: WalkTick(1.5f, 0f); WalkerTick(); break;
                 case Kind.StinkRat: WalkTick(2.4f, 7f); WalkerTick(); break;
                 case Kind.StampedeRat: WalkTick(5.4f, 7.5f); WalkerTick(); break;
-                case Kind.Pigeon: FlyTick(); break;
+                case Kind.Pigeon: PigeonTick(); break;
+                case Kind.BirdBomb: if (rb.position.y <= target.y) Explode(rb.position, 2.2f, 40, 9f); break;   // 0.99.27: donde se pinchó, aunque sea en el aire
                 case Kind.Homing: HomeTick(); break;
                 case Kind.Mole: MoleTick(); break;
                 case Kind.Meteor: case Kind.Banana: case Kind.Molotov: case Kind.WaterBalloon:
@@ -331,7 +334,7 @@ namespace Ratms.Networking
                     }
                     break;
                 case Kind.HolyCheese:
-                    if (!choirDone && age > fuse - 1.5f) { choirDone = true; ChoirClientRpc(); }
+                    if (!choirDone && age > fuse - HolyShow.Seconds) { choirDone = true; ChoirClientRpc(); }
                     break;
             }
 
@@ -363,6 +366,8 @@ namespace Ratms.Networking
                 case Kind.Cheese: Explode(at, 2.2f, 35, 8f); break;
                 case Kind.HolyCheese: Explode(at, 6f, 100, 18f, big: true); break;
                 case Kind.Shrapnel: Explode(at, 1.2f, 15, 4f, quiet: true); break;
+                case Kind.Pigeon when birdLeft > 0f: Despawn(); break;
+                case Kind.BirdBomb: Explode(at, 2.2f, 40, 9f); break;
                 default: if (!FunFuseEnd(at)) Explode(at, 1.6f, 25, 6f); break;   // 0.50 · paloma / proyectil que se ha perdido
             }
         }
@@ -389,10 +394,9 @@ namespace Ratms.Networking
         }
 
         /// <summary>PALOMA: hacia el objetivo; si tiene terreno delante, sube.</summary>
-        private void FlyTick()
+        private void FlyToward(Vector2 goal)
         {
-            Vector2 to = target - rb.position;
-            if (to.magnitude < 0.45f) { Explode(rb.position, 2.2f, 40, 9f); return; }
+            Vector2 to = goal - rb.position;
             Vector2 dir = to.normalized;
             Vector2 v = rb.linearVelocity.sqrMagnitude > 0.01f ? rb.linearVelocity.normalized : dir;
             if (DestructibleTerrain.IsSolidAtWorld(rb.position + v * 1.3f) || DestructibleTerrain.IsSolidAtWorld(rb.position + dir * 1.0f))
@@ -528,7 +532,7 @@ namespace Ratms.Networking
                 case Kind.Shrapnel:
                     if (Time.time - spawnTime > 0.15f) Explode(at, 1.2f, 15, 4f, quiet: true);
                     break;
-                case Kind.Pigeon:
+                case Kind.Pigeon: case Kind.BirdBomb:
                     Explode(at, 2.2f, 40, 9f);
                     break;
                 // 0.28
@@ -727,7 +731,7 @@ namespace Ratms.Networking
         [ClientRpc]
         private void ExplosionFxClientRpc(Vector2 at, float radius, bool big, bool quiet)
         {
-            Fx.Explosion(at, radius, Type switch { Kind.Mine or Kind.Mole => Fx.Blast.Dynamite, Kind.MortarShell or Kind.Shrapnel or Kind.HeliGrenade or Kind.Pigeon => Fx.Blast.Grenade, Kind.Homing or Kind.Firework => Fx.Blast.Rocket, _ => Fx.Blast.Normal });
+            Fx.Explosion(at, radius, Type switch { Kind.Mine or Kind.Mole => Fx.Blast.Dynamite, Kind.MortarShell or Kind.Shrapnel or Kind.HeliGrenade or Kind.Pigeon or Kind.BirdBomb => Fx.Blast.Grenade, Kind.Homing or Kind.Firework => Fx.Blast.Rocket, _ => Fx.Blast.Normal });
             Sfx.Play(big ? Sfx.Id.BigExplosion : Sfx.Id.Explosion, quiet ? 0.5f : 1f);
             if (Type == Kind.Meteor) MeteorRock.Drop(at);   // 0.99.24: el pedrusco se queda en su cráter
             if (!quiet) WorldDamagePopup.SpawnImpact(at, big ? "¡ALELUYA!" : "¡BUM!", big ? new Color(1f, 0.92f, 0.4f) : new Color(1f, 0.45f, 0.15f));
@@ -798,16 +802,17 @@ namespace Ratms.Networking
                 case Kind.RatBomb: case Kind.StampedeRat:
                     var look = RatLook.Random(new System.Random((int)(NetworkObjectId * 7919)));
                     walkFrames = RatAppearance.WalkFrames(look.Pack(), RatAppearance.ColorForTeam(TeamNet.Value));
-                    s = walkFrames[0]; size = Type == Kind.StampedeRat ? 0.72f : 1f;
+                    s = walkFrames[0]; size = Type == Kind.StampedeRat ? HerdSize() : 1f;
                     break;
                 case Kind.Mine: s = GadgetArt.Mine(false, false); size = 0.8f; break;
-                case Kind.Pigeon: s = WeaponArt.Pigeon(0); size = 0.9f; break;
-                case Kind.MortarShell: s = WeaponArt.AirBomb(); size = 0.7f; face = true; break;
+                case Kind.Pigeon: s = GadgetArt.FatPigeon(0); size = 0.85f; break;
+                case Kind.BirdBomb: s = GadgetArt.BirdBomb(); size = 0.9f; break;
+                case Kind.MortarShell: s = GadgetArt.Shell(); size = 0.95f; face = true; break;
                 case Kind.Shrapnel: s = WeaponArt.Bomblet(); size = 0.6f; spin = 260f; break;
                 case Kind.Arrow: s = WeaponArt.Arrow(); size = 1.4f; face = true; break;
                 case Kind.GasCan: s = WeaponArt.GasCan(); spin = 120f; break;
                 case Kind.Cheese: s = WeaponArt.Cheese(); spin = 140f; break;
-                case Kind.HolyCheese: s = WeaponArt.HolyCheese(); size = 1f; spin = 90f; break;
+                case Kind.HolyCheese: s = GadgetArt.BigCheese(); size = 0.8f; spin = 90f; break;
                 // 0.28
                 case Kind.RabidRat: case Kind.GrannyRat: case Kind.StinkRat: case Kind.Mole:
                     walkFrames = RatAppearance.WalkFrames(WalkerLook(Type).Pack(), RatAppearance.ColorForTeam(TeamNet.Value));
@@ -830,6 +835,7 @@ namespace Ratms.Networking
                 if (sr.gameObject.name == "Arte" && sr.sprite == s) art = sr;
 
             DressArms(skin);   // 0.99.24
+            Dress27();
         }
 
         private void DrawTick()
@@ -848,7 +854,7 @@ namespace Ratms.Networking
                         if (Mathf.Abs(d.x) > 0.0005f) art.flipX = d.x < 0f;
                     }
                     if (Type == Kind.GrannyRat) DrawArms(d);
-                    if (Type == Kind.StampedeRat && Time.time >= nextSpark) { nextSpark = Time.time + 0.16f; Fx.Dust(transform.position, Vector2.up, 1); }
+                    if (Type == Kind.StampedeRat) Draw27(d);   // 0.99.27
                     if (Type == Kind.StinkRat && Time.time >= nextSpark) { nextSpark = Time.time + 0.15f; Fx.Sparks(art.transform.position + Vector3.up * 0.4f, 1, new Color(0.6f, 0.85f, 0.3f, 0.8f), 0.3f, 0.8f); }
                     if (Type == Kind.Mole && Time.time >= nextSpark) { nextSpark = Time.time + 0.1f; Fx.Dust(art.transform.position, Vector2.up, 2); }
                     break;
@@ -866,9 +872,10 @@ namespace Ratms.Networking
                     DrawArms(d);   // 0.99.24
                     break;
                 case Kind.Pigeon:
-                    art.sprite = WeaponArt.Pigeon((int)(animT * 9f));
                     if (Mathf.Abs(d.x) > 0.0005f) art.flipX = d.x < 0f;
+                    Draw27(d);
                     break;
+                case Kind.MortarShell: case Kind.HolyCheese: Draw27(d); break;   // 0.99.27
                 default: FunDraw(); break;   // 0.50
                 case Kind.Mine:
                     DrawArms(d);

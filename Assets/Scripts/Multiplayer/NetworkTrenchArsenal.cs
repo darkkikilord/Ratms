@@ -87,6 +87,7 @@ namespace Ratms.Networking
         public bool TryDetonateRatBomb()
         {
             if (!IsOwner) return false;
+            if (KamikazeRun && Time.time - kamiFrom > 0.3f) { KamikazeNowServerRpc(); return true; }   // 0.99.27: ¡ya!
             var g = NetworkGadget.ActiveRatBombOf(NetworkObjectId);
             if (g == null) return false;
             g.DetonateServerRpc();
@@ -185,7 +186,7 @@ namespace Ratms.Networking
                     {
                         WeaponsMenuUI.WeaponId.Parachute => 9f, WeaponsMenuUI.WeaponId.Meteors => 8f, WeaponsMenuUI.WeaponId.Fireball => 4f,
                         WeaponsMenuUI.WeaponId.Blowtorch => 5f, WeaponsMenuUI.WeaponId.Drill => 5f, WeaponsMenuUI.WeaponId.Earthquake => 5f,
-                        WeaponsMenuUI.WeaponId.Pistol => 3f, _ => 3f,
+                        WeaponsMenuUI.WeaponId.Pistol => 3f, WeaponsMenuUI.WeaponId.Kamikaze => KamikazeSeconds + 3f, _ => 3f,
                     };
                     return true;
                 case WeaponsMenuUI.WeaponId.SuperJump:
@@ -293,7 +294,7 @@ namespace Ratms.Networking
                 held = go.transform;
             }
             if (held == null) return;
-            if (id == WeaponsMenuUI.WeaponId.RatCannon) inHand = false;   // 0.99.26: el cañón va aparte, con ruedas
+            if (id == WeaponsMenuUI.WeaponId.RatCannon || id == WeaponsMenuUI.WeaponId.Drill) inHand = false;   // 0.99.26: el cañón va aparte, con ruedas
             if (held.gameObject.activeSelf != inHand) held.gameObject.SetActive(inHand);
             if (!inHand) return;
             if (heldId != id) { heldId = id; heldSr.sprite = HeldSprite(id); }
@@ -349,7 +350,7 @@ namespace Ratms.Networking
             if (reticle != null) Destroy(reticle.gameObject);
             if (laser != null) Destroy(laser.gameObject);
             if (sandbagGhost != null) Destroy(sandbagGhost.gameObject);
-            if (canopy != null) Destroy(canopy.gameObject);
+            if (chute != null) Destroy(chute.gameObject);
             if (heliView != null) Destroy(heliView.gameObject);
             base.OnDestroy();
         }
@@ -536,7 +537,7 @@ namespace Ratms.Networking
                 shots.Add(g.gameObject);
             }
             Chaos.IgnoreEachOther(shots, gameObject);
-            if (kind == NetworkGadget.Kind.MortarShell) FxClientRpc(0, Hand(dir), dir);
+            if (kind == NetworkGadget.Kind.MortarShell) FxClientRpc(20, Hand(dir), dir);
         }
 
         [ServerRpc]
@@ -728,8 +729,7 @@ namespace Ratms.Networking
                 case WeaponsMenuUI.WeaponId.FirePunch: StartCoroutine(PunchRoutine(dir)); break;   // 0.99.24: se agacha antes
                 case WeaponsMenuUI.WeaponId.Prod: CloseHit(false, dir, body, melee); break;
                 case WeaponsMenuUI.WeaponId.Kamikaze:
-                    BlastServer(body, 3f, 60, Push.Kamikaze, ownHealth);
-                    if (ownHealth != null && !ownHealth.IsDead.Value) ownHealth.ApplyDamageServer(9999, body, DamageType.Explosion, body);
+                    StartCoroutine(KamikazeRoutine());   // 0.99.27: primero corre
                     break;
                 case WeaponsMenuUI.WeaponId.Medkit:
                     if (ownHealth != null)
@@ -766,7 +766,7 @@ namespace Ratms.Networking
                     StartCoroutine(TorchRoutine(dir, 14, 0.42f, 0.5f, true));
                     break;
                 case WeaponsMenuUI.WeaponId.Drill:
-                    StartCoroutine(TorchRoutine(Vector2.down, 10, 0.4f, 0.55f, false));
+                    StartCoroutine(DrillRoutine());
                     break;
                 case WeaponsMenuUI.WeaponId.Earthquake:
                     foreach (var h in FindObjectsByType<NetworkHealth>(FindObjectsSortMode.None))
@@ -900,44 +900,6 @@ namespace Ratms.Networking
             movement?.TestResetFallTracking();
         }
 
-        // ---- Paracaídas (lo ven todos; la caída lenta la hace el dueño) ----
-        private float parachuteUntil;
-        private SpriteRenderer canopy;
-
-        [ClientRpc]
-        private void ParachuteClientRpc(float _)
-        {
-            parachuteUntil = Time.time + 9f;
-            Sfx.Play(Sfx.Id.Swish, 0.8f);
-        }
-
-        private void UpdateParachute()
-        {
-            bool on = Time.time < parachuteUntil && (ownHealth == null || !ownHealth.IsDead.Value);
-            if (on && canopy == null)
-            {
-                var go = new GameObject("Paracaidas");
-                canopy = go.AddComponent<SpriteRenderer>();
-                Ratms.World.GameLights.Light(canopy);
-                canopy.sprite = WeaponArt.ParachuteIcon();
-                canopy.sortingOrder = 55;
-            }
-            if (canopy == null) return;
-            canopy.gameObject.SetActive(on);
-            if (!on) return;
-            canopy.transform.position = transform.position + Vector3.up * 0.75f;
-            canopy.transform.localScale = Vector3.one * 1.6f;
-            if (IsOwner)
-            {
-                var rb = GetComponent<Rigidbody2D>();
-                if (rb != null && rb.linearVelocity.y < -1.4f)
-                {
-                    rb.linearVelocity = new Vector2(rb.linearVelocity.x + NetworkTurnManager.WindAcceleration * 0.02f, -1.4f);
-                    movement?.TestResetFallTracking();
-                }
-            }
-        }
-
         private bool FirstHit(Vector2 origin, Vector2 dir, float dist, out RaycastHit2D first)
         {
             var filter = new ContactFilter2D();
@@ -984,6 +946,7 @@ namespace Ratms.Networking
             switch (kind)
             {
                 case 0: Fx.MuzzleFlash(at, dir); WeaponFeel.Shot(at, dir, WeaponsMenuUI.WeaponId.Mortar); Sfx.Play(Sfx.Id.Launch, 0.8f); if (CameraFollow.Instance != null) CameraFollow.Instance.Shake(0.15f, 0.2f); break;
+                case 20: Fx.Fump(at, dir); WeaponFeel.Shot(at, dir, WeaponsMenuUI.WeaponId.Mortar); Sfx.PlayPitched(Sfx.Id.Launch, 0.9f, 0.7f); Sfx.PlayPitched(Sfx.Id.Pop, 0.8f, 0.55f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.7f, "¡FUMP!", new Color(1f, 0.98f, 0.94f)); CameraFollow.Instance?.Shake(0.15f, 0.2f); break;   // 0.99.27
                 case 1: Sfx.Play(Sfx.Id.Swish, 0.9f); Fx.Sparks(at, 3, new Color(0.9f, 0.9f, 1f, 1f), 1f, 3f); break;
                 case 2: Sfx.Play(Sfx.Id.Dig, 0.6f, 0.15f); Fx.Dust(at, -dir, 5); break;
                 // 0.28

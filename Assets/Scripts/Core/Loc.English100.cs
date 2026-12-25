@@ -68,6 +68,9 @@ namespace Ratms.UI
             // 0.99.26
             ("¡PLOP!", "POP!"), ("¿Eh?", "Huh?"), ("¡ÑIIIC!", "CREEEAK!"), ("¡COSCORRÓN!", "BONK!"), ("¡BRAVO!", "BRAVO!"), ("¡BUUU!", "BOOO!"),
             ("¡Era brooomaaa!", "I was jokiiing!"), ("¡Mamáááá!", "Mommyyyy!"), ("¡Esto no estaba en el contratooo!", "This wasn't in the contraaact!"), ("¡Apuntad bien, ineptos!", "Aim properly, you fools!"), ("¡Pista, que voy sin frenos!", "Coming through, no brakes!"),
+            // 0.99.27
+            ("¡FUMP!", "FOOMP!"), ("Currú.", "Coo."), ("¡TRRRRRRRR!", "BRRRRRRRT!"), ("¡AAAAAAAAH!", "AAAAAAAAH!"), ("¡QUITAAAAOS!", "MOOOOOVE!"), ("¡Decidle a mi madre que no fui yooo!", "Tell my mum it wasn't meee!"), ("¡ABRAZO GRUPAAAL!", "GROUP HUUUG!"),
+            ("¡Corre hacia ellas!  ·  {0}: reventar ya", "Run at them!  ·  {0}: blow up now"), ("← →: ¡corre hacia ellas!  ·  ESPACIO: reventar ya", "← →: run at them!  ·  SPACE: blow up now"),
         };
     }
 }

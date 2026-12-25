@@ -113,7 +113,7 @@ namespace Ratms.Networking
             switch (kind)
             {
                 case 0: Sfx.Play(Sfx.Id.Flesh, 0.8f, 0.15f); Sfx.Play(Sfx.Id.Squelch, 0.5f, 0.2f); if (Fx.GoreOn) Fx.Blood(at, new Vector2(dir, 0.6f), 14f); WorldDamagePopup.SpawnImpact(up, "¡ÑAC!", new Color(1f, 0.35f, 0.3f)); break;
-                case 1: Sfx.Play(Sfx.Id.Flesh, 1f, 0.08f); Fx.Impact(at, 1.3f); CameraFollow.Instance?.Shake(0.15f, 0.2f); WorldDamagePopup.SpawnImpact(up, Random.value < 0.5f ? "¡BOLSAZO!" : "¡QUITA, NIÑA!", new Color(1f, 0.75f, 0.9f)); break;
+                case 1: bagAt = Time.time; Sfx.Play(Sfx.Id.Flesh, 1f, 0.08f); Fx.Impact(at, 1.3f); CameraFollow.Instance?.Shake(0.15f, 0.2f); WorldDamagePopup.SpawnImpact(up, Random.value < 0.5f ? "¡BOLSAZO!" : "¡QUITA, NIÑA!", new Color(1f, 0.75f, 0.9f)); break;
                 case 2: Sfx.Play(Sfx.Id.Dig, 0.45f, 0.15f); Fx.Dust(at, new Vector2(-dir, 0.4f), 5); break;
                 case 3: Sfx.PlayPitched(Sfx.Id.Squelch, 0.3f, Random.Range(0.55f, 0.8f)); break;
                 case 4: Sfx.Play(Sfx.Id.Thud, 0.4f, 0.25f); Fx.Dust(at + Vector2.down * 0.4f, Vector2.up, 3); break;

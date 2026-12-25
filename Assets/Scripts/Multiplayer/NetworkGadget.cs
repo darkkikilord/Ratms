@@ -96,7 +96,6 @@ namespace Ratms.Networking
         // ---------- Todos ----------
         private SpriteRenderer art;
         private Sprite[] walkFrames;
-        private SpriteRenderer backpack;
         private float animT, nextSpark;
         private Vector3 lastPos;
         private static readonly List<NetworkGadget> live = new();
@@ -130,7 +129,7 @@ namespace Ratms.Networking
             live.Add(this);
             if (IsServer)
             {
-                KindNet.Value = (byte)pendingKind;
+                KindNet.Value = (byte)pendingKind; targetNet.Value = target;
                 var mv = ownerRat != null ? ownerRat.GetComponent<NetworkPlayerMovement>() : null;
                 TeamNet.Value = mv != null ? mv.TeamIndex.Value : 0;
                 ownerRatIdNet.Value = ownerRat != null ? ownerRat.NetworkObjectId : ulong.MaxValue;
@@ -320,7 +319,7 @@ namespace Ratms.Networking
                     // 0.22: antes hacía ~3 de daño (en 0,6 s la rata ya se había alejado
                     // casi al borde del radio). Ahora: mecha más corta, radio mayor y un
                     // mínimo de daño para quien la pisa (como la mina de Worms: duele).
-                    if (Armed.Value && triggerAt < 0f && RatNear(0.95f)) { triggerAt = Time.time + 0.45f; BeepClientRpc(); }
+                    if (Armed.Value && triggerAt < 0f && RatNear(0.95f)) StepOnMine();   // 0.99.24: «clic»
                     if (triggerAt > 0f && Time.time >= triggerAt) Explode(transform.position, 2.4f, 45, 9f, minFrac: 0.45f);
                     return;
                 case Kind.Cheese:
@@ -730,6 +729,7 @@ namespace Ratms.Networking
         {
             Fx.Explosion(at, radius, Type switch { Kind.Mine or Kind.Mole => Fx.Blast.Dynamite, Kind.MortarShell or Kind.Shrapnel or Kind.HeliGrenade or Kind.Pigeon => Fx.Blast.Grenade, Kind.Homing or Kind.Firework => Fx.Blast.Rocket, _ => Fx.Blast.Normal });
             Sfx.Play(big ? Sfx.Id.BigExplosion : Sfx.Id.Explosion, quiet ? 0.5f : 1f);
+            if (Type == Kind.Meteor) MeteorRock.Drop(at);   // 0.99.24: el pedrusco se queda en su cráter
             if (!quiet) WorldDamagePopup.SpawnImpact(at, big ? "¡ALELUYA!" : "¡BUM!", big ? new Color(1f, 0.92f, 0.4f) : new Color(1f, 0.45f, 0.15f));
             if (CameraFollow.Instance != null)
             {
@@ -789,7 +789,7 @@ namespace Ratms.Networking
             builtKind = Type;
             foreach (var old in GetComponents<ProjectileSkin>()) Destroy(old);
             if (art != null) Destroy(art.gameObject);
-            if (backpack != null) Destroy(backpack.gameObject);
+            UndressArms();
             art = null;
 
             Sprite s; float size = 0.8f; bool face = false; float spin = 0f;
@@ -800,7 +800,7 @@ namespace Ratms.Networking
                     walkFrames = RatAppearance.WalkFrames(look.Pack(), RatAppearance.ColorForTeam(TeamNet.Value));
                     s = walkFrames[0]; size = Type == Kind.StampedeRat ? 0.72f : 1f;
                     break;
-                case Kind.Mine: s = WeaponArt.Mine(); size = 0.8f; break;
+                case Kind.Mine: s = GadgetArt.Mine(false, false); size = 0.8f; break;
                 case Kind.Pigeon: s = WeaponArt.Pigeon(0); size = 0.9f; break;
                 case Kind.MortarShell: s = WeaponArt.AirBomb(); size = 0.7f; face = true; break;
                 case Kind.Shrapnel: s = WeaponArt.Bomblet(); size = 0.6f; spin = 260f; break;
@@ -811,16 +811,16 @@ namespace Ratms.Networking
                 // 0.28
                 case Kind.RabidRat: case Kind.GrannyRat: case Kind.StinkRat: case Kind.Mole:
                     walkFrames = RatAppearance.WalkFrames(WalkerLook(Type).Pack(), RatAppearance.ColorForTeam(TeamNet.Value));
-                    s = walkFrames[0]; size = Type == Kind.GrannyRat ? 0.9f : 1f;
+                    s = walkFrames[0]; size = Type == Kind.GrannyRat ? 0.95f : 1f;
                     break;
                 case Kind.Banana: s = WeaponArt.Banana(); size = 0.9f; spin = 300f; break;
                 case Kind.BananaShard: s = WeaponArt.Banana(); size = 0.6f; spin = 420f; break;
                 case Kind.Molotov: s = WeaponArt.Molotov(); size = 0.8f; spin = 260f; break;
                 case Kind.WaterBalloon: s = WeaponArt.WaterBalloon(); size = 0.85f; spin = 160f; break;
                 case Kind.Fireball: s = WeaponArt.Fireball(); size = 0.9f; spin = 200f; break;
-                case Kind.Homing: s = WeaponArt.Missile(); size = 0.8f; face = true; break;
+                case Kind.Homing: s = GadgetArt.Missile(); size = 1.05f; face = true; break;
                 case Kind.Anvil: s = WeaponArt.Anvil(); size = 1.1f; break;
-                case Kind.Meteor: s = WeaponArt.Meteor(); size = 1f; spin = 90f; break;
+                case Kind.Meteor: s = GadgetArt.Meteor(0); size = 1.15f; spin = 90f; break;
                 default: if (!FunLook(out s, out size, out face, out spin)) return; break;   // 0.50
             }
             var skin = ProjectileSkin.Apply(gameObject, s, size, face, spin);
@@ -829,18 +829,7 @@ namespace Ratms.Networking
             foreach (var sr in GetComponentsInChildren<SpriteRenderer>(true))
                 if (sr.gameObject.name == "Arte" && sr.sprite == s) art = sr;
 
-            if ((Type == Kind.RatBomb || Type == Kind.RabidRat) && art != null)
-            {
-                // Dinamita a la espalda
-                var go = new GameObject("Dinamita");
-                go.transform.SetParent(art.transform, false);
-                go.transform.localPosition = new Vector3(-0.05f, 0.42f, 0f);
-                go.transform.localScale = Vector3.one * 0.55f;
-                backpack = go.AddComponent<SpriteRenderer>();
-                Ratms.World.GameLights.Light(backpack);
-                backpack.sprite = WeaponArt.Dynamite();
-                backpack.sortingOrder = art.sortingOrder + 1;
-            }
+            DressArms(skin);   // 0.99.24
         }
 
         private void DrawTick()
@@ -858,15 +847,14 @@ namespace Ratms.Networking
                         art.sprite = walkFrames[(int)(animT * (Type == Kind.GrannyRat ? 5f : 10f)) % walkFrames.Length];
                         if (Mathf.Abs(d.x) > 0.0005f) art.flipX = d.x < 0f;
                     }
+                    if (Type == Kind.GrannyRat) DrawArms(d);
                     if (Type == Kind.StampedeRat && Time.time >= nextSpark) { nextSpark = Time.time + 0.16f; Fx.Dust(transform.position, Vector2.up, 1); }
                     if (Type == Kind.StinkRat && Time.time >= nextSpark) { nextSpark = Time.time + 0.15f; Fx.Sparks(art.transform.position + Vector3.up * 0.4f, 1, new Color(0.6f, 0.85f, 0.3f, 0.8f), 0.3f, 0.8f); }
                     if (Type == Kind.Mole && Time.time >= nextSpark) { nextSpark = Time.time + 0.1f; Fx.Dust(art.transform.position, Vector2.up, 2); }
                     break;
-                case Kind.Fireball: case Kind.Meteor:
+                case Kind.Meteor: case Kind.Homing: DrawArms(d); break;   // 0.99.24
+                case Kind.Fireball:
                     if (Time.time >= nextSpark) { nextSpark = Time.time + 0.04f; Fx.Sparks(art.transform.position, 2, new Color(1f, 0.6f, 0.15f, 1f), 0.4f, 1.4f); }
-                    break;
-                case Kind.Homing:
-                    if (Time.time >= nextSpark) { nextSpark = Time.time + 0.05f; Fx.Sparks(art.transform.position, 1, new Color(0.75f, 0.75f, 0.75f, 0.8f), 0.2f, 0.8f); }
                     break;
                 case Kind.RatBomb:
                 case Kind.RabidRat:
@@ -874,13 +862,8 @@ namespace Ratms.Networking
                     {
                         art.sprite = walkFrames[(int)(animT * 10f) % walkFrames.Length];
                         if (Mathf.Abs(d.x) > 0.0005f) art.flipX = d.x < 0f;
-                        if (backpack != null) backpack.transform.localPosition = new Vector3(art.flipX ? 0.05f : -0.05f, 0.42f, 0f);
                     }
-                    if (Time.time >= nextSpark)
-                    {
-                        nextSpark = Time.time + 0.08f;
-                        Fx.Sparks(art.transform.position + Vector3.up * 0.75f, 2, new Color(1f, 0.85f, 0.3f, 1f), 0.6f, 1.6f);
-                    }
+                    DrawArms(d);   // 0.99.24
                     break;
                 case Kind.Pigeon:
                     art.sprite = WeaponArt.Pigeon((int)(animT * 9f));
@@ -888,8 +871,7 @@ namespace Ratms.Networking
                     break;
                 default: FunDraw(); break;   // 0.50
                 case Kind.Mine:
-                    // Piloto: parpadea en rojo cuando está armada
-                    art.color = Armed.Value && ((int)(Time.time * (triggerAt > 0f ? 10f : 2.5f)) % 2 == 0) ? new Color(1f, 0.6f, 0.6f) : Color.white;
+                    DrawArms(d);
                     break;
             }
         }

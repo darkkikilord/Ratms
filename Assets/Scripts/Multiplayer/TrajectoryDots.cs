@@ -4,22 +4,12 @@ using UnityEngine;
 namespace Ratms.Networking
 {
     /// <summary>
-    ///  Indicador de trayectoria tipo Worms: una serie de PUNTITOS que van
-    ///  describiendo el arco parabólico que seguiría un proyectil lanzado
-    ///  desde <see cref="firePoint"/> con la fuerza y dirección dadas.
+    ///  0.99.24 — EL PARTE DE GUERRA (el apuntado que eligió Lucy): bloques gordos que se llenan de rojo al cargar, el
+    ///  ángulo y la fuerza en números, una cruz donde va a caer y un cartelito con lo que opina el general del tiro.
+    ///  La cuenta lleva el viento de cada arma, así que la cruz no miente: ahí da (o ahí da el primer bote).
     ///
-    ///  IMPORTANTE — por qué los dots viven en WORLD SPACE:
-    ///   Este script suele ir como hijo del arma, que a su vez es hijo de un
-    ///   Weaponholder con escala muy pequeña (el bazooka se ve chiquitito).
-    ///   Si creásemos los dots como hijos, heredarían esa escala y no se verían.
-    ///   Por eso al nacer los desparentamos al root de la escena: mantienen su
-    ///   tamaño absoluto y los colocamos cada frame leyendo firePoint.position.
-    ///   Al destruirse el arma los limpiamos (OnDestroy) para no dejar basura.
-    ///
-    ///  API pública:
-    ///    • Show(force, dir) → enseña la trayectoria.
-    ///    • Preview(dir)     → enseña con fuerza fija (arma equipada sin cargar).
-    ///    • Hide()           → la apaga.
+    ///  Los bloques viven en el MUNDO (sin padre) para no heredar la escala diminuta del arma, y se destruyen con ella.
+    ///  API: Show(fuerza, dirección, viento, cuánto lleva cargado de 0 a 1, o -1 si solo apunta) · Hide().
     /// </summary>
     public class TrajectoryDots : MonoBehaviour
     {
@@ -27,237 +17,144 @@ namespace Ratms.Networking
         [Tooltip("Desde qué Transform calcular la parábola (normalmente la punta del arma).")]
         public Transform firePoint;
 
-        [Header("Puntitos")]
-        [Tooltip("Cuántos puntitos se dibujan a lo largo de la trayectoria.")]
-        [Range(4, 60)] public int dotCount = 18;
+        private const int Blocks = 46, Steps = 170; private const float Dt = 0.035f;
+        /// <summary>Pruebas: dónde dice que cae, si dice algo y qué.</summary>
+        public static Vector2 TestLanding; public static bool TestLands; public static string TestPhrase = "";
 
-        [Tooltip("Separación temporal entre puntitos (s). Más alto = trayectoria más larga.")]
-        public float timeStep = 0.06f;
+        private readonly List<SpriteRenderer> blocks = new(); private SpriteRenderer cross; private readonly List<Vector2> path = new(Steps + 1);
+        private readonly RaycastHit2D[] segmentHits = new RaycastHit2D[6];
+        private Transform ownerRoot; private NetworkHealth ownerHealth; private NetworkPlayerMovement ownerMove;
+        private float force, wind, charge = -1f, phraseAt, angle; private Vector2 dir = Vector2.right, start; private bool visible, lands; private Vector2 land;
+        private string phrase = ""; private bool phraseRed; private int phraseSeed;
 
-        [Tooltip("Tamaño en el MUNDO de cada puntito (unidades Unity).")]
-        public float dotWorldSize = 0.2f;
-
-        [Tooltip("Color de los puntitos.")]
-        public Color dotColor = new Color(1f, 1f, 1f, 0.95f);
-
-        [Tooltip("Sprite del puntito. Si lo dejas vacío, se genera un círculo blanco suave por código.")]
-        public Sprite dotSprite;
-
-        [Tooltip("Sorting layer de los puntitos (por nombre). Déjalo en Default si no sabes.")]
-        public string sortingLayerName = "Default";
-
-        [Tooltip("Sorting order: alto = por delante del escenario y de la rata.")]
-        public int sortingOrder = 1000;
-
-        [Header("Preview (cuando no está cargando)")]
-        [Tooltip("Fuerza que se usa al llamar a Preview().")]
-        public float previewForce = 7f;
-
-        // Estado interno
-        private readonly List<Transform> dots = new();
-        private float gravity;
-        private bool visible;
-        private float cachedForce;
-        private Vector2 cachedDir;
-
-        // ==============================================================
         private void Awake()
         {
-            gravity = Mathf.Abs(Physics2D.gravity.y);
-            if (dotSprite == null) dotSprite = BuildCircleSprite();
-
-            // Auto-resolución defensiva: si olvidas asignar firePoint en el
-            // Inspector, buscamos el del bazooka (todas las armas comparten la
-            // misma salida de disparo en la mano de la rata).
-            if (firePoint == null)
+            if (firePoint == null)   // todas las armas comparten la salida de disparo
             {
-                var bazooka = GetComponentInParent<NetworkBazooka>();
-                if (bazooka == null)
-                    bazooka = GetComponentInChildren<NetworkBazooka>(includeInactive: true);
-                if (bazooka != null)
-                    firePoint = bazooka.FirePoint;
+                var bazooka = GetComponentInParent<NetworkBazooka>(); if (bazooka == null) bazooka = GetComponentInChildren<NetworkBazooka>(includeInactive: true);
+                if (bazooka != null) firePoint = bazooka.FirePoint;
             }
-
-            BuildPool();
-            HideImmediate();
+            for (int i = 0; i < Blocks; i++) { var b = GadgetArt.New($"Parte_{i}", GadgetArt.AimBlock(false), 1000, lit: false); b.gameObject.SetActive(false); blocks.Add(b); }
+            cross = GadgetArt.New("Parte_cruz", GadgetArt.AimCross(), 1001, lit: false); cross.gameObject.SetActive(false);
         }
+        private void OnDestroy() { foreach (var b in blocks) if (b != null) Destroy(b.gameObject); if (cross != null) Destroy(cross.gameObject); }
+        private void OnDisable() => Hide();
 
-        private void OnDestroy()
+        public void Show(float f, Vector2 d, float windFactor, float charge01 = -1f)
         {
-            // Limpieza: los dots viven en world space así que hay que destruirlos a mano.
-            foreach (var d in dots)
-            {
-                if (d != null) Destroy(d.gameObject);
-            }
-            dots.Clear();
+            if (charge01 >= 0f && charge < 0f) { phraseSeed++; phrase = ""; phraseAt = 0f; }
+            visible = true; force = Mathf.Max(0.01f, f); dir = d.sqrMagnitude > 0.0001f ? d.normalized : Vector2.right; wind = windFactor; charge = charge01;
         }
-
-        private void OnDisable()
+        public void Hide()
         {
-            HideImmediate();
+            if (visible) { TestLands = false; TestPhrase = ""; } visible = lands = false; charge = -1f;
+            foreach (var b in blocks) if (b != null && b.gameObject.activeSelf) b.gameObject.SetActive(false); if (cross != null) cross.gameObject.SetActive(false);
         }
 
-        private void BuildPool()
-        {
-            for (int i = 0; i < dotCount; i++)
-            {
-                GameObject go = new GameObject($"TrajectoryDot_{i}");
-                // ¡Importante! No lo metemos como hijo nuestro: vive en world space
-                // para ignorar la escala del weaponholder.
-                go.transform.SetParent(null, worldPositionStays: true);
-
-                // Tamaño en el mundo: el dot es independiente así que simplemente
-                // le ponemos el tamaño deseado.
-                go.transform.localScale = Vector3.one * dotWorldSize;
-
-                var sr = go.AddComponent<SpriteRenderer>();
-                sr.sprite = dotSprite;
-                sr.color = dotColor;
-                sr.sortingLayerName = sortingLayerName;
-                sr.sortingOrder = sortingOrder;
-
-                // Ligero efecto "hormigueo": los puntos lejanos se ven un poco más pequeños.
-                float shrink = Mathf.Lerp(1f, 0.55f, (float)i / Mathf.Max(1, dotCount - 1));
-                go.transform.localScale = Vector3.one * dotWorldSize * shrink;
-
-                go.SetActive(false);
-                dots.Add(go.transform);
-            }
-        }
-
-        /// <summary>
-        ///  Genera un sprite de círculo 32x32 por código: centro blanco (se
-        ///  tiñe con dotColor) y un BORDE OSCURO que no se tiñe del todo, para
-        ///  que los puntos se lean igual sobre cielo claro que sobre tierra.
-        ///
-        ///  OJO con el PPU: lo creamos con PPU = tamaño en píxeles, así el
-        ///  sprite mide EXACTAMENTE 1 unidad y <see cref="dotWorldSize"/> es
-        ///  de verdad el tamaño en el mundo. Antes usaba PPU 100 → el sprite
-        ///  medía 0.32 u y los puntos salían 3 veces más pequeños de lo
-        ///  configurado (casi invisibles).
-        /// </summary>
-        private Sprite BuildCircleSprite()
-        {
-            const int size = 32;
-            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            tex.filterMode = FilterMode.Bilinear;
-            tex.wrapMode = TextureWrapMode.Clamp;
-
-            float r = size * 0.5f;
-            const float border = 4.5f;   // grosor del borde oscuro en píxeles
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float dx = x - r + 0.5f;
-                    float dy = y - r + 0.5f;
-                    float d = Mathf.Sqrt(dx * dx + dy * dy);
-                    float alpha = Mathf.Clamp01((r - d) / 1.5f);
-                    // 1 = interior blanco, 0 = borde oscuro (con transición suave)
-                    float inner = Mathf.Clamp01((r - border - d) / 1.5f);
-                    float shade = Mathf.Lerp(0.12f, 1f, inner);
-                    tex.SetPixel(x, y, new Color(shade, shade, shade, alpha));
-                }
-            }
-            tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
-        }
-
-        // ==============================================================
-        // API PÚBLICA
-        // ==============================================================
-        public void Show(float force, Vector2 dir)
-        {
-            // LateUpdate decide qué puntos se ven (se cortan contra el terreno),
-            // así que aquí solo activamos al pasar de oculto a visible.
-            if (!visible) SetAllActive(true);
-            visible = true;
-            cachedForce = Mathf.Max(0.01f, force);
-            cachedDir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.right;
-        }
-
-        public void Preview(Vector2 dir) => Show(previewForce, dir);
-
-        public void Hide() => HideImmediate();
-
-        private void HideImmediate()
-        {
-            visible = false;
-            foreach (var d in dots)
-                if (d != null) d.gameObject.SetActive(false);
-        }
-
-        [Header("Corte contra el terreno")]
-        [Tooltip("Si ON, la trayectoria se corta donde choca con algo (terreno, otra rata...) en vez de atravesarlo.")]
-        public bool stopAtObstacles = true;
-
-        private readonly RaycastHit2D[] segmentHits = new RaycastHit2D[6];
-        private Transform ownerRoot;
-        private NetworkHealth ownerHealth;
-
-        // ==============================================================
         private void LateUpdate()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: TrajectoryDots.LateUpdate");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (!visible || firePoint == null) return;
             if (ownerRoot == null)
             {
-                var no = GetComponentInParent<Unity.Netcode.NetworkObject>();
-                ownerRoot = no != null ? no.transform : transform.root;
+                var no = GetComponentInParent<Unity.Netcode.NetworkObject>(); ownerRoot = no != null ? no.transform : transform.root;
+                ownerHealth = ownerRoot.GetComponent<NetworkHealth>(); ownerMove = ownerRoot.GetComponent<NetworkPlayerMovement>();
             }
+            Fly(out var victim);
+            bool blind = ownerHealth != null && ownerHealth.HeadHurt, charging = charge >= 0f;   // TUERTA: solo ve el principio
+            angle = Mathf.Atan2(dir.y, Mathf.Abs(dir.x)) * Mathf.Rad2Deg;
 
-            // TUERTA: solo ve el principio de la trayectoria.
-            if (ownerHealth == null && ownerRoot != null) ownerHealth = ownerRoot.GetComponent<NetworkHealth>();
-            int maxVisible = ownerHealth != null && ownerHealth.HeadHurt ? 3 : int.MaxValue;
-
-            Vector2 start = firePoint.position;
-            Vector2 vel = cachedDir * cachedForce;
-            Vector2 prev = start;
-            bool blocked = false;
-
-            for (int i = 0; i < dots.Count; i++)
+            // Bloques a la misma distancia unos de otros; en los tiros largos, más separados
+            float total = 0f; for (int i = 1; i < path.Count; i++) total += Vector2.Distance(path[i - 1], path[i]);
+            float gap = Mathf.Max(0.5f, total / (Blocks - 1)), next = 0.3f, run = 0f, end = total - (lands ? 0.3f : 0f); int n = 0;
+            for (int i = 1; i < path.Count && n < Blocks; i++)
             {
-                if (dots[i] == null) continue;
-
-                float t = i * timeStep;
-                float dx = vel.x * t;
-                float dy = vel.y * t - 0.5f * gravity * t * t;
-                Vector2 p = new Vector2(start.x + dx, start.y + dy);
-
-                // ¿El tramo desde el punto anterior atraviesa algo? Entonces
-                // ese es el final de la trayectoria: los puntos que quedan
-                // se ocultan (estilo Worms: ves dónde va a pegar).
-                if (stopAtObstacles && !blocked && i > 0 && SegmentBlocked(prev, p))
-                    blocked = true;
-
-                bool show = !blocked && i < maxVisible;
-                if (dots[i].gameObject.activeSelf != show) dots[i].gameObject.SetActive(show);
-                if (show) dots[i].position = new Vector3(p.x, p.y, firePoint.position.z);
-                prev = p;
+                Vector2 a = path[i - 1], b = path[i]; float len = Vector2.Distance(a, b); if (len < 1e-5f) continue;
+                while (next <= run + len && next <= end && n < (blind ? 3 : Blocks))
+                {
+                    float u = next / Mathf.Max(0.01f, total); bool full = charging && u < charge; var sr = blocks[n++];
+                    if (!sr.gameObject.activeSelf) sr.gameObject.SetActive(true);
+                    sr.sprite = GadgetArt.AimBlock(full); sr.color = new Color(1f, 1f, 1f, charging ? 1f : 0.85f);
+                    sr.transform.SetPositionAndRotation(Vector2.Lerp(a, b, (next - run) / len), Quaternion.Euler(0f, 0f, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg));
+                    sr.transform.localScale = Vector3.one * ((full ? 1.12f + 0.12f * Mathf.Sin(Time.time * 18f - n) * charge : Mathf.Lerp(0.86f, 0.62f, u)) * (blind ? 0.8f : 1f)); next += gap;
+                }
+                run += len;
             }
+            for (int i = n; i < Blocks; i++) if (blocks[i].gameObject.activeSelf) blocks[i].gameObject.SetActive(false);
+
+            bool mark = lands && !blind; if (cross.gameObject.activeSelf != mark) cross.gameObject.SetActive(mark);
+            if (mark) { cross.transform.position = land; cross.transform.localScale = Vector3.one * (charging ? 0.78f + 0.12f * charge + (victim != null ? 0.12f * Mathf.Sin(Time.time * 14f) : 0f) : 0.55f); cross.color = new Color(1f, 1f, 1f, charging ? 1f : 0.6f); }
+            if (charging && !blind) Opine(victim); else { phrase = ""; }
+            TestLanding = land; TestLands = lands; TestPhrase = phrase;
         }
 
-        /// <summary>¿Hay algún collider (que no sea de nuestra propia rata) entre a y b?</summary>
-        private bool SegmentBlocked(Vector2 a, Vector2 b)
+        /// <summary>El vuelo, con el viento del arma, hasta lo primero que toque.</summary>
+        private void Fly(out NetworkHealth victim)
         {
-            var filter = new ContactFilter2D();
-            filter.NoFilter();            // todas las capas...
-            filter.useTriggers = false;   // ...pero sin triggers
-            int n = Physics2D.Linecast(a, b, filter, segmentHits);
-            for (int k = 0; k < n; k++)
+            victim = null; lands = false; path.Clear(); start = firePoint.position; Vector2 p = start, v = dir * force, g = new(NetworkTurnManager.WindAcceleration * wind, Physics2D.gravity.y); path.Add(p);
+            var sea = Ratms.World.WaterDeathZone.Current; float bottom = sea != null ? sea.SurfaceY : start.y - 40f;
+            for (int i = 0; i < Steps; i++)
             {
-                var c = segmentHits[k].collider;
-                if (c == null || c.isTrigger) continue;
-                if (ownerRoot != null && c.transform.IsChildOf(ownerRoot)) continue;
-                return true;
+                Vector2 q = p + v * Dt + g * (0.5f * Dt * Dt); v += g * Dt;
+                if (Blocked(p, q, out var hit)) { path.Add(hit.point); land = hit.point; lands = true; victim = hit.collider.GetComponentInParent<NetworkHealth>(); return; }
+                path.Add(q); p = q; if (p.y < bottom) { land = p; lands = sea != null; return; }
             }
+        }
+        private bool Blocked(Vector2 a, Vector2 b, out RaycastHit2D hit)
+        {
+            var filter = new ContactFilter2D(); filter.NoFilter(); filter.useTriggers = false; hit = default;
+            int n = Physics2D.Linecast(a, b, filter, segmentHits);
+            for (int k = 0; k < n; k++) { var c = segmentHits[k].collider; if (c == null || c.isTrigger || ownerRoot != null && c.transform.IsChildOf(ownerRoot)) continue; hit = segmentHits[k]; return true; }
             return false;
         }
 
-        private void SetAllActive(bool active)
+        // ================================================================= el general opina
+        private static readonly string[] Bury = { "ENTIERRO AQUÍ", "RESERVA DE NICHO", "QUE AVISEN A SU MADRE" }, Own = { "ESA ES DE LAS NUESTRAS", "FUEGO AMIGO, DICE" }, Near = { "CASI, GENERAL", "SUSTO GARANTIZADO" }, Suicide = { "ESTO ES SUICIDIO", "ADIÓS, MUNDO CRUEL" },
+            Short = { "CORTO, COMO SIEMPRE", "MÁS BRÍO, SOLDADO" }, Far = { "MATA A UNA VACA", "SE HA PASADO TRES PUEBLOS" }, Sea = { "A DAR DE COMER A LOS PECES", "TOCADO Y HUNDIDO, PERO TÚ" }, Away = { "ESO YA ES OTRO PAÍS", "CORREO INTERNACIONAL" }, Nobody = { "AQUÍ NO HAY NADIE", "GUERRA A LAS PIEDRAS" };
+        /// <summary>Todas (para comprobar que están traducidas).</summary>
+        public static IEnumerable<string> AllPhrases() { foreach (var a in new[] { Bury, Own, Near, Suicide, Short, Far, Sea, Away, Nobody }) foreach (var s in a) yield return s; }
+
+        private void Opine(NetworkHealth victim)
         {
-            foreach (var d in dots)
-                if (d != null) d.gameObject.SetActive(active);
+            if (Time.time < phraseAt) return;   // que dé tiempo a leerlo mientras carga
+            string[] say; bool red = false; Vector2 me = ownerHealth != null ? ownerHealth.BodyCenter : start; int team = ownerMove != null ? ownerMove.TeamIndex.Value : -1;
+            var sea = Ratms.World.WaterDeathZone.Current; var t = Ratms.World.DestructibleTerrain.First; NetworkHealth foe = null; float best = 1e9f, near = 1e9f;
+            foreach (var m in NetworkPlayerMovement.All)
+            {
+                if (m == null || m.Health == null || m == ownerMove || m.Health.IsDead.Value || !m.gameObject.activeInHierarchy || m.TeamIndex.Value == team) continue;
+                float dx = (m.Health.BodyCenter.x - me.x) * Mathf.Sign(dir.x); near = Mathf.Min(near, Vector2.Distance(m.Health.BodyCenter, land)); if (dx > 0f && dx < best) { best = dx; foe = m.Health; }
+            }
+            bool outside = !lands || t != null && (land.x < t.transform.position.x || land.x > t.transform.position.x + t.WorldSize.x);
+            if (outside) say = Away;
+            else if (victim != null && !victim.IsDead.Value) { bool ours = victim.TryGetComponent<NetworkPlayerMovement>(out var vm) && vm.TeamIndex.Value == team; say = ours ? Own : Bury; red = !ours; }
+            else if (Vector2.Distance(land, me) < 1.5f) say = Suicide;
+            else if (near < 1.3f) say = Near;
+            else if (sea != null && land.y < sea.SurfaceY + 0.1f) say = Sea;
+            else if (foe == null) say = Nobody;
+            else say = Mathf.Abs(land.x - me.x) < best ? Short : Far;
+            string s = say[phraseSeed % say.Length]; if (s == phrase) return; phrase = s; phraseRed = red; phraseAt = Time.time + 0.22f;
+        }
+
+        private static GUIStyle letters; private static readonly Color Ink = new Color32(23, 17, 15, 255), Cream = new Color32(255, 250, 240, 255), Red = new Color32(210, 58, 44, 255);
+        private void OnGUI()
+        {
+            if (!visible || Event.current.type != EventType.Repaint || Camera.main == null || firePoint == null) return;
+            letters ??= new GUIStyle(); letters.font = Ratms.UI.Flat.Heavy.font; letters.alignment = TextAnchor.MiddleCenter; letters.clipping = TextClipping.Overflow;
+            var cam = Camera.main; float s = Mathf.Max(0.6f, Screen.height / 1080f); Vector2 me = ownerHealth != null ? ownerHealth.BodyCenter : start; Vector3 at = cam.WorldToScreenPoint(me + new Vector2(-Mathf.Sign(dir.x) * 1.05f, 0.3f));
+            Vector2 a = new(at.x, Screen.height - at.y); Outlined(a, Mathf.RoundToInt(angle) + "°", 34f * s, Cream);
+            if (charge >= 0f) Outlined(a + Vector2.down * (42f + 8f * charge) * s, Mathf.RoundToInt(charge * 100f).ToString(), (38f + 18f * charge) * s, charge > 0.9f ? Red : Cream);
+            if (phrase.Length == 0) return;
+            string say = Ratms.UI.Loc.T(phrase); letters.fontSize = Mathf.RoundToInt(22f * s); var size = letters.CalcSize(new GUIContent(say)); float w = size.x + 18f * s, h = 32f * s;
+            Vector3 l = cam.WorldToScreenPoint(land); Vector2 c = new(Mathf.Clamp(l.x, w * 0.5f + 8f, Screen.width - w * 0.5f - 8f), Mathf.Clamp(Screen.height - l.y + 40f * s, h, Screen.height - 150f * s));
+            var was = GUI.matrix; GUIUtility.RotateAroundPivot(-2.5f, c); Box(new Rect(c.x - w * 0.5f - 3f * s, c.y - h * 0.5f - 3f * s, w + 6f * s, h + 6f * s), Ink); Box(new Rect(c.x - w * 0.5f, c.y - h * 0.5f, w, h), phraseRed ? Red : Cream);
+            letters.normal.textColor = phraseRed ? Cream : Ink; GUI.Label(new Rect(c.x - w * 0.5f, c.y - h * 0.5f, w, h), say, letters); GUI.matrix = was;
+        }
+        private static void Box(Rect r, Color c) { var k = GUI.color; GUI.color = c; GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = k; }
+        private static void Outlined(Vector2 at, string t, float size, Color c)
+        {
+            letters.fontSize = Mathf.RoundToInt(size); float o = Mathf.Max(1.5f, size * 0.09f); var r = new Rect(at.x - 100f, at.y - 40f, 200f, 80f); letters.normal.textColor = Ink;
+            for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4f; GUI.Label(new Rect(r.x + Mathf.Cos(a) * o, r.y + Mathf.Sin(a) * o, r.width, r.height), t, letters); }
+            letters.normal.textColor = c; GUI.Label(r, t, letters);
         }
     }
 }

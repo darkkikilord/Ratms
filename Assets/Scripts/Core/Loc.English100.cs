@@ -57,6 +57,12 @@ namespace Ratms.UI
             ("ESPACIO la suelta: no explota. Corre dejando un reguero de gas venenoso por todo el camino.", "SPACE releases it: it doesn't explode. It runs leaving a trail of poison gas all the way."),
             ("ESPACIO suelta nueve ratas en tromba: pisan poco, pero se llevan a la gente por delante. Ideal cerca del agua.", "SPACE lets out nine rats at full speed: they barely hurt, but they sweep people away. Great near water."),
             // 0.99.22
+            // 0.99.24
+            ("ENTIERRO AQUÍ", "BURIAL HERE"), ("RESERVA DE NICHO", "PLOT RESERVED"), ("QUE AVISEN A SU MADRE", "SOMEONE TELL HER MOTHER"), ("ESA ES DE LAS NUESTRAS", "THAT ONE'S OURS"), ("FUEGO AMIGO, DICE", "FRIENDLY FIRE, SHE SAYS"),
+            ("CASI, GENERAL", "CLOSE, GENERAL"), ("SUSTO GARANTIZADO", "SCARE GUARANTEED"), ("ESTO ES SUICIDIO", "THIS IS SUICIDE"), ("ADIÓS, MUNDO CRUEL", "GOODBYE, CRUEL WORLD"), ("CORTO, COMO SIEMPRE", "SHORT, AS USUAL"), ("MÁS BRÍO, SOLDADO", "PUT YOUR BACK INTO IT"),
+            ("MATA A UNA VACA", "KILLS A COW"), ("SE HA PASADO TRES PUEBLOS", "THREE VILLAGES TOO FAR"), ("A DAR DE COMER A LOS PECES", "FEEDING THE FISH"), ("TOCADO Y HUNDIDO, PERO TÚ", "HIT AND SUNK, BUT YOU"), ("ESO YA ES OTRO PAÍS", "THAT'S ANOTHER COUNTRY"), ("CORREO INTERNACIONAL", "INTERNATIONAL MAIL"),
+            ("AQUÍ NO HAY NADIE", "NOBODY HERE"), ("GUERRA A LAS PIEDRAS", "WAR ON ROCKS"), ("clic", "click"),
+            ("W/S apunta. Mantén ESPACIO para lanzarla. Se pega a una rata y lleva la cuenta de los turnos que le quedan. ¡Pásasela a otra tocándola!", "W/S to aim. Hold SPACE to throw it. It sticks to a rat and counts down the turns left. Pass it on by touching someone!"),
             ("¡CLAVADA!", "PINNED!"), ("¡Ñññg!", "Nnngh!"), ("¡Casi, casi!", "Almost!"), ("¡Suelta!", "Let go!"), ("¡POR LA ESPALDA!", "BACKSTAB!"),
         };
     }

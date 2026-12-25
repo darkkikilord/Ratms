@@ -804,7 +804,7 @@ namespace Ratms.Networking
             inputX = TestInputX ?? Ratms.UI.Controls.Horizontal;   // 0.30: teclas reasignables
             if (Chaos.On(ChaosMod.Reversed)) inputX = -inputX;   // 0.84: modo Caos
             if (Lured) inputX = LureInput();   // ¡huele a queso! no hay quien la pare
-            if (Glued.Value || Pinned.Value) inputX = 0f;      // 0.50: pegada al suelo (lanzapegamento)
+            if (Glued.Value || Pinned.Value || Rooted) inputX = 0f;      // 0.50: pegada al suelo (lanzapegamento)
 
             // Salto — acepta W o la flecha arriba (lo que cada quien prefiera).
             // ESPACIO se queda reservado para disparar.
@@ -838,7 +838,7 @@ namespace Ratms.Networking
             // Salto: SOLO Flecha Arriba. W queda libre para apuntar arriba.
             bool jumpKeyDown = Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.Jump) || ConsumeTestJump();
             if (jumpKeyDown && PinnedTug()) jumpKeyDown = false;   // 0.99.22
-            if (jumpKeyDown && GluedBlocksJump()) jumpKeyDown = false;   // 0.50
+            if (jumpKeyDown && (Rooted || GluedBlocksJump())) jumpKeyDown = false;   // 0.50
 
             // Colgando de la cuerda: la flecha arriba la SUELTA (no salta).
             if (rope != null && rope.IsAttached)

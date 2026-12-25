@@ -161,27 +161,27 @@ namespace Ratms.Networking
         private readonly Dictionary<ulong, float> limpetPassCooldown = new();
         private float nextLimpetCheck;
 
-        /// <summary>(Servidor) Le pega una lapa que explotará dentro de <paramref name="turns"/> turnos (nadie lo sabe).</summary>
+        /// <summary>(Servidor) Le pega una lapa que explotará dentro de <paramref name="turns"/> turnos (lo pone en su pantalla).</summary>
         public void AttachLimpetServer(NetworkPlayerMovement rat, int turns)
         {
             if (!IsServer || rat == null) return;
             rat.HasLimpet.Value = true;
-            limpetTurns[rat.NetworkObjectId] = Mathf.Max(1, turns);
+            limpetTurns[rat.NetworkObjectId] = Mathf.Max(1, turns); rat.LimpetTurns.Value = (byte)Mathf.Max(1, turns);
             limpetPassCooldown[rat.NetworkObjectId] = Time.time + 1.2f;
             var h = rat.GetComponent<NetworkHealth>();
             LimpetFxClientRpc(h != null ? h.BodyCenter : (Vector2)rat.transform.position, 0);
         }
 
-        /// <summary>(Servidor) Al acabar cada turno: las lapas cuentan (en secreto) y alguna revienta.</summary>
+        /// <summary>(Servidor) Al acabar cada turno: las lapas cuentan y alguna revienta.</summary>
         partial void LimpetOnTurnEnd()
         {
             var ids = new List<ulong>(limpetTurns.Keys);
             foreach (var id in ids)
             {
                 int left = limpetTurns[id] - 1;
-                if (left > 0) { limpetTurns[id] = left; continue; }
-                limpetTurns.Remove(id);
                 var rat = FindRat(id);
+                if (left > 0) { limpetTurns[id] = left; if (rat != null) rat.LimpetTurns.Value = (byte)left; continue; }   // 0.99.24: a la vista
+                limpetTurns.Remove(id);
                 if (rat == null) continue;
                 rat.HasLimpet.Value = false;
                 var h = rat.GetComponent<NetworkHealth>();
@@ -218,7 +218,7 @@ namespace Ratms.Networking
                     int left = limpetTurns[id];
                     limpetTurns.Remove(id);
                     rat.HasLimpet.Value = false;
-                    other.HasLimpet.Value = true;
+                    other.HasLimpet.Value = true; other.LimpetTurns.Value = (byte)left;
                     limpetTurns[other.NetworkObjectId] = left;
                     limpetPassCooldown[other.NetworkObjectId] = Time.time + 1.5f;
                     LimpetFxClientRpc(oh.BodyCenter, 1);
@@ -237,7 +237,7 @@ namespace Ratms.Networking
         }
 
         /// <summary>SOLO PRUEBAS: que a la lapa le queden tantos turnos (si no, revienta al azar).</summary>
-        public void TestLimpetTurns(NetworkPlayerMovement rat, int turns) { if (IsServer && limpetTurns.ContainsKey(rat.NetworkObjectId)) limpetTurns[rat.NetworkObjectId] = turns; }
+        public void TestLimpetTurns(NetworkPlayerMovement rat, int turns) { if (IsServer && limpetTurns.ContainsKey(rat.NetworkObjectId)) { limpetTurns[rat.NetworkObjectId] = turns; rat.LimpetTurns.Value = (byte)turns; } }
 
         private void LimpetBoom(Vector2 at)
         {

@@ -236,7 +236,7 @@ namespace Ratms.Testing
             yield return prepare("pasarela", 0f);
             Vector2 gp = me.BodyCenter + new Vector2(rat.FacingRight ? 3.5f : -3.5f, 2.2f);
             yield return Click(WeaponsMenuUI.WeaponId.Girder, gp);
-            yield return new WaitForSeconds(0.8f);
+            yield return new WaitForSeconds(1.5f);
             yield return Capture("A14_pasarela");
             Check($"Pasarela → sólido en el sitio: {DestructibleTerrain.IsSolidAtWorld(gp)}", DestructibleTerrain.IsSolidAtWorld(gp), "Pasarela: no aparece");
 

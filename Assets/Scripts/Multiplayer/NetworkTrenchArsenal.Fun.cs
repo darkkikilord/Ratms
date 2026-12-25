@@ -35,7 +35,7 @@ namespace Ratms.Networking
             W.GrowRay => WeaponArt.RayGun(true),
             W.RatCannon => WeaponArt.RatCannonIcon(),
             W.Plunger => WeaponArt.Plunger(),
-            W.Limpet => WeaponArt.Limpet(false),
+            W.Limpet => GadgetArt.Limpet(0, false, 0),
             W.MysteryBox => WeaponArt.MysteryBox(),
             W.HeliGrenade or W.HeliGun or W.Moab => WeaponArt.Radio(),
             W.Worm => WeaponArt.WormThumper(),

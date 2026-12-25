@@ -282,6 +282,15 @@ namespace Ratms.Networking
             var tm = NetworkTurnManager.Instance;
             if (tm != null && !tm.CanAct(rpcParams.Receive.SenderClientId, NetworkObjectId)) return;
 
+            StartCoroutine(SwingRoutine(dir));
+        }
+
+        /// <summary>Lo que tarda en coger impulso.</summary>
+        public const float WindUp = 0.17f;
+        private IEnumerator SwingRoutine(Vector2 dir)
+        {
+            WindUpClientRpc(dir); yield return new WaitForSeconds(WindUp);   // 0.99.24
+            if (ownHealth != null && ownHealth.IsDead.Value) yield break;
             // Desde el CUERPO de la rata (el pivote del prefab está bajo el suelo).
             Vector2 origin = ownHealth != null ? ownHealth.BodyCenter : (Vector2)transform.position;
             Vector2 center = origin + dir * reach;
@@ -306,7 +315,7 @@ namespace Ratms.Networking
             }
 
             Debug.Log($"[NetworkBat] Golpe en ({center.x:0.00},{center.y:0.00}) r={hitRadius} → {hits.Length} colliders, {victims} ratas alcanzadas");
-            SwingFxClientRpc(center, victims > 0);
+            SwingFxClientRpc(center, victims > 0, dir);
 
             // Si has dado a alguien, acortamos tu fin de turno a lo justo para
             // ver volar a la víctima (el fallback largo es para cuando fallas).
@@ -315,10 +324,24 @@ namespace Ratms.Networking
         }
 
         [ClientRpc]
-        private void SwingFxClientRpc(Vector2 at, bool hitSomething)
+        private void WindUpClientRpc(Vector2 dir)
         {
             if (swingRoutine != null) StopCoroutine(swingRoutine);
-            swingRoutine = StartCoroutine(SwingAnim());
+            swingRoutine = StartCoroutine(BackAnim()); if (TryGetComponent<RatAppearance>(out var look)) look.DoMove(RatAppearance.Move.BatBack, WindUp, dir);
+        }
+        private IEnumerator BackAnim()
+        {
+            for (float t = 0f; t < 0.6f; t += Time.deltaTime) { float k = Mathf.Clamp01(t / WindUp); swingOffset = swingArc * 0.95f * (1f - (1f - k) * (1f - k)); yield return null; }
+            swingOffset = 0f; swingRoutine = null;
+        }
+
+        [ClientRpc]
+        private void SwingFxClientRpc(Vector2 at, bool hitSomething, Vector2 dir)
+        {
+            if (swingRoutine != null) StopCoroutine(swingRoutine);
+            swingRoutine = StartCoroutine(SwingAnim(!hitSomething));
+            if (TryGetComponent<RatAppearance>(out var look)) look.DoMove(hitSomething ? RatAppearance.Move.BatHit : RatAppearance.Move.BatMiss, hitSomething ? 0.55f : 0.6f, dir);
+            if (movement != null) { float a = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg, s = dir.x >= 0f ? 1f : -1f; Fx.SwingArc(movement.HandPosition, a + s * swingArc * 0.9f, a - s * swingArc * 0.6f, 0.62f); }
 
             Sfx.Play(hitSomething ? Sfx.Id.Wood : Sfx.Id.Swish); if (hitSomething) Sfx.Play(Sfx.Id.Flesh, 0.7f);
             if (hitSomething)
@@ -334,16 +357,12 @@ namespace Ratms.Networking
             }
         }
 
-        private IEnumerator SwingAnim()
+        private IEnumerator SwingAnim(bool missed)
         {
-            float t = 0f;
-            while (t < swingSeconds)
-            {
-                t += Time.deltaTime;
-                float k = Mathf.Clamp01(t / swingSeconds);
-                swingOffset = Mathf.Lerp(swingArc * 0.5f, -swingArc * 0.5f, 1f - (1f - k) * (1f - k));
-                yield return null;
-            }
+            // Barrido, se pasa de largo y vuelve a su sitio (si no le da a nadie, da vueltas con él)
+            for (float t = 0f; t < swingSeconds * 0.75f; t += Time.deltaTime) { float k = Mathf.Clamp01(t / (swingSeconds * 0.75f)); swingOffset = Mathf.Lerp(swingArc * 0.95f, -swingArc * 0.65f, 1f - (1f - k) * (1f - k) * (1f - k)); yield return null; }
+            float hold = missed ? 0.42f : 0.2f; for (float t = 0f; t < hold; t += Time.deltaTime) { swingOffset = -swingArc * 0.65f - (missed ? 720f * t / hold : 10f * Mathf.Sin(t * 30f)); yield return null; }
+            for (float t = 0f; t < 0.16f; t += Time.deltaTime) { swingOffset = Mathf.Lerp(-swingArc * 0.65f, 0f, Mathf.SmoothStep(0f, 1f, t / 0.16f)); yield return null; }
             swingOffset = 0f;
             swingRoutine = null;
         }

@@ -212,6 +212,7 @@ namespace Ratms.Networking
                     if (id == WeaponsMenuUI.WeaponId.Sandbags || id == WeaponsMenuUI.WeaponId.Girder)
                     {
                         bool girder = id == WeaponsMenuUI.WeaponId.Girder;
+                        if (!girder) p = Settle(p.Value);   // 0.99.24: los sacos no flotan
                         if (!SandbagSpotOk(p.Value, girder)) { WorldDamagePopup.SpawnImpact(p.Value, "¡Ahí no cabe!", new Color(1f, 0.6f, 0.4f)); return false; }
                         SandbagsServerRpc(p.Value, girder);
                         endTurnIn = 1.5f;
@@ -314,8 +315,11 @@ namespace Ratms.Networking
                 heldSr.flipY = false;
                 heldSr.flipX = fwd.x < 0f;
             }
+            if (bodyLook == null) bodyLook = GetComponent<RatAppearance>();
+            if (bodyLook != null && (id == WeaponsMenuUI.WeaponId.Bayonet || id == WeaponsMenuUI.WeaponId.Shovel)) { held.position += (Vector3)(fwd * bodyLook.ThrustNow); if (id == WeaponsMenuUI.WeaponId.Shovel) held.rotation *= Quaternion.Euler(0f, 0f, bodyLook.DigAngle); }   // 0.99.24
             WeaponFeel.Held(movement, heldSr, id);   // 1.0
         }
+        private RatAppearance bodyLook;
 
         private void UpdateReticle(bool show)
         {
@@ -367,7 +371,7 @@ namespace Ratms.Networking
             if (dots != null && mine && UsesTrajectory(id))
             {
                 Vector2 dir = movement.WeaponForwardPublic;
-                dots.Show(charging ? Mathf.Max(0.5f, force) : MaxForce(id) * 0.5f, dir);
+                dots.Show(charging ? Mathf.Max(0.5f, force) : MaxForce(id) * 0.5f, dir, WindOf(id), charging ? force / MaxForce(id) : -1f);
             }
             else if (dots != null && IsOwner && UsesTrajectory(id)) dots.Hide();   // ya disparada o fuera de turno
 
@@ -393,6 +397,7 @@ namespace Ratms.Networking
             {
                 if (sandbagGhost == null) sandbagGhost = MakeGhost();
                 Vector2 p = Camera.main.ScreenToWorldPoint(Ratms.UI.ScreenPointer.Screen);
+                if (!girderG) p = Settle(p);
                 sandbagGhost.enabled = true;
                 sandbagGhost.transform.position = new Vector3(p.x, p.y, -1f);
                 sandbagGhost.transform.localScale = girderG ? new Vector3(GirderW, GirderH, 1f) : new Vector3(sandbagW, sandbagH, 1f);
@@ -576,8 +581,7 @@ namespace Ratms.Networking
         private void SandbagsServerRpc(Vector2 at, bool girder = false, ServerRpcParams rpc = default)
         {
             if (!CanAct(rpc) || !SandbagSpotOk(at, girder)) return;
-            NetworkDestructibleTerrain.Instance?.ServerSandbags(at, girder ? GirderW : sandbagW, girder ? GirderH : sandbagH);
-            FxClientRpc(3, at, Vector2.up);
+            var land = NetworkDestructibleTerrain.Instance; if (land != null) land.StartCoroutine(BuildRoutine(land, at, girder)); BuildClientRpc(at, girder);   // 0.99.24
         }
 
         [ServerRpc]
@@ -620,7 +624,14 @@ namespace Ratms.Networking
         private void BayonetServerRpc(Vector2 dir, ServerRpcParams rpc = default)
         {
             if (!CanAct(rpc)) return;
-            dir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right;
+            StartCoroutine(BayonetRoutine(dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right));
+        }
+
+        private IEnumerator BayonetRoutine(Vector2 dir)
+        {
+            MoveClientRpc((byte)RatAppearance.Move.StabBack, StabBack, dir); yield return new WaitForSeconds(StabBack);   // 0.99.24: coge impulso
+            if (ownHealth != null && ownHealth.IsDead.Value) yield break;
+            MoveClientRpc((byte)RatAppearance.Move.Stab, 0.4f, dir);
             Vector2 body = ownHealth != null ? ownHealth.BodyCenter : (Vector2)transform.position;
             Vector2 center = body + dir * bayonetReach;
             var done = new HashSet<NetworkHealth>();
@@ -654,18 +665,6 @@ namespace Ratms.Networking
             if (!CanAct(rpc)) return;
             dir = dir.sqrMagnitude > 0.001f ? dir.normalized : Vector2.right;
             StartCoroutine(DigRoutine(dir));
-        }
-
-        private IEnumerator DigRoutine(Vector2 dir)
-        {
-            Vector2 start = ownHealth != null ? ownHealth.BodyCenter : (Vector2)transform.position;
-            for (int i = 1; i <= 9; i++)
-            {
-                Vector2 p = start + dir * (0.45f * i);
-                NetworkDestructibleTerrain.Instance?.ServerDig(p, 0.62f);
-                FxClientRpc(2, p, dir);
-                yield return new WaitForSeconds(0.09f);
-            }
         }
 
         // ==============================================================
@@ -723,35 +722,8 @@ namespace Ratms.Networking
                     FxClientRpc(5, Hand(dir), dir);
                     break;
                 }
-                case WeaponsMenuUI.WeaponId.FirePunch:
-                case WeaponsMenuUI.WeaponId.Prod:
-                {
-                    bool punch = (WeaponsMenuUI.WeaponId)weapon == WeaponsMenuUI.WeaponId.FirePunch;
-                    Vector2 center = body + new Vector2(dir.x >= 0f ? 0.55f : -0.55f, punch ? 0.2f : 0f);
-                    var done = new HashSet<NetworkHealth>();
-                    foreach (var c in Physics2D.OverlapCircleAll(center, 0.6f))
-                    {
-                        var nh = c != null ? c.GetComponentInParent<NetworkHealth>() : null;
-                        if (nh == null || nh == ownHealth || nh.IsDead.Value || !done.Add(nh)) continue;
-                        float side = Mathf.Sign(nh.BodyCenter.x - body.x);
-                        if (punch)
-                        {
-                            nh.ApplyDamageServer(Mathf.RoundToInt(30 * melee), nh.BodyCenter, DamageType.Melee, body, DamageCause.Puno);
-                            nh.ApplyKnockbackClientRpc(new Vector2(side * 2.5f, 12f), 0.6f);
-                            FireSystem.ServerIgnite(nh.BodyCenter, Vector2.up, 0.6f, 3, 2f, 3f);
-                        }
-                        else
-                        {
-                            nh.ApplyDamageServer(Mathf.Max(1, Mathf.RoundToInt(3 * melee)), nh.BodyCenter, DamageType.Melee, body, DamageCause.Picana);
-                            nh.ApplyKnockbackClientRpc(new Vector2(side * 8f, 2.5f), 0.5f);
-                        }
-                    }
-                    if (!punch) { NetworkTurnManager.Instance?.ServerShock(center); NetworkTurnManager.Instance?.ServerSpark(center, 0.3f); }   // 0.99.21
-                    if (punch) HopClientRpc(9f);
-                    FxClientRpc(punch ? (byte)6 : (byte)1, center, dir);
-                    if (done.Count > 0 && movement != null) movement.ShortenEndTurnClientRpc(2f);
-                    break;
-                }
+                case WeaponsMenuUI.WeaponId.FirePunch: StartCoroutine(PunchRoutine(dir)); break;   // 0.99.24: se agacha antes
+                case WeaponsMenuUI.WeaponId.Prod: CloseHit(false, dir, body, melee); break;
                 case WeaponsMenuUI.WeaponId.Kamikaze:
                     BlastServer(body, 3f, 60, Push.Kamikaze, ownHealth);
                     if (ownHealth != null && !ownHealth.IsDead.Value) ownHealth.ApplyDamageServer(9999, body, DamageType.Explosion, body);
@@ -806,6 +778,34 @@ namespace Ratms.Networking
                     StartCoroutine(MeteorRoutine());
                     break;
             }
+        }
+
+        /// <summary>(Servidor) El golpe del puño de fuego o de la picana.</summary>
+        private void CloseHit(bool punch, Vector2 dir, Vector2 body, float melee)
+        {
+            Vector2 center = body + new Vector2(dir.x >= 0f ? 0.55f : -0.55f, punch ? 0.2f : 0f);
+            var done = new HashSet<NetworkHealth>();
+            foreach (var c in Physics2D.OverlapCircleAll(center, 0.6f))
+            {
+                var nh = c != null ? c.GetComponentInParent<NetworkHealth>() : null;
+                if (nh == null || nh == ownHealth || nh.IsDead.Value || !done.Add(nh)) continue;
+                float side = Mathf.Sign(nh.BodyCenter.x - body.x);
+                if (punch)
+                {
+                    nh.ApplyDamageServer(Mathf.RoundToInt(30 * melee), nh.BodyCenter, DamageType.Melee, body, DamageCause.Puno);
+                    nh.ApplyKnockbackClientRpc(new Vector2(side * 2.5f, 12f), 0.6f);
+                    StartCoroutine(LateFire(nh.BodyCenter));   // 0.99.24: arde donde estaba, cuando ya va por los aires (si le prende encima, le corta el vuelo)
+                }
+                else
+                {
+                    nh.ApplyDamageServer(Mathf.Max(1, Mathf.RoundToInt(3 * melee)), nh.BodyCenter, DamageType.Melee, body, DamageCause.Picana);
+                    nh.ApplyKnockbackClientRpc(new Vector2(side * 8f, 2.5f), 0.5f);
+                }
+            }
+            if (!punch) { NetworkTurnManager.Instance?.ServerShock(center); NetworkTurnManager.Instance?.ServerSpark(center, 0.3f); }   // 0.99.21
+            if (punch) HopClientRpc(9f);
+            FxClientRpc(punch ? (byte)6 : (byte)1, center, dir);
+            if (done.Count > 0 && movement != null) movement.ShortenEndTurnClientRpc(2f);
         }
 
         private IEnumerator PistolRoutine(Vector2 dir)

@@ -123,6 +123,18 @@ namespace Ratms.Networking
         //  LAPA (la lleva en la espalda)
         // ==============================================================
         public readonly NetworkVariable<bool> HasLimpet = new(false);
+        /// <summary>0.99.24: turnos que le quedan a la lapa que lleva (lo pone en su pantallita).</summary>
+        public readonly NetworkVariable<byte> LimpetTurns = new(0);
+        private float rootedUntil, nextLimpetBeep;
+        /// <summary>0.99.24 (Dueño) ha pisado una mina: ni un paso.</summary>
+        public bool Rooted => Time.time < rootedUntil;
+        /// <summary>«Clic»: se queda clavada y con cara de saberlo.</summary>
+        [ClientRpc]
+        public void RootClientRpc(float seconds)
+        {
+            rootedUntil = Time.time + seconds; if (TryGetComponent<RatAppearance>(out var look)) look.Dread(seconds);
+            if (IsOwner && rb != null) { Unpark(); rb.linearVelocity = new Vector2(0f, Mathf.Min(0f, rb.linearVelocity.y)); }
+        }
         private SpriteRenderer limpetSr;
         private float limpetBlink;
 
@@ -229,10 +241,13 @@ namespace Ratms.Networking
                 if (limpet && health != null)
                 {
                     limpetBlink += Time.deltaTime;
-                    limpetSr.sprite = WeaponArt.Limpet((int)(limpetBlink * 2.5f) % 2 == 0);
+                    int left = Mathf.Max(1, LimpetTurns.Value); float hurry = left == 1 ? 7f : left == 2 ? 3.6f : 2f; bool lit = Mathf.Repeat(limpetBlink * hurry * 0.5f, 1f) < 0.5f;
+                    limpetSr.sprite = GadgetArt.Limpet((int)(limpetBlink * hurry), lit, left);   // 0.99.24
+                    if (lit) Ratms.World.GameLights.Add(limpetSr.transform.position, 1.2f, new Color(1f, 0.25f, 0.15f), 0.8f);
+                    if (left == 1 && Time.time >= nextLimpetBeep) { nextLimpetBeep = Time.time + 1.1f; Sfx.PlayPitched(Sfx.Id.Beep, 0.18f, 1.3f); }
                     float back = FacingRight ? -0.22f : 0.22f;
                     limpetSr.transform.position = new Vector3(health.BodyCenter.x + back * SizeMul.Value, health.BodyCenter.y + 0.12f * SizeMul.Value, 0f);
-                    limpetSr.transform.localScale = Vector3.one * Mathf.Max(0.6f, SizeMul.Value);
+                    limpetSr.transform.localScale = Vector3.one * (0.72f * Mathf.Max(0.7f, SizeMul.Value) * (1f + 0.05f * Mathf.Sin(limpetBlink * 9f)));
                 }
             }
         }

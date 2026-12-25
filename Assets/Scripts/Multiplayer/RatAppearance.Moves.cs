@@ -102,6 +102,7 @@ namespace Ratms.Networking
             if (sr == null) return;
             bool hang = HangTick(dt); if (hang && roll != Roll.None) { roll = Roll.None; rollAng = 0f; }
             RollTick(dt); if (hang || roll != Roll.None) return;
+            if (ArmsTick(dt)) return;   // 0.99.24
             float side = movement.FacingRight ? 1f : -1f, k = (Time.time - kickAt) / 0.32f;
             if (k < 1f) { float p = Mathf.Sin(k * Mathf.PI); sr.transform.rotation = Quaternion.Euler(0f, 0f, kickDir * 26f * p) * sr.transform.rotation; sr.transform.position += new Vector3(kickDir * 0.16f * p, 0.05f * p, 0f); }
             float c = Time.time - coughAt;

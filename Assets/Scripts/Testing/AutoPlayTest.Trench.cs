@@ -375,7 +375,7 @@ namespace Ratms.Testing
             Vector2 spot = rat.GetComponent<NetworkHealth>().BodyCenter + new Vector2(rat.FacingRight ? 3f : -3f, 1.5f);
             bool airBefore = !DestructibleTerrain.IsSolidAtWorld(spot);
             trench.TestClickTarget = spot;
-            yield return new WaitForSeconds(0.8f);
+            yield return new WaitForSeconds(1.5f); spot = NetworkTrenchArsenal.LastBuild;   // 0.99.24: caen al suelo
             yield return Capture("T11_sacos");
             Check($"Sacos → en el sitio elegido: antes aire {airBefore}, después sólido {DestructibleTerrain.IsSolidAtWorld(spot)}",
                   DestructibleTerrain.IsSolidAtWorld(spot), "Sacos: no aparecieron");

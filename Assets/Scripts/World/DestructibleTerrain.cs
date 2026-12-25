@@ -806,7 +806,7 @@ namespace Ratms.World
             var light = new Color32(196, 170, 118, 255);
             var mid = new Color32(170, 144, 96, 255);
             var dark = new Color32(110, 88, 56, 255);
-            const int bw = 14, bh = 8;
+            const int bw = 14, bh = 8; bool girder = worldW > 4f && worldW < 5f && worldH < 0.5f;   // 0.99.24: la pasarela es de hierro
             for (int y = y0; y <= y1; y++)
             {
                 int row = (y - y0) / bh, yy = (y - y0) % bh;
@@ -815,6 +815,7 @@ namespace Ratms.World
                 {
                     int idx = y * textureWidth + x;
                     if (IsSolidPixel(pixels[idx])) continue;
+                    if (girder) { pixels[idx] = Ratms.Networking.GadgetArt.GirderPixel(x - cx + hw, y - cy + hh, hw * 2 + 1, hh * 2 + 1); Built(x, y); continue; }
                     int xx = (x - x0 + shift) % bw;
                     // Esquinas redondeadas: un saco no es un ladrillo
                     bool corner = (xx == 0 || xx == bw - 1) && (yy == 0 || yy == bh - 1);
@@ -835,6 +836,7 @@ namespace Ratms.World
         {
             for (int i = s_all.Count - 1; i >= 0; i--)
                 if (s_all[i] != null) s_all[i].FillSandbags(center, worldW, worldH);
+            if (worldW > 4f && worldW < 5f && worldH < 0.5f) Ratms.Networking.GirderLegs.Add(center);   // 0.99.24: y tiene patas
         }
 
         public static void CarveAllAt(Vector2 worldPos, float worldRadius)

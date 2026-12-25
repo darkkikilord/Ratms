@@ -221,7 +221,7 @@ namespace Ratms.Networking
 
             Vector2 dir = AimDirection();
             float force = charging ? Mathf.Max(0.01f, currentForce) : previewForce;
-            trajectoryDots.Show(force, dir);
+            trajectoryDots.Show(force, dir, 0.25f, charging ? currentForce / Mathf.Max(0.01f, maxForce) : -1f);
         }
 
         // ==============================================================

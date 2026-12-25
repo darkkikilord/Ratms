@@ -64,6 +64,7 @@ namespace Ratms.UI
         }
 
         /// <summary>Traduce una frase (en español) al idioma actual.</summary>
+        public static bool TestHas(string es) => en.ContainsKey(es);
         public static string T(string es)
         {
             if (string.IsNullOrEmpty(es) || Current == Lang.Es) return es;

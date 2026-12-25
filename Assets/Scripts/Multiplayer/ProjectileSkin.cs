@@ -52,10 +52,12 @@ namespace Ratms.Networking
             else if (spinPerUnit != 0f)
                 angle -= d.x * spinPerUnit;   // rueda hacia donde va
             float q = Time.time - quiverAt;
-            art.rotation = Quaternion.Euler(0f, 0f, angle + (q < 1.1f ? Mathf.Sin(q * 70f) * 15f * (1f - q / 1.1f) * (1f - q / 1.1f) : 0f));
+            art.rotation = Quaternion.Euler(0f, 0f, angle + lean + (q < 1.1f ? Mathf.Sin(q * 70f) * 15f * (1f - q / 1.1f) * (1f - q / 1.1f) : 0f));
         }
 
         // ---- 0.99.22: flechas y bumeranes que no se pierden ----
+        /// <summary>0.99.24: inclinación de más (las que andan).</summary>
+        public float lean;
         private float turns, quiverAt = -10f;
         private static Material trailMat;
         public void TurnsPerSecond(float t) => turns = t;

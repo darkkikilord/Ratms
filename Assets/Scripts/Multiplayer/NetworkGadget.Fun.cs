@@ -138,7 +138,7 @@ namespace Ratms.Networking
         {
             if (limpetStuck || exploded) return;
             limpetStuck = true;
-            limpetTurnsLeft = Random.Range(1, 5);
+            limpetTurnsLeft = Random.Range(1, 5); turnsNet.Value = (byte)limpetTurnsLeft;
             rb.linearVelocity = Vector2.zero;
             rb.bodyType = RigidbodyType2D.Kinematic;
             if (myCols != null) foreach (var c in myCols) c.isTrigger = true;
@@ -165,7 +165,7 @@ namespace Ratms.Networking
             foreach (var g in live.ToArray())
             {
                 if (g == null || !g.IsSpawned || g.Type != Kind.Limpet || !g.limpetStuck || g.exploded) continue;
-                if (--g.limpetTurnsLeft > 0) continue;
+                if (--g.limpetTurnsLeft > 0) { g.turnsNet.Value = (byte)g.limpetTurnsLeft; continue; }
                 g.Explode(g.rb.position, 2.6f, 55, Push.Budget, big: true);
             }
         }
@@ -590,7 +590,7 @@ namespace Ratms.Networking
                 case Kind.Glue: s = WeaponArt.GlueBlob(); size = 1f; spin = 120f; return true;
                 case Kind.HornetNest: s = WeaponArt.HornetNest(); size = 1f; spin = 150f; return true;
                 case Kind.Swarm: s = WeaponArt.Bee(0); size = 1f; return true;
-                case Kind.Limpet: s = WeaponArt.Limpet(false); size = 1f; spin = 200f; return true;
+                case Kind.Limpet: s = GadgetArt.Limpet(0, false, 0); size = 0.8f; spin = 200f; return true;
             }
             return false;
         }
@@ -626,7 +626,7 @@ namespace Ratms.Networking
                     DrawSwarm();
                     break;
                 case Kind.Limpet:
-                    art.sprite = WeaponArt.Limpet((int)(Time.time * 2.5f) % 2 == 0);
+                    DrawLimpet();
                     break;
             }
         }

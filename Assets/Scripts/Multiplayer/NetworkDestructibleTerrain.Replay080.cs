@@ -120,6 +120,7 @@ namespace Ratms.Networking
                 case 5: DestructibleTerrain.FillRubbleAll(op.a, op.r, op.b, op.c); break;
                 case 8: if (t != null) t.Collapse(op.a, op.r, instant: true); break;   // 0.99.6
                 case 9: Quenched(t, op.i0, op.i1, op.i2, false); break;
+                case 10: DestructibleTerrain.FillMoundAll(op.a, op.b.x, op.b.y); break;   // 0.99.24
             }
         }
 
@@ -146,6 +147,14 @@ namespace Ratms.Networking
             t.FillLavaRock(a); t.FillLavaRock(b); t.FillLavaRock(c);
             LavaPools.Turned(a, live); LavaPools.Turned(b, false); LavaPools.Turned(c, false);
         }
+
+        /// <summary>0.99.24 (Servidor) Un montoncito de tierra suelta (lo que saca la pala).</summary>
+        public void ServerMound(Vector2 foot, float w, float h)
+        {
+            if (!IsServer) return;
+            Record(new TerrainOp { k = 10, a = foot, b = new Vector2(w, h) }); MoundClientRpc(foot, w, h);
+        }
+        [ClientRpc] private void MoundClientRpc(Vector2 foot, float w, float h) { if (!LiveOk) return; DestructibleTerrain.FillMoundAll(foot, w, h); Fx.Dust(foot + Vector2.up * h * 0.5f, Vector2.up, 8); }
 
         /// <summary>(Servidor) Mapa nuevo: el historial empieza de cero.</summary>
         private void ClearHistory() => history.Clear();

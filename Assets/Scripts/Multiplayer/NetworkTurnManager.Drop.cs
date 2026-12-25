@@ -8,10 +8,10 @@ using UnityEngine;
 namespace Ratms.Networking
 {
     /// <summary>
-    ///  1.0 — ENTRADA EN PARACAÍDAS. Antes del primer turno cada equipo cruza el mapa en su avioneta y suelta
-    ///  a sus ratas donde quiere. El servidor solo dice qué avioneta sale y cuándo; cada dueño mueve las suyas
-    ///  (<see cref="NetworkPlayerMovement.Drop"/>), como todo lo demás. Online van todas a la vez; en el mismo
-    ///  PC, una detrás de otra, que el teclado es uno. Si algo se tuerce, la rata aparece donde le tocaba.
+    ///  1.0 — ENTRADA EN PARACAÍDAS. Antes del primer turno un carguero cruza el mapa con todas las ratas
+    ///  dentro y cada jugador suelta a las suyas donde quiere. El servidor solo dice cuándo sale; cada dueño mueve las suyas
+    ///  (<see cref="NetworkPlayerMovement.Drop"/>), como todo lo demás. Primero caen a plomo (se
+    ///  va lejos y deprisa) y luego abren la lona, a mano o solas cerca del suelo. Si algo se tuerce, la rata aparece donde le tocaba.
     /// </summary>
     public partial class NetworkTurnManager
     {
@@ -28,23 +28,20 @@ namespace Ratms.Networking
         private IEnumerator DropRoutine()
         {
             yield return new WaitForSeconds(0.8f);
-            var order = teams.Where(t => !t.eliminated).Select(t => t.index).ToList();
-            bool shared = MatchRules.Mode == MatchMode.Local; float pass = shared && order.Count > 3 ? 7.5f : 10f;   // con muchos equipos en un PC, más ligeras
-            for (int i = 0; i < order.Count; i++)
-            {
-                DropPassClientRpc(order[i], i, NetworkManager.ServerTime.Time + (shared ? 0.3 : 0.3 + i * 0.7), pass, i % 2 == 0);
-                if (!shared && i < order.Count - 1) continue;
-                float end = Time.time + pass + MaxFall; yield return new WaitForSeconds(1.5f);
-                while (Time.time < end && NetworkPlayerMovement.All.Any(m => m != null && m.IsSpawned && !m.IsTestDummy && m.Drop.Value != 0 && (!shared || m.TeamIndex.Value == order[i]))) yield return null;
-                yield return new WaitForSeconds(shared ? 0.5f : 0.8f);
-            }
+            // 0.99.20: un avión para todos. Cuantas más ratas tenga que soltar una misma persona, más despacio cruza
+            int most = 1; foreach (var g in NetworkPlayerMovement.All.Where(m => m != null && m.IsSpawned && !m.IsTestDummy).GroupBy(m => m.OwnerClientId)) most = Mathf.Max(most, g.Count());
+            float pass = Mathf.Min(20f, 11f + most * 0.7f);
+            DropPassClientRpc(NetworkManager.ServerTime.Time + 0.4, pass, Random.value < 0.5f);
+            float end = Time.time + pass + MaxFall; yield return new WaitForSeconds(1.8f);
+            while (Time.time < end && NetworkPlayerMovement.All.Any(m => m != null && m.IsSpawned && !m.IsTestDummy && m.Drop.Value != 0)) yield return null;
+            yield return new WaitForSeconds(0.7f);
             DropOn.Value = false; DropEndClientRpc();
             yield return new WaitForSeconds(0.4f);
             if (!GameEnded.Value) AdvanceTurnServer();
         }
 
         [ClientRpc]
-        private void DropPassClientRpc(int team, int lane, double start, float seconds, bool right) => DropPlane.Launch(team, lane, start, seconds, right);
+        private void DropPassClientRpc(double start, float seconds, bool right) => DropPlane.Launch(start, seconds, right);
 
         [ClientRpc]
         private void DropEndClientRpc()

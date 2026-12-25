@@ -319,7 +319,7 @@ namespace Ratms.Networking
             if (swingRoutine != null) StopCoroutine(swingRoutine);
             swingRoutine = StartCoroutine(SwingAnim());
 
-            Sfx.Play(hitSomething ? Sfx.Id.Whack : Sfx.Id.Swish);
+            Sfx.Play(hitSomething ? Sfx.Id.Wood : Sfx.Id.Swish); if (hitSomething) Sfx.Play(Sfx.Id.Flesh, 0.7f);
             if (hitSomething)
             {
                 Fx.Impact(at, 1.2f);

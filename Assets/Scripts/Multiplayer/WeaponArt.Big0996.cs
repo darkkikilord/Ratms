@@ -43,16 +43,7 @@ namespace Ratms.Networking
             "oooooooo");
 
         /// <summary>Granada gorda del helicóptero, con banda roja.</summary>
-        public static Sprite HeliGrenade() => Make("heligrenade", new Vector2(4f, 4f), 32f,
-            "...oo...",
-            "..ommo..",
-            ".oTTTTo.",
-            "oTtTTTTo",
-            "orrrrrro",
-            "oTTTTTTo",
-            "oTTTTTTo",
-            ".oTTTTo.",
-            "..oooo..");
+        public static Sprite HeliGrenade() => Forged("heligranada", WeaponIcons.HeliGrenBig, 0.5f, 0.5f, 44f);
 
         /// <summary>Gancho y campanilla para llamar al gusano.</summary>
         /// <summary>1.0: la aspiradora y la caña (el dibujo bueno sale de <see cref="WeaponIcons"/>; esto da el tamaño).</summary>

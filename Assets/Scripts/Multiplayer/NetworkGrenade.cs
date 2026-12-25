@@ -135,7 +135,7 @@ namespace Ratms.Networking
 
         private void ApplyVariantSkin()
         {
-            if (Variant.Value == 1) ProjectileSkin.Apply(gameObject, WeaponArt.ClusterBomb(), 0.8f, faceVelocity: false, spinPerUnit: 120f);
+            if (Variant.Value == 1) ProjectileSkin.Apply(gameObject, WeaponArt.ClusterFly(), 1f, faceVelocity: false, spinPerUnit: 120f);
             else if (Variant.Value == 2) ProjectileSkin.Apply(gameObject, WeaponArt.Bomblet(), 0.8f, faceVelocity: false, spinPerUnit: 220f);
         }
         private float nextFuseSpark;

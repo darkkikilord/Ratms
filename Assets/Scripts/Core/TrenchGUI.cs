@@ -174,7 +174,7 @@ namespace Ratms.UI
             if (!clicked && focused && GUI.enabled && NavConfirm()) clicked = true;   // 0.96: ✕ / A con el foco del mando
             if (clicked)
             {
-                Sfx.Play(Sfx.Id.Whack, 0.25f, 0.15f);
+                Sfx.Play(Sfx.Id.Tap, 0.4f, 0.15f);
                 Sfx.Play(Sfx.Id.Click, 0.35f, 0.1f);
                 flashKey = key; flashAt = Time.unscaledTime;
             }

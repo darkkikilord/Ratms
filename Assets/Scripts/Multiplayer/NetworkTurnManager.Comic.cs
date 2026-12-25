@@ -11,7 +11,9 @@ namespace Ratms.Networking
     {
         private float comicAt = -1f;      // cuándo murió la rata del cómic de este turno (-1 = aún no hay)
         private float comicSeconds;
-        private readonly List<byte> comicBag = new();
+        private static readonly List<byte> comicBag = new();   // sigue de una partida a otra
+        private static int seenMask = -1;
+        private static int comicsSeen { get { if (seenMask < 0) seenMask = Career.TestMode ? 0 : PlayerPrefs.GetInt("comics_seen", 0); return seenMask; } set => seenMask = value; }
         /// <summary>La MOAB ya tiene su propio espectáculo: sin cómic encima del hongo.</summary>
         private bool noComic;
         /// <summary>SOLO PRUEBAS: el próximo cómic (None = al azar).</summary>
@@ -34,6 +36,9 @@ namespace Ratms.Networking
                 comicBag.RemoveAt(comicBag.Count - 1);
             }
             comicAt = Time.time;
+            // 0.99.20: los que ya han salido alguna vez, en versión corta
+            bool again = (comicsSeen & 1 << k) != 0; comicsSeen |= 1 << k; if (!Career.TestMode) PlayerPrefs.SetInt("comics_seen", comicsSeen);
+            if (again) k |= ComicHit.Again;
             comicSeconds = DeathReplay.Length(k) + 0.1f;
             if (InTransition.Value) transitionTimer = Mathf.Max(transitionTimer, comicSeconds + DeathReplay.Aftermath);
             return k;

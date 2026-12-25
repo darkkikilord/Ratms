@@ -110,7 +110,7 @@ namespace Ratms.UI
             var btn = img.gameObject.AddComponent<Button>();
             var txt = NewText("Texto", rt, label, 30f, Color.white, StencilTMP);
             Stretch(txt.rectTransform);
-            btn.onClick.AddListener(() => { Loc.Current = lang; Sfx.Play(Sfx.Id.Whack, 0.3f, 0.1f); });
+            btn.onClick.AddListener(() => { Loc.Current = lang; Sfx.Play(Sfx.Id.Tap, 0.48f, 0.1f); });
             var mark = img.gameObject.AddComponent<LangMark>();
             mark.lang = lang;
             mark.text = txt;

@@ -104,6 +104,8 @@ namespace Ratms.Networking
             if (turnRat != null && turnRat.IsOwner && turnHealth != null && turnHealth.HeadHurt)
                 GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), BlindTex());
 
+            if (tm.DropOn.Value) return;   // 0.99.20: mientras caen, el cielo es del avión
+
             Matrix4x4 previous = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
 
@@ -152,6 +154,9 @@ namespace Ratms.Networking
                 lastTickSecond = sec;
             }
 
+            var next = tm.InTransition.Value ? tm.NextRat : null;   // 0.99.20: entre turnos, la cara de la que viene
+            if (next != null) DrawNext(tm, next, panel);
+            else
             Flat.Txt(new Rect(panel.x + 16f, panel.y + 12f, panel.width - 32f, 30f), who, Flat.Body, 26, Flat.Ink, TextAnchor.MiddleCenter);
 
             // --- Fila 2: cuenta atrás grande ---------------------------
@@ -179,7 +184,7 @@ namespace Ratms.Networking
             }
 
             // --- Fila 3: viento ----------------------------------------
-            Flat.Txt(new Rect(panel.x, panel.y + 108f, panel.width, 28f), WindText(tm.Wind.Value), Flat.Body, 21, Flat.Soft, TextAnchor.MiddleCenter);
+            DrawWind(new Rect(panel.x + 20f, panel.y + 111f, panel.width - 40f, 21f), tm.Wind.Value);
 
             // --- Aviso de salida (ESC) ----------------------------------
             {
@@ -290,7 +295,7 @@ namespace Ratms.Networking
                 if (first) return;   // el primer turno no hace falta pasarlo
                 passAt = Time.unscaledTime;
                 passText = Ratms.UI.Loc.F("¡PASA EL MANDO A {0}!", tm.TeamDisplayName(team).ToUpperInvariant());
-                Sfx.Play(Sfx.Id.Whack, 0.35f, 0.2f);
+                Sfx.Play(Sfx.Id.Thud, 0.35f, 0.2f);
             }
             float t = Time.unscaledTime - passAt;
             if (t > 2.6f || passText == null) return;

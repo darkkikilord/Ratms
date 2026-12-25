@@ -41,10 +41,12 @@ namespace Ratms.Networking
             Firework = 22, FireworkStar = 23, Boomerang = 24, Magnet = 25, Foam = 26, Glue = 27, HornetNest = 28, Swarm = 29, Limpet = 30,
             // 0.99.6
             HeliGrenade = 31,
+            // 0.99.20 (NetworkGadget.Walkers.cs)
+            StampedeRat = 32,
         }
 
         /// <summary>¿Es una rata que anda sola?</summary>
-        public static bool IsWalker(Kind k) => k == Kind.RatBomb || k == Kind.RabidRat || k == Kind.GrannyRat || k == Kind.StinkRat;
+        public static bool IsWalker(Kind k) => k == Kind.RatBomb || k == Kind.RabidRat || k == Kind.GrannyRat || k == Kind.StinkRat || k == Kind.StampedeRat;
 
         /// <summary>0.28: aspecto de las ratas-arma (rabiosa, abuela, apestosa, topo).</summary>
         public static RatLook WalkerLook(Kind k)
@@ -169,7 +171,7 @@ namespace Ratms.Networking
             Kind.Meteor => 9f,
             Kind.RabidRat => 8f,
             Kind.GrannyRat => 7f,
-            Kind.StinkRat => 6f,
+            Kind.StinkRat => 6f, Kind.StampedeRat => 4.5f,
             Kind.Mole => 3.2f,
             _ => FunFuse(k),   // 0.50 · mina: sin mecha
         };
@@ -187,6 +189,7 @@ namespace Ratms.Networking
                 case Kind.RabidRat:
                 case Kind.GrannyRat:
                 case Kind.StinkRat:
+                case Kind.StampedeRat:
                     mat = new PhysicsMaterial2D("RataBomba") { friction = 0f, bounciness = 0f };
                     rb.constraints = RigidbodyConstraints2D.FreezeRotation;
                     break;
@@ -280,9 +283,10 @@ namespace Ratms.Networking
             switch (Type)
             {
                 case Kind.RatBomb: WalkTick(); break;
-                case Kind.RabidRat: WalkTick(4.4f, 9f); break;
-                case Kind.GrannyRat: WalkTick(1.1f, 5.5f); break;
-                case Kind.StinkRat: WalkTick(2.2f, 7f); break;
+                case Kind.RabidRat: WalkTick(4.4f, 9f); WalkerTick(); break;
+                case Kind.GrannyRat: WalkTick(1.5f, 0f); WalkerTick(); break;
+                case Kind.StinkRat: WalkTick(2.4f, 7f); WalkerTick(); break;
+                case Kind.StampedeRat: WalkTick(5.4f, 7.5f); WalkerTick(); break;
                 case Kind.Pigeon: FlyTick(); break;
                 case Kind.Homing: HomeTick(); break;
                 case Kind.Mole: MoleTick(); break;
@@ -330,23 +334,17 @@ namespace Ratms.Networking
                     break;
             }
 
-            // 0.28: la abuela y la apestosa revientan solas al llegar junto a una rata enemiga
-            if ((Type == Kind.GrannyRat || Type == Kind.StinkRat) && age > 1f && EnemyNear(0.9f)) { OnFuseEnd(); return; }
             if (fuse > 0f && age >= fuse) OnFuseEnd();
         }
 
         private void OnFuseEnd()
         {
             Vector2 at = transform.position;
+            if (WalkerEnd(at)) return;   // 0.99.20
             switch (Type)
             {
                 case Kind.RatBomb: Explode(at, 2.6f, 50, 10f); break;
-                case Kind.RabidRat: Explode(at, 3.0f, 60, 12f); break;
                 case Kind.GrannyRat: Explode(at, 3.2f, 60, 13f, big: true); break;
-                case Kind.StinkRat:
-                    GasSystem.ServerRelease(at + Vector2.up * 0.1f, 26);
-                    Explode(at, 1.4f, 15, 5f);
-                    break;
                 case Kind.Mole: Explode(at, 2.4f, 50, 10f); break;
                 case Kind.Banana:
                     SpawnChildren(Kind.BananaShard, at, 5, 5.5f);
@@ -377,6 +375,7 @@ namespace Ratms.Networking
             rb.linearVelocity = v;
             if (Mathf.Abs(rb.position.x - lastX) < 0.01f) stuckTime += Time.fixedDeltaTime; else stuckTime = 0f;
             lastX = rb.position.x;
+            if (Type == Kind.GrannyRat) return;   // 0.99.20: ella no salta: atraviesa
             if (grounded && stuckTime > 0.18f && Time.time >= nextHop)
             {
                 nextHop = Time.time + 0.5f;
@@ -650,7 +649,7 @@ namespace Ratms.Networking
         {
             if (exploded || (Type != Kind.RatBomb && Type != Kind.RabidRat) || ownerRat == null) return;
             if (ownerRat.OwnerClientId != rpc.Receive.SenderClientId) return;
-            if (Type == Kind.RabidRat) Explode(transform.position, 3.0f, 60, 12f);
+            if (Type == Kind.RabidRat) OnFuseEnd();
             else Explode(transform.position, 2.6f, 50, 10f);
         }
 
@@ -738,14 +737,14 @@ namespace Ratms.Networking
         [ClientRpc]
         private void AnvilClientRpc(Vector2 at)
         {
-            Sfx.Play(Sfx.Id.Whack, 1f, 0.05f);
+            Sfx.Play(Sfx.Id.Metal, 1f, 0.05f); Sfx.Play(Sfx.Id.Thud, 0.8f, 0.05f);
             Fx.Dust(at, Vector2.up, 10);
             WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.6f, "¡CLONK!", new Color(0.85f, 0.85f, 0.95f));
             CameraFollow.Instance?.Shake(0.3f, 0.3f);
         }
-        [ClientRpc] private void BounceClientRpc() => Sfx.Play(Sfx.Id.Whack, 0.25f, 0.2f);
+        [ClientRpc] private void BounceClientRpc() => Sfx.Play(Type == Kind.GasCan ? Sfx.Id.Metal : Sfx.Id.Thud, 0.3f, 0.2f);
         [ClientRpc] private void HopClientRpc() => Sfx.Play(Sfx.Id.Squeak, 0.35f, 0.25f);
-        [ClientRpc] private void ThudClientRpc() => Sfx.Play(Sfx.Id.Whack, 0.4f, 0.1f);
+        [ClientRpc] private void ThudClientRpc() => Sfx.Play(Sfx.Id.Thud, 0.5f, 0.1f);
 
         [ClientRpc]
         private void SplashClientRpc(Vector2 at)
@@ -786,14 +785,14 @@ namespace Ratms.Networking
             Sprite s; float size = 0.8f; bool face = false; float spin = 0f;
             switch (Type)
             {
-                case Kind.RatBomb:
+                case Kind.RatBomb: case Kind.StampedeRat:
                     var look = RatLook.Random(new System.Random((int)(NetworkObjectId * 7919)));
                     walkFrames = RatAppearance.WalkFrames(look.Pack(), RatAppearance.ColorForTeam(TeamNet.Value));
-                    s = walkFrames[0]; size = 1f;
+                    s = walkFrames[0]; size = Type == Kind.StampedeRat ? 0.72f : 1f;
                     break;
                 case Kind.Mine: s = WeaponArt.Mine(); size = 0.8f; break;
                 case Kind.Pigeon: s = WeaponArt.Pigeon(0); size = 0.9f; break;
-                case Kind.MortarShell: s = WeaponArt.AirBomb(); size = 0.8f; face = true; break;
+                case Kind.MortarShell: s = WeaponArt.AirBomb(); size = 0.7f; face = true; break;
                 case Kind.Shrapnel: s = WeaponArt.Bomblet(); size = 0.6f; spin = 260f; break;
                 case Kind.Arrow: s = WeaponArt.Arrow(); size = 0.9f; face = true; break;
                 case Kind.GasCan: s = WeaponArt.GasCan(); spin = 120f; break;
@@ -841,12 +840,13 @@ namespace Ratms.Networking
             animT += Time.deltaTime;
             switch (Type)
             {
-                case Kind.GrannyRat: case Kind.StinkRat: case Kind.Mole:
+                case Kind.GrannyRat: case Kind.StinkRat: case Kind.Mole: case Kind.StampedeRat:
                     if (walkFrames != null && walkFrames.Length > 0)
                     {
                         art.sprite = walkFrames[(int)(animT * (Type == Kind.GrannyRat ? 5f : 10f)) % walkFrames.Length];
                         if (Mathf.Abs(d.x) > 0.0005f) art.flipX = d.x < 0f;
                     }
+                    if (Type == Kind.StampedeRat && Time.time >= nextSpark) { nextSpark = Time.time + 0.16f; Fx.Dust(transform.position, Vector2.up, 1); }
                     if (Type == Kind.StinkRat && Time.time >= nextSpark) { nextSpark = Time.time + 0.15f; Fx.Sparks(art.transform.position + Vector3.up * 0.4f, 1, new Color(0.6f, 0.85f, 0.3f, 0.8f), 0.3f, 0.8f); }
                     if (Type == Kind.Mole && Time.time >= nextSpark) { nextSpark = Time.time + 0.1f; Fx.Dust(art.transform.position, Vector2.up, 2); }
                     break;
@@ -887,7 +887,7 @@ namespace Ratms.Networking
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: NetworkGadget.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
             if (exploded || Camera.main == null || Event.current.type != EventType.Repaint) return;
-            if (!IsWalker(Type) && Type != Kind.GasCan && Type != Kind.Cheese && Type != Kind.HolyCheese && Type != Kind.Banana && Type != Kind.Mole) return;
+            if ((!IsWalker(Type) || Type == Kind.StampedeRat) && Type != Kind.GasCan && Type != Kind.Cheese && Type != Kind.HolyCheese && Type != Kind.Banana && Type != Kind.Mole) return;
             float left = fuseNet.Value - (Time.time - spawnTime);
             if (left < 0f) return;
             Vector3 sp = Camera.main.WorldToScreenPoint(transform.position + Vector3.up * 0.7f);

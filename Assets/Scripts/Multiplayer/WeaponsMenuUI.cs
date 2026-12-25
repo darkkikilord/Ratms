@@ -341,7 +341,7 @@ namespace Ratms.Networking
                 {
                     var id = hoverId ?? cursor;
                     Ratms.UI.Controls.SetFav(slot, (int)id);
-                    Sfx.Play(Sfx.Id.Whack, 0.3f, 0.1f);
+                    Sfx.Play(Sfx.Id.Tap, 0.48f, 0.1f);
                     favFlash = Time.unscaledTime;
                 }
                 else
@@ -403,7 +403,7 @@ namespace Ratms.Networking
             int i = all.IndexOf(SelectedWeapon);
             i = ((i < 0 ? 0 : i + dir) % all.Count + all.Count) % all.Count;
             SelectedIndexNet.Value = (int)all[i];
-            Sfx.Play(Sfx.Id.Whack, 0.2f, 0.2f);
+            Sfx.Play(Sfx.Id.Tap, 0.32f, 0.2f);
         }
 
         /// <summary>Filas del arsenal tal y como se dibujan (cada grupo empieza fila).</summary>
@@ -440,7 +440,7 @@ namespace Ratms.Networking
                 }
                 cursor = rows[ry][rx];
                 cursorByKeys = true;
-                Sfx.Play(Sfx.Id.Whack, 0.08f, 0.5f);
+                Sfx.Play(Sfx.Id.Tap, 0.13f, 0.5f);
             }
             if (Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.MenuOk))
             {
@@ -467,7 +467,7 @@ namespace Ratms.Networking
             int g = (cur + dir + groups.Count) % groups.Count;
             cursor = groups[g][0];
             cursorByKeys = true;
-            Sfx.Play(Sfx.Id.Whack, 0.12f, 0.3f);
+            Sfx.Play(Sfx.Id.Tap, 0.19f, 0.3f);
         }
 
         /// <summary>0.96: mete el arma en la primera ranura favorita libre (o la saca si ya estaba).</summary>
@@ -479,7 +479,7 @@ namespace Ratms.Networking
             for (int i = 0; i < Ratms.UI.Controls.Slots; i++) if (Ratms.UI.Controls.Fav(i) < -1) { free = i; break; }
             if (free < 0) free = Ratms.UI.Controls.Slots - 2;   // llenas: se cambia la penúltima (la última es "manos libres")
             Ratms.UI.Controls.SetFav(free, (int)id);
-            Sfx.Play(Sfx.Id.Whack, 0.3f, 0.1f);
+            Sfx.Play(Sfx.Id.Tap, 0.48f, 0.1f);
             favFlash = Time.unscaledTime;
         }
 
@@ -501,7 +501,7 @@ namespace Ratms.Networking
                         && (ownerRat == null || !ownerRat.FiredThisTurn);
             if (held)
             {
-                if (!wheelOpen) { wheelOpen = true; wheelPick = -1; wheelOpenedAt = Time.unscaledTime; Sfx.Play(Sfx.Id.Whack, 0.15f, 0.4f); }
+                if (!wheelOpen) { wheelOpen = true; wheelPick = -1; wheelOpenedAt = Time.unscaledTime; Sfx.Play(Sfx.Id.Tap, 0.24f, 0.4f); }
                 Ratms.UI.Controls.BlockGameplayThisFrame();   // el stick señala, no anda
                 Vector2 v = Ratms.UI.Pad.LeftStick;
                 if (v.magnitude > 0.55f)
@@ -697,11 +697,11 @@ namespace Ratms.Networking
             WeaponId.MineStrike => "Haz clic en el mapa: caen cinco minas desde el cielo.",
             WeaponId.Meteors => "ESPACIO: caen meteoritos por todo el mapa. ¡Nadie está a salvo!",
             WeaponId.Earthquake => "ESPACIO: tiembla la tierra, todas las ratas salen despedidas y se hacen daño.",
-            WeaponId.RabidRat => "ESPACIO la suelta: corre muy rápido y salta mucho. ESPACIO otra vez para reventarla.",
-            WeaponId.GrannyRat => "ESPACIO la suelta: anda despacito y explota a lo grande al cabo de un rato.",
-            WeaponId.StinkRat => "ESPACIO la suelta: corre y al final suelta una nube enorme de gas venenoso.",
+            WeaponId.RabidRat => "ESPACIO la suelta: olfatea a la rata más cercana, le muerde y va a por la siguiente. Cuatro bocados y revienta (o ESPACIO).",
+            WeaponId.GrannyRat => "ESPACIO la suelta: anda despacito, atraviesa la tierra y aparta a bolsazos a quien estorbe. A los 7 segundos, bombazo.",
+            WeaponId.StinkRat => "ESPACIO la suelta: no explota. Corre dejando un reguero de gas venenoso por todo el camino.",
             WeaponId.Mole => "ESPACIO lo suelta: cava hacia abajo y hacia delante por dentro del terreno y explota.",
-            WeaponId.Stampede => "ESPACIO suelta TRES ratas-bomba. ESPACIO las revienta una a una.",
+            WeaponId.Stampede => "ESPACIO suelta nueve ratas en tromba: pisan poco, pero se llevan a la gente por delante. Ideal cerca del agua.",
             WeaponId.Pistol => "W/S apunta y ESPACIO dispara tres balas seguidas.",
             WeaponId.FirePunch => "Pégate al enemigo y pulsa ESPACIO: un gancho en llamas que lo lanza por los aires.",
             WeaponId.Prod => "Pégate al enemigo y pulsa ESPACIO: un empujoncito... ideal para tirarlo al agua.",

@@ -332,6 +332,7 @@ namespace Ratms.Networking
             if (InTransition.Value)
             {
                 transitionTimer -= Time.deltaTime;
+                NextRatTick();   // 0.99.20
                 // 0.41: si queda alguna rata muerta por reventar, se espera al bombazo.
                 if (transitionTimer <= 0f && !DeathBlastsPending && !PunishPending)   // 0.97: y que se haya elegido el castigo
                 {

@@ -86,7 +86,7 @@ namespace Ratms.UI
                     notice = Loc.F("{0} ya no tiene esa tecla", Loc.T(Controls.ActName(stolen.Value)));
                     noticeUntil = Time.unscaledTime + 3f;
                 }
-                Sfx.Play(Sfx.Id.Whack, 0.25f, 0.1f);
+                Sfx.Play(Sfx.Id.Tap, 0.4f, 0.1f);
                 return;
             }
         }
@@ -108,7 +108,7 @@ namespace Ratms.UI
                 notice = Loc.F("{0} ya no tiene ese botón", Loc.T(Controls.ActName(stolen.Value)));
                 noticeUntil = Time.unscaledTime + 3f;
             }
-            Sfx.Play(Sfx.Id.Whack, 0.25f, 0.1f);
+            Sfx.Play(Sfx.Id.Tap, 0.4f, 0.1f);
         }
 
         /// <summary>0.96: asistente de mandos genéricos (Stadia...): pide cada botón por orden.</summary>
@@ -118,7 +118,7 @@ namespace Ratms.UI
             if (Input.GetKeyDown(KeyCode.Escape)) { learnStep = -1; cancelFrame = Time.frameCount; return; }
             if (Input.GetKeyDown(KeyCode.Backspace)) { NextLearnStep(); return; }   // saltar este botón
             if (Time.unscaledTime < learnReadyAt) return;
-            if (Pad.LearnPoll(Pad.LearnSteps[learnStep].b)) { Sfx.Play(Sfx.Id.Whack, 0.3f, 0.1f); NextLearnStep(); }
+            if (Pad.LearnPoll(Pad.LearnSteps[learnStep].b)) { Sfx.Play(Sfx.Id.Tap, 0.48f, 0.1f); NextLearnStep(); }
         }
 
         private void NextLearnStep()

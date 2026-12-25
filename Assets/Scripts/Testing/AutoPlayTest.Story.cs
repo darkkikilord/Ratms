@@ -73,7 +73,7 @@ namespace Ratms.Testing
 
             // ---- fallar ----
             yield return WaitFor(() => !tm.InTransition.Value && tm.CurrentRat != null, 10f, "turno", fatal: false);
-            for (int i = 0; i < 8 && NetworkTurnManager.TestMisses == 0; i++)
+            for (int i = 0; i < 20 && NetworkTurnManager.TestMisses == 0; i++)   // sale el 60 % de las veces
             {
                 yield return WaitFor(() => !tm.InTransition.Value && tm.CurrentRat != null, 12f, "turno", fatal: false);
                 if (tm.CurrentTeam.Value == 0) { tm.TestStoryMiss(); }

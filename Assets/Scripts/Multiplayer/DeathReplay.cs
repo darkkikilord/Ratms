@@ -30,7 +30,7 @@ namespace Ratms.Networking
         /// <summary>Lo que se ve de la imagen congelada antes del cómic (algunos cuentan ya algo ahí).</summary>
         public static float Lead(byte comic) => comic is ComicHit.Page or ComicHit.Thought ? 1.15f : comic == ComicHit.Shadows ? 0.95f : 0.5f;
         /// <summary>Lo que dura todo (segundos reales).</summary>
-        public static float Length(byte comic) => comic >= ComicHit.Count ? 0f : Lead(comic) + ComicHit.Seconds(comic);
+        public static float Length(byte comic) => ComicHit.IsAgain(comic) ? Length((byte)(comic - ComicHit.Again)) / ComicHit.AgainSpeed : comic >= ComicHit.Count ? 0f : Lead(comic) + ComicHit.Seconds(comic);
         /// <summary>Lo que se deja ver de la rata reventando, ya en directo, antes del turno siguiente.</summary>
         public const float Aftermath = 1.5f;
         private const float FadeOut = 0.18f, HoldToSkip = 0.35f;
@@ -56,7 +56,7 @@ namespace Ratms.Networking
         // El golpe que se está contando
         private ComicHit comic;
         private float hitAt, slow, playT, lastT, lastReal, skipHeld = -1f;   // playT: segundos desde que empezó
-        private Vector2 where;
+        private Vector2 where; private float speed = 1f;
         private ulong turnOf;   // de quién era el turno en el golpe (MaxValue: ya había acabado)
         private System.Func<ComicHit> build;   // se dibuja al fotograma siguiente
         private RenderTexture page;
@@ -91,6 +91,7 @@ namespace Ratms.Networking
                 FinalCut.Begin(h.BodyCenter);
                 return;
             }
+            bool again = ComicHit.IsAgain(kind); if (again) kind -= ComicHit.Again;
             if (kind >= ComicHit.Count || !SlowMotion.Enabled || !ComicPen.Ready) return;
             Ensure();
             var me = instance;
@@ -98,6 +99,7 @@ namespace Ratms.Networking
             if (me == null || look == null || me.state != State.Idle || me.saving) return;
             var mv = h.GetComponent<NetworkPlayerMovement>();
             if (by == mv) by = null;
+            me.speed = again ? ComicHit.AgainSpeed : 1f;
             // Se apunta todo ya: la rata se apaga en este mismo fotograma
             var c = new ComicHit
             {
@@ -290,10 +292,10 @@ namespace Ratms.Networking
                 playT = 0f; lastT = -slow - 1f;
                 lastReal = Time.unscaledTime;
                 LastShown = comic.kind;
-                CameraFollow.Instance?.FocusOnImpact(where, Total + slow + Aftermath);   // al volver, la cámara ya está allí
+                CameraFollow.Instance?.FocusOnImpact(where, (Total + slow) / speed + Aftermath);   // al volver, la cámara ya está allí
                 Debug.Log($"[Cómic] {comic.kind} para {comic.victimName} ({comic.type}), {Time.unscaledTime - hitAt:0.00} s después del golpe, foto de {whole.width}×{whole.height}");
             }
-            playT += Mathf.Min(0.1f, Time.unscaledTime - lastReal);   // un tirón no se come el golpe
+            playT += Mathf.Min(0.1f, Time.unscaledTime - lastReal) * speed;   // un tirón no se come el golpe
             lastReal = Time.unscaledTime;
             float t = playT - slow;
             foreach (var (at, id, vol, pitch) in comic.Cues()) if (at > lastT && at <= t) Sfx.PlayPitched(id, vol, pitch);

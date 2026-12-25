@@ -16,6 +16,9 @@ namespace Ratms.Networking
             None, Obra, Cazador, Nido, Cuervo, Cuernecitos, Peste, Angel, Demonio, Crias, Muertecita, Lapida, Sierra,
             Buzo, Heroe, Tutu, Quimica, Armadura, Barril, Platano, Vaquero, Fuerza, Ataud, Novia, Vudu, Hospital, Kebab,
             Cemento, Gato, Bola, Cepo, Tridente,
+            // 0.99.20: las antiguas que se confundían (RatAppearance.Garments0920.cs)
+            Esmoquin, Bata, Chubasquero, Kimono, Delantal, Sudadera, Militar, Toga, Poncho, Carton, Bombero, Esqueleto, General, Astronauta, Basura, Marinero,
+            Yelmo, CascoBombero, Vikingo, Romano, Helice, Chistera, Bufon, Rey, Mexicano, Cocinero, Bruja, Pincho,
         }
         private enum Phase { Back, Body, Front, Head }
 
@@ -55,6 +58,34 @@ namespace Ratms.Networking
             (RatStyle.Slot.Outfit, "Muñeco de vudú", G.Vudu, new GInfo { col = 23, leg = "col", sleeve = "col" }),
             (RatStyle.Slot.Outfit, "Bata de hospital", G.Hospital, new GInfo { col = 8, sleeve = "col", noScarf = true }),
             (RatStyle.Slot.Outfit, "Traje de kebab", G.Kebab, new GInfo { col = 21, noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Esmoquin", G.Esmoquin, new GInfo { col = 19, col2 = 0, leg = "col", sleeve = "col", noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Bata de laboratorio", G.Bata, new GInfo { col = 16, col2 = 5, sleeve = "col", noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Chubasquero", G.Chubasquero, new GInfo { col = 3, sleeve = "col", noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Kimono", G.Kimono, new GInfo { col = 0, col2 = 16, sleeve = "col", noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Delantal", G.Delantal, new GInfo { col = 16, noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Sudadera con capucha", G.Sudadera, new GInfo { col = 10, col2 = 16, sleeve = "col", noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Uniforme militar", G.Militar, new GInfo { col = 28, leg = "colD", sleeve = "col", noScarf = true }),
+            (RatStyle.Slot.Outfit, "Toga romana", G.Toga, new GInfo { col = 16, col2 = 0, noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Poncho", G.Poncho, new GInfo { col = 0, col2 = 3, noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Caja de cartón", G.Carton, new GInfo { col = 23, noScarf = true }),
+            (RatStyle.Slot.Outfit, "Traje de bombero", G.Bombero, new GInfo { col = 20, col2 = 3, leg = "col", sleeve = "col", noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Disfraz de esqueleto", G.Esqueleto, new GInfo { col = 19, leg = "col", sleeve = "col", noScarf = true }),
+            (RatStyle.Slot.Outfit, "Chaqueta de general con medallas", G.General, new GInfo { col = 0, col2 = 11, sleeve = "col", noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Traje de astronauta", G.Astronauta, new GInfo { col = 16, col2 = 2, leg = "col", sleeve = "col", noScarf = true, noLookHat = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Bolsa de basura", G.Basura, new GInfo { col = 19, noScarf = true, moves = true }),
+            (RatStyle.Slot.Outfit, "Traje de marinero", G.Marinero, new GInfo { col = 16, col2 = 10, leg = "col", sleeve = "col", noScarf = true, moves = true }),
+            (RatStyle.Slot.Hat, "Yelmo de caballero", G.Yelmo, new GInfo { col = 0, moves = true }),
+            (RatStyle.Slot.Hat, "Casco de bombero", G.CascoBombero, new GInfo { col = 0, moves = true }),
+            (RatStyle.Slot.Hat, "Casco vikingo", G.Vikingo, new GInfo { col = 26 }),
+            (RatStyle.Slot.Hat, "Casco romano", G.Romano, new GInfo { col = 0, moves = true }),
+            (RatStyle.Slot.Hat, "Gorra con hélice", G.Helice, new GInfo { col = 0, moves = true }),
+            (RatStyle.Slot.Hat, "Chistera altísima", G.Chistera, new GInfo { col = 19, moves = true }),
+            (RatStyle.Slot.Hat, "Gorro de bufón", G.Bufon, new GInfo { col = 12, moves = true }),
+            (RatStyle.Slot.Hat, "Corona de rey", G.Rey, new GInfo { col = 0, moves = true }),
+            (RatStyle.Slot.Hat, "Sombrero mexicano", G.Mexicano, new GInfo { col = 24, moves = true }),
+            (RatStyle.Slot.Hat, "Gorro de cocinero gigante", G.Cocinero, new GInfo { col = 16, moves = true }),
+            (RatStyle.Slot.Hat, "Sombrero de bruja", G.Bruja, new GInfo { col = 12, moves = true }),
+            (RatStyle.Slot.Hat, "Casco con pincho", G.Pincho, new GInfo { col = 19 }),
             (RatStyle.Slot.Shoes, "Zapatos de cemento", G.Cemento, new GInfo { col = 18 }),
             (RatStyle.Slot.Shoes, "Pantuflas de gato", G.Gato, new GInfo { col = 2 }),
             (RatStyle.Slot.Tail, "Bola de presidiaria", G.Bola, new GInfo { col = 19 }),
@@ -129,6 +160,7 @@ namespace Ratms.Networking
         {
             var l = z.l; int X = z.X, Y = z.Y, RX = z.RX, RY = z.RY, cx = z.cx, cy = z.cy, top = z.top; float w = z.w;
             const string N = "ceño";
+            if (g >= G.Esmoquin) { DrawOutfit0920(z, g, ph); return; }
             switch (g)
             {
                 case G.Buzo:
@@ -365,6 +397,7 @@ namespace Ratms.Networking
         private static void DrawHatG(Gz z, G g)
         {
             var l = z.l; int cx = z.cx; float w = z.w;
+            if (g >= G.Yelmo) { DrawHat0920(z, g); return; }
             switch (g)
             {
                 case G.Obra:

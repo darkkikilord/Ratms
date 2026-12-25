@@ -143,7 +143,7 @@ namespace Ratms.Networking
                     WorldDamagePopup.SpawnImpact(at + Vector2.up * 1.2f, "¡ÁCIDO!", new Color(0.75f, 1f, 0.25f));
                     break;
                 case 1:
-                    Sfx.Play(Sfx.Id.Whack, 0.5f, 0.2f);
+                    Sfx.Play(Sfx.Id.Wood, 0.5f, 0.2f);
                     Fx.Sparks(at + Vector2.up * 0.5f, 8, new Color(0.9f, 0.95f, 1f, 1f), 1f, 3f);
                     if (Random.value < 0.4f) WorldDamagePopup.SpawnImpact(at + Vector2.up * 1.1f, "¡AY, GRANIZO!", new Color(0.85f, 0.92f, 1f));
                     break;

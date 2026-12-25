@@ -207,6 +207,7 @@ namespace Ratms.Testing
             if (role == "marcas" || role == "comic" || role == "trench" || role == "trench2" || role == "water" || role == "fun" || role == "pixels" || role == "define" || role == "biomes" || role == "gore") { yield return RunTrench(); yield break; }
             if (role == "chaos") { yield return RunChaos(); yield break; }   // 0.84
             if (role == "pad") { yield return RunPad(); yield break; }   // 0.96
+            if (role == "lectura") { yield return RunLegible(); yield break; }   // 0.99.20
             if (role == "showtime") { yield return RunShowtime(); yield break; }   // 0.97
             if (role == "events") { yield return RunEvents(); yield break; }   // 0.98
             if (role == "cosmetics") { yield return RunCosmetics(); yield break; }   // 0.99

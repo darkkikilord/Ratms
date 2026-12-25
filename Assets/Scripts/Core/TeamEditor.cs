@@ -76,7 +76,7 @@ namespace Ratms.UI
         // ==============================================================
         //  MINIATURAS: tu rata con cada prenda (pocas por fotograma)
         // ==============================================================
-        private struct Thumb { public string sig; public Sprite spr; public RectInt box; }
+        private struct Thumb { public string sig; public Sprite spr; public RectInt box; public bool close; }   // close: enfocada en la prenda (0.99.20)
         private readonly Dictionary<int, Thumb> thumbs = new();
         private readonly List<int> list = new();
         private readonly System.Diagnostics.Stopwatch watch = new();
@@ -121,8 +121,35 @@ namespace Ratms.UI
                 var one = st; one.SetItem(slot, (byte)idx);
                 if (idx != st.Item(slot) && RatAppearance.SuggestedColor(slot, idx) is (byte c1, byte c2)) { one.SetColor(slot, c1); if (slot == RatStyle.Slot.Outfit) one.outfit2Col = c2; }
                 var spr = RatAppearance.Thumb(look, RatAppearance.ColorForTeam(0), one);
-                thumbs[idx] = new Thumb { sig = sig, spr = spr, box = Opaque(spr) };
+                bool close = false; RectInt box = default;
+                if (idx > 0)
+                {
+                    if (barePx == null || bareSig != sig) { var b = RatAppearance.Thumb(look, RatAppearance.ColorForTeam(0), bare); barePx = b.texture.GetPixels32(); bareW = b.texture.width; bareOff = Vector2Int.RoundToInt(b.pivot); bareSig = sig; Destroy(b.texture); Destroy(b); }
+                    close = Highlight(spr.texture, Vector2Int.RoundToInt(spr.pivot), out box);
+                }
+                thumbs[idx] = new Thumb { sig = sig, spr = spr, box = close ? box : Opaque(spr), close = close };
             }
+        }
+
+        private Color32[] barePx; private int bareW; private Vector2Int bareOff; private string bareSig;
+        /// <summary>
+        ///  0.99.20: compara la rata con y sin la prenda: encuadra solo lo que cambia y apaga lo demás. Antes la
+        ///  miniatura enseñaba media rata y el gorro eran cuatro píxeles.
+        /// </summary>
+        private bool Highlight(Texture2D t, Vector2Int feet, out RectInt box)
+        {
+            var px = t.GetPixels32(); int w = t.width, h = t.height, x0 = w, y0 = h, x1 = -1, y1 = -1, n = 0; box = default;
+            int bareH = barePx.Length / bareW, ox = bareOff.x - feet.x, oy = bareOff.y - feet.y;   // hay prendas que agrandan el dibujo: se casan por los pies
+            for (int i = 0; i < px.Length; i++)
+            {
+                var a = px[i]; int bx = i % w + ox, by = i / w + oy; Color32 b = bx >= 0 && by >= 0 && bx < bareW && by < bareH ? barePx[by * bareW + bx] : default; if (a.a <= 40 && b.a <= 40) continue;
+                if (a.a != b.a || a.a > 40 && (a.r != b.r || a.g != b.g || a.b != b.b)) { int x = i % w, y = i / w; n++; x0 = Mathf.Min(x0, x); x1 = Mathf.Max(x1, x); y0 = Mathf.Min(y0, y); y1 = Mathf.Max(y1, y); }
+                else if (a.a > 40) { byte l = (byte)(a.r * 0.3f + a.g * 0.59f + a.b * 0.11f); px[i] = Color32.Lerp(new Color32(l, l, l, 255), new Color32(222, 208, 180, 255), 0.84f); }   // la rata, en silueta clara
+            }
+            if (n < 4) return false;
+            int cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, bw = Mathf.Max(18, x1 - x0 + 7), bh = Mathf.Max(16, y1 - y0 + 7);
+            box = new RectInt(Mathf.Clamp(cx - bw / 2, 0, Mathf.Max(0, w - bw)), Mathf.Clamp(cy - bh / 2, 0, Mathf.Max(0, h - bh)), Mathf.Min(bw, w), Mathf.Min(bh, h));
+            t.SetPixels32(px); t.Apply(false); return true;
         }
 
         private static RectInt Opaque(Sprite spr)
@@ -402,7 +429,8 @@ namespace Ratms.UI
                 if (thumbs.TryGetValue(idx, out var th) && th.spr != null)
                 {
                     var box = th.box;
-                    if (HeadSlot(tab))   // de cerca: solo la cabeza (la cola, fuera)
+                    bool head = HeadSlot(tab) && !th.close;
+                    if (head)   // de cerca: solo la cabeza (la cola, fuera)
                     {
                         if (box.height > 30) { box.y = box.yMax - 30; box.height = 30; }
                         if (box.width > 34) { box.x = box.xMax - 34; box.width = 34; }
@@ -411,7 +439,7 @@ namespace Ratms.UI
                     var c = GUI.color;
                     if (!open) GUI.color = new Color(0.1f, 0.1f, 0.14f, 0.45f);
                     float pw = box.width * z, ph = box.height * z;
-                    Pic(new Rect(r.center.x - pw * 0.5f, HeadSlot(tab) ? r.yMax - ph : r.center.y - ph * 0.5f, pw, ph), th.spr, new Rect(box.x, box.y, box.width, box.height));
+                    Pic(new Rect(r.center.x - pw * 0.5f, head ? r.yMax - ph : r.center.y - ph * 0.5f, pw, ph), th.spr, new Rect(box.x, box.y, box.width, box.height));
                     GUI.color = c;
                 }
                 if (!open) Txt(r, "?", Heavy, 54, Color.white, TextAnchor.MiddleCenter);

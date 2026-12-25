@@ -111,6 +111,10 @@ namespace Ratms.Networking
         {
             float t0 = Time.unscaledTime;
             while ((FinalCut.Active || DeathReplay.OwnsCamera) && Time.unscaledTime - t0 < 9f) yield return null;
+            // 0.99.20: si me toca elegir el castigo de la revancha, primero eso y luego el cartel (antes uno tapaba al otro)
+            float t1 = Time.unscaledTime;
+            while (Time.unscaledTime - t1 < 0.25f) yield return null;
+            while (PunishPicker.Mine && Time.unscaledTime - t1 < 16f) yield return null;
             ShowVictoryScreen();
         }
 

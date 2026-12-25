@@ -334,7 +334,7 @@ namespace Ratms.Networking
             bannerAt = now;
             LastBanner = l.text;
             RatVoice.Announce(l.text);
-            Sfx.Play(Sfx.Id.Whack, 0.3f, 0.05f);
+            Sfx.Play(Sfx.Id.Thud, 0.3f, 0.05f);
         }
 
         // =========================================================

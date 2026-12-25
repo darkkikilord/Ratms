@@ -262,6 +262,7 @@ namespace Ratms.Networking
         private void Update()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Career.Update");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
+            if (VictoryOverlay.Showing) { queue.Clear(); current = null; return; }   // 0.99.20: el cartel de victoria ya los lista; encima le tapaban el título
             // 4 s cada cartel; si hay más esperando, 2,5 s.
             if (current != null && Time.unscaledTime - shownAt > (queue.Count > 0 ? 2.5f : 4f)) current = null;
             if (current == null && queue.Count > 0)
@@ -275,7 +276,7 @@ namespace Ratms.Networking
         private void OnGUI()
         {
             using var perfFrame = Ratms.World.PerfProbe.Time("cada fotograma: Career.OnGUI");   // 0.95: prueba de rendimiento (no cuesta nada si no está encendida)
-            if (current == null) return;
+            if (current == null || VictoryOverlay.Showing) return;
             GUI.depth = -60;
             TrenchGUI.Begin();
             float t = Time.unscaledTime - shownAt;

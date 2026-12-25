@@ -286,7 +286,7 @@ namespace Ratms.Networking
                     if (inn > 0f) Prop(s, WeaponArt.Missile(), (Vector2)t.position - fwd * (0.42f + inn), fwd, 0.6f, -1);
                     else if (s.prop != null) s.prop.enabled = false;
                     Move(fwd * (0.05f * (Bump(e, 0.5f, 0.1f) + Bump(e, 0.82f, 0.1f))));
-                    if (Step(s, e, 0, 0.5f) || Step(s, e, 1, 0.82f)) { Sfx.Play(Sfx.Id.Whack, vol * 0.6f, 0.1f); Fx.Sparks((Vector2)t.position - fwd * 0.45f, 3, new Color(1f, 0.85f, 0.5f), 1f, 2f); }
+                    if (Step(s, e, 0, 0.5f) || Step(s, e, 1, 0.82f)) { Sfx.Play(Sfx.Id.Metal, vol * 0.35f, 0.1f); Fx.Sparks((Vector2)t.position - fwd * 0.45f, 3, new Color(1f, 0.85f, 0.5f), 1f, 2f); }
                     break;
                 }
                 case W.Shotgun:   // abierta, un cartucho, otro, ¡clac!
@@ -315,7 +315,7 @@ namespace Ratms.Networking
                 case W.Mortar:
                     Prop(s, WeaponArt.Missile(), (Vector2)t.position + Vector2.up * (0.95f - 0.75f * Mathf.Clamp01(e / 0.5f)), Vector2.down, 0.45f, -1);
                     if (e > 0.5f && s.prop != null) s.prop.enabled = false;
-                    if (Step(s, e, 0, 0.5f)) { Sfx.Play(Sfx.Id.Whack, vol * 0.5f, 0.1f); Fx.TrailPuff((Vector2)t.position + Vector2.up * 0.25f); }
+                    if (Step(s, e, 0, 0.5f)) { Sfx.Play(Sfx.Id.Thud, vol * 0.5f, 0.1f); Fx.TrailPuff((Vector2)t.position + Vector2.up * 0.25f); }
                     break;
                 case W.Flamethrower: case W.WaterGun:   // a bombear
                     for (int i = 0; i < 3; i++) { Move(-fwd * (0.07f * Bump(e, 0.2f + i * 0.24f, 0.1f))); if (Step(s, e, i, 0.2f + i * 0.24f)) Sfx.Play(Sfx.Id.Squeak, vol * 0.35f, 0.2f); }

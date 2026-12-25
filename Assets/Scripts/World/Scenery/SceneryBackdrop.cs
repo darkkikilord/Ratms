@@ -58,12 +58,13 @@ namespace Ratms.World.Scenery
 
             // ---- Cielo (o pared del fondo), pegado a la cámara ----
             sky = NewRenderer("Cielo", SkyOrder);
-            sky.sprite = Own(SceneryTex.Sprite(t.Sky(), 1f, new Vector2(0.5f, 0.5f)));
+            var heaven = t.Sky(); airTone = SceneryPolish.Air(heaven);
+            sky.sprite = Own(SceneryTex.Sprite(SceneryPolish.WideSky(heaven), 1f, new Vector2(0.5f, 0.5f)));
 
             // ---- Capas ----
             var rng = new System.Random((int)t.Type * 7919 + 13);
             var arts = t.Layers(rng);
-            for (int i = 0; i < arts.Count; i++) layers.Add(BuildLayer(arts[i], FirstLayerOrder + i * 3));
+            for (int i = 0; i < arts.Count; i++) layers.Add(BuildLayer(arts[i], FirstLayerOrder + i * 3, i == arts.Count - 1));
 
             // ---- Rayos de luz y velo de color ----
             if (t.Shafts.a > 0)
@@ -123,8 +124,14 @@ namespace Ratms.World.Scenery
             return sr;
         }
 
-        private LayerView BuildLayer(LayerArt a, int order)
+        private Color32 airTone;
+        private LayerView BuildLayer(LayerArt a, int order, bool nearest)
         {
+            // 0.99.20: el fondo, más apagado que lo que se juega
+            SceneryPolish.Amounts(a.depth, theme.Indoor, out float gray, out float haze);
+            SceneryPolish.Calm(a.tex, airTone, gray, haze); a.fill = SceneryPolish.Calm(a.fill, airTone, gray, haze); a.fillTop = SceneryPolish.Calm(a.fillTop, airTone, gray, haze);
+            var calmed = new HashSet<Pix>();
+            foreach (var pa in a.props) if (pa.motion != Motion.Pulse && pa.motion != Motion.Flicker) foreach (var f in pa.frames) if (calmed.Add(f)) SceneryPolish.Calm(f, airTone, gray, haze);
             var v = new LayerView { art = a, tileW = a.tex.W / a.ppu };
             v.root = new GameObject("Capa_" + a.name).transform;
             v.root.SetParent(transform, false);
@@ -140,7 +147,15 @@ namespace Ratms.World.Scenery
                 sr.transform.localPosition = new Vector3(k * v.tileW, 0f, 0f);
             }
             float span = (k1 - k0 + 1) * v.tileW;
-            if (a.fill.a > 0) Fill(v.root, a.fill, order, k0 * v.tileW, span, -300f, 300f);
+            if (a.fill.a > 0 && nearest && !theme.Indoor)
+            {
+                // 0.99.20: debajo de la colina hay cosas
+                var soil = SceneryPolish.Subsoil(SceneryPolish.Foot(a.tex, a.fill), (int)theme.Type * 31 + 5, out Color32 deep); var cut = Own(SceneryTex.Sprite(soil, a.ppu, new Vector2(0f, 1f)));
+                float sw = soil.W / a.ppu, sh = soil.H / a.ppu;
+                for (float x = k0 * v.tileW; x < k0 * v.tileW + span; x += sw) { var sr = NewRenderer("subsuelo", order, v.root); sr.sprite = cut; plain.Add((sr, Color.white)); sr.transform.localPosition = new Vector3(x, 0f, 0f); }
+                Fill(v.root, deep, order, k0 * v.tileW, span, -300f, 300f - sh + 0.02f);
+            }
+            else if (a.fill.a > 0) Fill(v.root, a.fill, order, k0 * v.tileW, span, -300f, 300f);
             if (a.fillTop.a > 0) Fill(v.root, a.fillTop, order, k0 * v.tileW, span, texH, 300f);
             // Piezas animadas (una por copia del dibujo)
             foreach (var pa in a.props)

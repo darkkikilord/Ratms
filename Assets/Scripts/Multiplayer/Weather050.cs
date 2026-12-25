@@ -97,6 +97,15 @@ namespace Ratms.Networking
         private static readonly List<FlashL> flashes = new();
         private readonly List<Light> lights = new();
         private readonly List<Vector2> flames = new();
+        private readonly List<(Vector2 p, Color c, bool turn)> lamps = new();
+        private static Texture2D halo;
+        private static Texture2D Halo()
+        {
+            if (halo != null) return halo;
+            const int N = 48; halo = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave }; var q = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float d = 1f - Mathf.Clamp01(new Vector2(x - N * 0.5f + 0.5f, y - N * 0.5f + 0.5f).magnitude / (N * 0.5f)); q[y * N + x] = new Color32(255, 255, 255, (byte)(255f * d * d)); }
+            halo.SetPixels32(q); halo.Apply(false); return halo;
+        }
         private Texture2D tex;
         private Color32[] px;
         private float[] acc;
@@ -154,7 +163,7 @@ namespace Ratms.Networking
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
-                    float a = 0.9f * (1f - Mathf.Clamp01(acc[y * W + x]));
+                    float a = 0.84f * (1f - Mathf.Clamp01(acc[y * W + x]));
                     px[y * W + x] = new Color32(4, 6, 18, (byte)(a * 255f));
                 }
             tex.SetPixels32(px);
@@ -163,7 +172,7 @@ namespace Ratms.Networking
 
         private void CollectLights()
         {
-            lights.Clear();
+            lights.Clear(); lamps.Clear();
             var tm = NetworkTurnManager.Instance;
             ulong cur = tm != null ? tm.CurrentRatId.Value : ulong.MaxValue;
             foreach (var m in FindObjectsByType<NetworkPlayerMovement>(FindObjectsSortMode.None))
@@ -172,7 +181,8 @@ namespace Ratms.Networking
                 if (h == null || h.IsDead.Value) continue;
                 Vector2 b = h.BodyCenter;
                 bool turn = m.NetworkObjectId == cur;
-                lights.Add(new Light { p = b, r = turn ? 3f : 1.7f, k = turn ? 1f : 0.75f });
+                lights.Add(new Light { p = b + Vector2.up * 0.25f, r = turn ? 3.6f : 2.3f, k = turn ? 1.05f : 0.95f });
+                lamps.Add((b, RatAppearance.ColorForTeam(Mathf.Max(0, m.TeamIndex.Value)), turn));   // 0.99.20: un farolillo del color de su equipo
                 // Lámpara del casco de minero: alumbra mucho y hacia donde mira
                 if (m.LookCode.Value != 0 && RatLook.Unpack(m.LookCode.Value).hat == RatLook.HatType.Minero)
                     lights.Add(new Light { p = b + new Vector2(m.FacingRight ? 2.2f : -2.2f, 0.3f), r = 4.8f, k = 1.2f });
@@ -205,6 +215,14 @@ namespace Ratms.Networking
             if (tex == null || Event.current.type != EventType.Repaint) return;
             GUI.depth = 55;   // por detrás de los menús, el HUD y el arsenal
             GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), tex, ScaleMode.StretchToFill, true);
+            // 0.99.20: cada rata, con su halo del color del equipo: de noche no se sabía a quién se disparaba
+            var cam = Camera.main; if (cam == null) return; var was = GUI.color; float u = Screen.height / (cam.orthographicSize * 2f);
+            foreach (var (p, c, turn) in lamps)
+            {
+                Vector3 s = cam.WorldToScreenPoint(p); float r = (turn ? 1.5f : 1.25f) * u * (1f + 0.05f * Mathf.Sin(Time.time * 7f + p.x * 3f));
+                GUI.color = new Color(c.r, c.g, c.b, 0.34f); GUI.DrawTexture(new Rect(s.x - r, Screen.height - s.y - r, r * 2f, r * 2f), Halo());
+            }
+            GUI.color = was;
         }
     }
 

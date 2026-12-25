@@ -251,16 +251,24 @@ namespace Ratms.Networking
 
         /// <summary>Avispa (amarilla y negra con alas).</summary>
         public static Sprite Bee(int frame) => frame % 2 == 0
-            ? Make("bee0", new Vector2(2.5f, 2f), 32f,
-                ".ii..",
-                "oiio.",
-                "oDoDo",
-                ".ooo.")
-            : Make("bee1", new Vector2(2.5f, 2f), 32f,
-                ".....",
-                "oiiio",
-                "oDoDo",
-                ".ooo.");
+            ? Make("bee0", new Vector2(5f, 3.5f), 32f,   // 0.99.20: se ve que es una avispa (cabeza, cintura, rayas, aguijón y alas)
+                "...ii.ii...",
+                "...iIiIi...",
+                "....iIi.oo.",
+                ".ooo.o.oDDo",
+                "oDoDooDDDRo",
+                "ooDoDo.oDDo",
+                "..ooo.o.oo.",
+                "......o.o..")
+            : Make("bee1", new Vector2(5f, 3.5f), 32f,
+                "...........",
+                "...........",
+                "..iIIi..oo.",
+                ".oooIiIoDDo",
+                "oDoDooDDDRo",
+                "ooDoDo.oDDo",
+                "..ooo.o.oo.",
+                ".....o.o...");
 
         /// <summary>Pistola de rayos retro (verde = agrandar, rosa = encoger).</summary>
         public static Sprite RayGun(bool grow) => grow

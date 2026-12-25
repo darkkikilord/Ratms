@@ -66,7 +66,7 @@ namespace Ratms.Networking
                 top.transform.localPosition = new Vector3(0f, open * 0.5f, 0f);
                 top.transform.localRotation = Quaternion.Euler(0, 0, open * 18f);
                 bottom.transform.localPosition = new Vector3(0f, -open * 0.15f, 0f);
-                if (t > 0.43f && t - Time.deltaTime <= 0.43f) { Sfx.Play(Sfx.Id.Whack, 0.9f, 0f); Fx.Sparks(at, 6, new Color(0.8f, 0.1f, 0.1f), 1.5f, 3f); }
+                if (t > 0.43f && t - Time.deltaTime <= 0.43f) { Sfx.Play(Sfx.Id.Wood, 0.9f, 0f); Fx.Sparks(at, 6, new Color(0.8f, 0.1f, 0.1f), 1.5f, 3f); }
                 float a = Mathf.Clamp01((1.4f - t) / 0.4f);
                 top.color = bottom.color = new Color(1f, 1f, 1f, a);
                 if (t > 1.4f) Destroy(gameObject);

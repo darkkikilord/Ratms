@@ -21,10 +21,10 @@ namespace Ratms.Networking
         // --- mucho ---
         public const float HolyCheese = 19f, Moab = 17f, Dynamite = 16f, Granny = 15f, Kamikaze = 14f;
         // --- normal ---
-        public const float Budget = 13f, Bazooka = 12.5f, RabidRat = 12f, HeliGrenade = 11.5f, Grenade = 11f, RatBomb = 11f, Limpet = 11f,
+        public const float Budget = 13f, Bazooka = 12.5f, HeliGrenade = 11.5f, Grenade = 11f, RatBomb = 11f, Limpet = 11f,
                            Homing = 10.5f, Mine = 10f, Mole = 10f, Barrel = 10f, Worm = 9f;
         // --- poco ---
-        public const float Pigeon = 8f, Cluster = 8f, Mortar = 7.5f, AirBomb = 7f, Banana = 7f, Cheese = 6.5f, DeathTnt = 6f, Fireball = 5.5f, Bomblet = 5f;
+        public const float Pigeon = 8f, Cluster = 8f, Mortar = 7.5f, AirBomb = 7f, Banana = 7f, Cheese = 6.5f, DeathTnt = 6f, Fireball = 5.5f, Bomblet = 5f, RabidRat = 5f;   // 0.99.20: la rabiosa ya no revienta a lo grande
         // --- casi nada ---
         public const float Firework = 4f, Napalm = 3f, Shrapnel = 3f;
 

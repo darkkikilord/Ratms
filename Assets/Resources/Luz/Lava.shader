@@ -87,22 +87,22 @@ Shader "Ratms/Lava"
                 float pulse = 0.5 + 0.5 * sin(t * 1.3 + ws.x * 0.8 + pl.y * 6);
 
                 // Costra: arriba y donde lleva rato quieta
-                float crust = saturate(1.15 - hot * 1.5) * saturate(1.2 - d * 1.1);
+                float crust = saturate(1.38 - hot * 1.35) * saturate(1.3 - d * 0.75);
                 float crack = 1 - smoothstep(0.05, 0.05 + 0.20 * (0.6 + 0.4 * pulse), pl.x);
-                float heat = lerp(0.52 + 0.42 * flow + hot * 0.18, max(crack * 0.92, 0.06 + 0.16 * flow), crust);
-                heat -= saturate(d - 0.9) * 0.10;
+                float heat = lerp(0.30 + 0.44 * flow + hot * 0.16, max(crack * 0.92, 0.06 + 0.16 * flow), crust);
+                heat -= saturate(d - 0.35) * 0.16;   // 0.99.20: por dentro, roja y honda; antes era una mancha amarilla que quemaba la vista
                 heat = floor(saturate(heat) * 9 + 0.5) / 9;
 
                 half3 c = lerp(half3(0.055, 0.030, 0.032), half3(0.50, 0.05, 0.015), smoothstep(0.08, 0.30, heat));
                 c = lerp(c, half3(1.35, 0.30, 0.03), smoothstep(0.28, 0.55, heat));
-                c = lerp(c, half3(2.1, 0.95, 0.14), smoothstep(0.55, 0.80, heat));
-                c = lerp(c, half3(3.0, 2.0, 0.65), smoothstep(0.82, 1.0, heat));
+                c = lerp(c, half3(1.75, 0.66, 0.08), smoothstep(0.55, 0.80, heat));
+                c = lerp(c, half3(2.1, 1.15, 0.26), smoothstep(0.84, 1.0, heat));
                 // La placa coge un poco de luz por el borde de arriba
                 c += half3(0.10, 0.07, 0.07) * crust * step(0.10, pl.x) * step(pl.x, 0.24) * step(heat, 0.25);
 
                 float line1 = step(Pool(q + float2(0, PX * 1.6)).r, 0.5), line2 = step(Pool(q + float2(0, PX * 3.6)).r, 0.5);
                 c = lerp(c, half3(1.7, 0.55, 0.07), line2 * 0.6 * (1 - crust * 0.5));
-                c = lerp(c, half3(3.0, 1.7, 0.45), line1 * (0.55 + 0.45 * hot));
+                c = lerp(c, half3(2.1, 0.98, 0.20), line1 * (0.50 + 0.40 * hot));
                 return half4(c, 1);
             }
             ENDHLSL

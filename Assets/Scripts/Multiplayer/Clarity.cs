@@ -103,7 +103,7 @@ namespace Ratms.Networking
             float k = cam != null ? Mathf.Clamp(cam.orthographicSize / 6f, 0.8f, 2f) : 1f;
             arrow.enabled = !rat.FiredThisTurn || big;
             arrow.color = (Color)RatAppearance.ColorForTeam(Mathf.Max(0, rat.TeamIndex.Value)) * new Color(1f, 1f, 1f, big ? 1f : 0.7f) + new Color(0.25f, 0.25f, 0.25f, 0f);
-            arrow.transform.position = new Vector3(rat.transform.position.x, rat.transform.position.y + 2.25f * Mathf.Max(1f, k * 0.8f) + bounce, -4f);
+            arrow.transform.position = new Vector3(rat.transform.position.x, RatHealthLabel.TopOf(rat.transform) + 0.3f * k + bounce, -4f);
             arrow.transform.localScale = Vector3.one * (big ? 1.6f : 1f) * k;
         }
     }

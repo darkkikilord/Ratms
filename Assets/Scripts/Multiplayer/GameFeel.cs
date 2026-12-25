@@ -211,7 +211,7 @@ namespace Ratms.Networking
                         Vector2 feet = h != null ? new Vector2(h.BodyCenter.x, h.FeetY) : p;
                         Fx.Dust(feet, Vector2.up, 4 + Mathf.RoundToInt(6 * k));
                         Fx.LandDust(feet, 0.3f + 0.7f * k);
-                        Sfx.PlayPitched(Sfx.Id.Whack, 0.2f + 0.25f * k, 0.55f);
+                        Sfx.PlayPitched(Sfx.Id.Thud, 0.2f + 0.25f * k, 0.55f);
                         if (k > 0.4f) CameraFollow.Instance?.Shake(0.05f + 0.1f * k, 0.2f);
                     }
                 }

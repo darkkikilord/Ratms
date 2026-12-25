@@ -8,7 +8,7 @@ namespace Ratms.Networking
     public class FlagPoles : MonoBehaviour
     {
         private const int Strips = 9; private const float PoleH = 1.75f, Cell = 0.068f;
-        private sealed class Pole { public int team, version; public Transform root; public SpriteRenderer[] cloth; public float y, vy, lean; public bool gone; }
+        private sealed class Pole { public int team, version; public Transform root; public SpriteRenderer[] cloth; public float y, vy, lean, see = 1f; public bool gone; }
         private static FlagPoles instance;
         private readonly List<Pole> poles = new(); private float nextGround;
         public static int Count { get { int n = 0; if (instance != null) foreach (var p in instance.poles) if (!p.gone) n++; return n; } }
@@ -33,8 +33,15 @@ namespace Ratms.Networking
 
         private void Build(int team, Vector2 at)
         {
-            at.x -= 0.7f;
-            float g = Ground(at.x, at.y + 1.2f); if (float.IsNaN(g)) { at.x += 0.7f; g = Ground(at.x, at.y + 1.2f); if (float.IsNaN(g)) return; }
+            // 0.99.20: en el hueco cercano que quede más lejos de cualquier rata (antes, encima de la primera, le tapaba la vida)
+            float g = float.NaN, best = -1f, x0 = at.x;
+            foreach (float off in new[] { -1.9f, 1.9f, -2.7f, 2.7f, -1.3f, 1.3f, -3.6f, 3.6f, -0.7f, 0f })
+            {
+                float y = Ground(x0 + off, at.y + 1.2f); if (float.IsNaN(y) || Mathf.Abs(y - at.y) > 2.6f) continue;
+                float free = Nearest(new Vector2(x0 + off, y + 0.5f)); if (free <= best + 0.05f) continue;
+                best = free; g = y; at.x = x0 + off; if (free > 1.7f) break;
+            }
+            if (float.IsNaN(g)) return;
             var p = new Pole { team = team, root = new GameObject("Bandera " + team).transform, y = g, cloth = new SpriteRenderer[Strips], lean = Random.Range(-4f, 4f) };
             p.root.SetParent(transform); p.root.position = new Vector3(at.x, g, 0f);
             SpriteRenderer Bit(string n, Vector2 pos, Vector2 size, Color c, int order)
@@ -52,6 +59,13 @@ namespace Ratms.Networking
             var t = TeamFlag.Tex(p.team); int w = TeamFlag.W / Strips;
             for (int i = 0; i < Strips; i++) { if (p.cloth[i].sprite != null) Destroy(p.cloth[i].sprite); p.cloth[i].sprite = Sprite.Create(t, new Rect(i * w, 0, w, TeamFlag.H), new Vector2(0f, 1f), 1f / Cell); }
             p.version = TeamFlag.Version;
+        }
+
+        private static float Nearest(Vector2 p)
+        {
+            float d = 9f;
+            foreach (var m in NetworkPlayerMovement.All) if (m != null && m.gameObject.activeInHierarchy) d = Mathf.Min(d, Vector2.Distance(p, m.transform.position));
+            return d;
         }
 
         private static float Ground(float x, float from)
@@ -74,6 +88,7 @@ namespace Ratms.Networking
                     if (DestructibleTerrain.IsSolidAtWorld(new Vector2(p.root.position.x, p.y))) p.vy = 0f;
                     var sea = WaterDeathZone.Current; if (p.y < (sea != null ? sea.SurfaceY : -60f) - 2f) { p.gone = true; Destroy(p.root.gameObject); continue; }
                 }
+                p.see = Mathf.MoveTowards(p.see, Nearest(new Vector2(p.root.position.x, p.y + 1f)) < 1.25f ? 0.3f : 1f, 3f * dt);   // si hay una rata delante, se transparenta
                 p.root.SetPositionAndRotation(new Vector3(p.root.position.x, p.y, 0f), Quaternion.Euler(0f, 0f, p.lean));
                 float step = Cell * TeamFlag.W / Strips, hang = Mathf.Lerp(0.85f, 0.04f, Mathf.Clamp01(k * 2.2f)), x = 0.04f * side, y = PoleH - 0.02f;
                 for (int i = 0; i < Strips; i++)
@@ -81,7 +96,7 @@ namespace Ratms.Networking
                     float wave = Mathf.Sin(Time.time * Mathf.Lerp(2f, 10f, k) - i * 0.75f + p.team) * (0.02f + 0.05f * k) * i / Strips;
                     p.cloth[i].transform.localPosition = new Vector3(x, y + wave, 0f); p.cloth[i].flipX = side < 0f && false;
                     p.cloth[i].transform.localScale = new Vector3(side * 1.04f, 1f, 1f);
-                    float shade = 1f - 0.16f * Mathf.Clamp01(Mathf.Sin(Time.time * Mathf.Lerp(2f, 10f, k) - i * 0.75f + p.team + 1.2f)); p.cloth[i].color = new Color(shade, shade, shade, 1f);
+                    float shade = 1f - 0.16f * Mathf.Clamp01(Mathf.Sin(Time.time * Mathf.Lerp(2f, 10f, k) - i * 0.75f + p.team + 1.2f)); p.cloth[i].color = new Color(shade, shade, shade, p.see);
                     x += side * step * Mathf.Cos(hang); y -= step * Mathf.Sin(hang);
                 }
             }

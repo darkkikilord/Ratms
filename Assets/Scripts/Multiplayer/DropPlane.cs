@@ -7,118 +7,156 @@ using UnityEngine;
 namespace Ratms.Networking
 {
     /// <summary>
-    ///  1.0 — La avioneta de un equipo: cruza el mapa con su bandera a remolque y las ratas encima. En el PC de
-    ///  quien las lleva, además, manda: ESPACIO suelta a la siguiente y las teclas de andar guían a la última.
+    ///  0.99.20 — EL CARGUERO: un solo avión para todo el mundo, con las banderas de los equipos a remolque. Cruza el
+    ///  mapa y cada cual salta cuando quiere: online, cada jugador suelta a las suyas a su aire; en el mismo PC, ESPACIO
+    ///  suelta a la siguiente (un equipo cada vez) y se puede volver a saltar sin esperar a que aterrice la anterior.
+    ///  (Antes cada equipo tenía su avioneta y en un PC iban de una en una: se hacía cola.)
     /// </summary>
     public class DropPlane : MonoBehaviour
     {
         /// <summary>La rata que se está guiando en este PC.</summary>
         public static NetworkPlayerMovement Steering { get; private set; }
         public static readonly List<DropPlane> All = new();
-        private int team, dir; private double start; private float seconds, x0, x1, alt, nextJump, nextPuff, nextDrone; private bool boarded;
+        private const float Size = 1.55f; private const int MaxFlags = 6;
+        private int dir; private double start; private float seconds, x0, x1, alt, nextJump, nextPuff, nextDrone; private bool boarded;
         private readonly List<NetworkPlayerMovement> queue = new(); private readonly List<NetworkPlayerMovement> mine = new();
-        private SpriteRenderer body; private readonly SpriteRenderer[] cloth = new SpriteRenderer[9]; private LineRenderer rope;
+        private SpriteRenderer body, prop; private readonly List<(SpriteRenderer[] cloth, LineRenderer rope)> flags = new();
         /// <summary>SOLO PRUEBAS: salta sola en estos puntos (0..1 del recorrido).</summary>
         public static float[] TestJumps;
 
         public float Speed => (x1 - x0) / seconds;
         public float K => (float)((NetworkManager.Singleton.ServerTime.Time - start) / seconds);
-        public Vector2 Position => new(Mathf.LerpUnclamped(x0, x1, K), alt + Mathf.Sin(Time.time * 2.2f + team) * 0.15f);
-        public Vector2 Seat => Position + new Vector2(-dir * 0.1f, 0.48f);
-        public int Team => team; public int Waiting => queue.Count;
+        public Vector2 Position => new(Mathf.LerpUnclamped(x0, x1, K), alt + Mathf.Sin(Time.time * 1.7f) * 0.18f);
+        /// <summary>El portón: de ahí salen.</summary>
+        public Vector2 Door => Position + new Vector2(dir * -8f, -3f) * (Size / 32f);
+        public int Waiting => queue.Count;
 
-        public static void Launch(int team, int lane, double start, float seconds, bool right)
+        public static void Launch(double start, float seconds, bool right)
         {
             var land = DestructibleTerrain.First; if (land == null) return;
-            var p = new GameObject("Avioneta " + team).AddComponent<DropPlane>(); p.team = team; p.dir = right ? 1 : -1; p.start = start; p.seconds = seconds;
-            float l = land.transform.position.x, r = l + land.WorldSize.x; p.x0 = right ? l - 7f : r + 7f; p.x1 = right ? r + 7f : l - 7f;
-            // Por encima de lo más alto del mapa, y cada equipo a su altura
+            var p = new GameObject("Carguero").AddComponent<DropPlane>(); p.dir = right ? 1 : -1; p.start = start; p.seconds = seconds;
+            float l = land.transform.position.x, r = l + land.WorldSize.x; p.x0 = right ? l - 9f : r + 9f; p.x1 = right ? r + 9f : l - 9f;
+            // Bien por encima de lo más alto del mapa: hay que tener caída para dirigirla
             float top = land.transform.position.y; for (float x = l + 1f; x < r; x += 0.75f) top = Mathf.Max(top, Weather050.GroundBelow(x, land));
-            p.alt = Mathf.Max(top + 6f, land.transform.position.y + land.WorldSize.y * 0.62f) + (MatchRules.Mode == MatchMode.Local ? 0f : lane * 1.3f);
-            p.Build(); All.Add(p); FlagPoles.Pull(team);
+            p.alt = Mathf.Max(top + 9f, land.transform.position.y + land.WorldSize.y * 0.75f);
+            p.Build(); All.Add(p);
         }
+
+        private static List<int> Teams() => NetworkPlayerMovement.All.Where(m => m != null && m.IsSpawned && !m.IsTestDummy && m.TeamIndex.Value >= 0).Select(m => m.TeamIndex.Value).Distinct().OrderBy(t => t).ToList();
 
         private void Build()
         {
-            body = gameObject.AddComponent<SpriteRenderer>(); body.sprite = WeaponArt.Plane(); body.flipX = dir < 0; body.sortingOrder = 80; transform.localScale = Vector3.one * 2.7f;
-            var t = TeamFlag.Tex(team); int w = TeamFlag.W / cloth.Length;
-            for (int i = 0; i < cloth.Length; i++) { cloth[i] = new GameObject("Bandera").AddComponent<SpriteRenderer>(); cloth[i].sprite = Sprite.Create(t, new Rect(i * w, 0, w, TeamFlag.H), new Vector2(0f, 0.5f), 7.5f); cloth[i].sortingOrder = 79; }
-            rope = new GameObject("Cuerda").AddComponent<LineRenderer>(); rope.material = new Material(Shader.Find("Sprites/Default")); rope.widthMultiplier = 0.06f; rope.positionCount = 2; rope.startColor = rope.endColor = new Color(0.12f, 0.1f, 0.12f); rope.sortingOrder = 78;
+            body = gameObject.AddComponent<SpriteRenderer>(); body.sprite = WeaponArt.Cargo(); body.sortingOrder = 80;
+            transform.localScale = new Vector3(dir * Size, Size, 1f); transform.position = Position;
+            prop = new GameObject("Helice").AddComponent<SpriteRenderer>(); prop.transform.SetParent(transform, false); prop.transform.localPosition = new Vector3(37.5f, 20f, 0f) / 32f; prop.sortingOrder = 81;
+            foreach (int team in Teams())
+            {
+                FlagPoles.Pull(team); if (flags.Count >= MaxFlags) continue;
+                var cloth = new SpriteRenderer[9]; var t = TeamFlag.Tex(team); int w = TeamFlag.W / cloth.Length;
+                for (int i = 0; i < cloth.Length; i++) { cloth[i] = new GameObject("Bandera").AddComponent<SpriteRenderer>(); cloth[i].sprite = Sprite.Create(t, new Rect(i * w, 0, w, TeamFlag.H), new Vector2(0f, 0.5f), 10f); cloth[i].sortingOrder = 78; }
+                var rope = new GameObject("Cuerda").AddComponent<LineRenderer>(); rope.material = new Material(Shader.Find("Sprites/Default")); rope.widthMultiplier = 0.05f; rope.positionCount = 2;
+                rope.startColor = rope.endColor = new Color(0.12f, 0.1f, 0.12f); rope.sortingOrder = 77; flags.Add((cloth, rope));
+            }
         }
 
         private void OnDestroy()
         {
-            All.Remove(this); foreach (var c in cloth) if (c != null) { if (c.sprite != null) Destroy(c.sprite); Destroy(c.gameObject); }
-            if (rope != null) { Destroy(rope.material); Destroy(rope.gameObject); }
+            All.Remove(this);
+            foreach (var (cloth, rope) in flags)
+            {
+                foreach (var c in cloth) if (c != null) { if (c.sprite != null) Destroy(c.sprite); Destroy(c.gameObject); }
+                if (rope != null) { Destroy(rope.material); Destroy(rope.gameObject); }
+            }
             if (All.Count == 0) Steering = null;
         }
 
         private void Board()
         {
             boarded = true;
-            foreach (var m in NetworkPlayerMovement.All.Where(m => m != null && m.IsSpawned && m.IsOwner && !m.IsTestDummy && m.TeamIndex.Value == team && !m.Health.IsDead.Value).OrderBy(m => m.NetworkObjectId)) { m.DropBoard(this); queue.Add(m); mine.Add(m); }
-            if (queue.Count > 0) CameraFollow.Instance?.FollowTransform(transform, seconds + 1f, 2.5f);
+            // Una de cada equipo, por turnos: así en el mismo PC nadie espera a que salte entero el de delante
+            var groups = NetworkPlayerMovement.All.Where(m => m != null && m.IsSpawned && m.IsOwner && !m.IsTestDummy && !m.Health.IsDead.Value)
+                .GroupBy(m => m.TeamIndex.Value).OrderBy(g => g.Key).Select(g => g.OrderBy(m => m.NetworkObjectId).ToList()).ToList();
+            for (int i = 0; groups.Any(g => i < g.Count); i++) foreach (var g in groups) if (i < g.Count) mine.Add(g[i]);
+            foreach (var m in mine) { m.DropBoard(this); queue.Add(m); }
+            if (queue.Count > 0) Watch();
         }
+
+        private void Watch() => CameraFollow.Instance?.FollowTransform(transform, seconds + 1f, 3f);
 
         private void Jump()
         {
             var m = queue[0]; queue.RemoveAt(0); if (m == null) return;
-            m.DropJump(); Steering = m; nextJump = Time.time + 0.35f; Sfx.Play(Sfx.Id.Jump, 0.8f); RatVoice.Say(m, RatVoice.Kind.Panic);
-            CameraFollow.Instance?.FollowTransform(m.transform, 14f, 1.2f);
+            m.DropJump(); Steer(m); nextJump = Time.time + 0.3f; Sfx.Play(Sfx.Id.Jump, 0.8f); RatVoice.Say(m, RatVoice.Kind.Panic);
         }
+
+        private static void Steer(NetworkPlayerMovement m) { Steering = m; if (m != null) CameraFollow.Instance?.FollowTransform(m.transform, 14f, 1.8f); }
 
         private void Update()
         {
-            float k = K; if (k > 1.05f && queue.Count == 0 || k > 1.3f) { foreach (var m in queue) if (m != null) m.DropGiveUp(); Destroy(gameObject); return; }
+            float k = K; bool flying = false; foreach (var m in mine) if (m != null && m.Drop.Value != 0) { flying = true; break; }
+            if (k > 1.05f && queue.Count == 0 && !flying || k * seconds > seconds + 24f) { foreach (var m in queue) if (m != null) m.DropGiveUp(); Destroy(gameObject); return; }
             if (!boarded && k >= 0f) Board();
-            Vector2 p = Position; transform.SetPositionAndRotation(p, Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 2.3f + team) * 2.5f));
-            Drag(p);
-            if (k is > 0f and < 1f && Time.time >= nextPuff) { nextPuff = Time.time + 0.07f; Fx.TrailPuff(p - new Vector2(dir * 1.5f, 0f)); }
-            if (k is > 0f and < 1f && Time.time >= nextDrone) { nextDrone = Time.time + 1.6f; Sfx.Play(Sfx.Id.Plane, 0.4f, 0f); }
+            Vector2 p = Position; transform.SetPositionAndRotation(p, Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.9f) * 1.8f)); prop.sprite = WeaponArt.Prop((int)(Time.time * 32f) % 3);
+            for (int i = 0; i < flags.Count; i++) Drag(p, i);
+            if (k is > 0f and < 1.05f && Time.time >= nextPuff) { nextPuff = Time.time + 0.06f; Fx.TrailPuff(p + new Vector2(dir * -12f, 15f) * (Size / 32f)); }   // el motor tose humo
+            if (k is > 0f and < 1f && Time.time >= nextDrone) { nextDrone = Time.time + 1.6f; Sfx.PlayPitched(Sfx.Id.Plane, 0.45f, 0.72f); }
             if (mine.Count == 0) return;
 
             // Solo sobre el mapa; las que no se deciden, van cayendo solas al final
-            float inMap = 7f / Mathf.Abs(x1 - x0) + 0.03f; bool over = k > inMap && k < 1f - inMap;
+            float inMap = 9f / Mathf.Abs(x1 - x0) + 0.03f; bool over = k > inMap && k < 1f - inMap;
+            bool press = TestJumps == null && (Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.Fire) || Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.Jump));
+            if (press && Steering != null && Steering.Drop.Value == (byte)NetworkPlayerMovement.DropPhase.Diving) { Steering.DropOpen(); press = false; }   // primero, la lona
             if (queue.Count > 0 && Time.time >= nextJump)
             {
-                bool forced = k > 1f - inMap - queue.Count * 0.045f;
-                bool press = TestJumps != null ? mine.Count - queue.Count < TestJumps.Length && k >= TestJumps[mine.Count - queue.Count]
-                           : Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.Fire) || Ratms.UI.Controls.Down(Ratms.UI.Controls.Act.Jump);
+                int gone = mine.Count - queue.Count; bool forced = k > 1f - inMap - queue.Count * 0.035f;
+                if (TestJumps != null) press = gone < TestJumps.Length && k >= TestJumps[gone];
                 if (over && press || forced) Jump();
             }
-            // Cuando la que se guía ya ha caído, se vuelve a la avioneta
-            if (Steering != null && Steering.Drop.Value == 0 && mine.Contains(Steering)) { Steering = null; if (queue.Count > 0) CameraFollow.Instance?.FollowTransform(transform, seconds, 2.5f); }
+            // Cuando la que se guía ya ha caído: a por otra de las mías que siga en el aire y, si no, al avión
+            if (Steering != null && Steering.Drop.Value == 0 && mine.Contains(Steering))
+            {
+                NetworkPlayerMovement other = null; foreach (var m in mine) if (m != null && m.Drop.Value >= (byte)NetworkPlayerMovement.DropPhase.Falling) other = m;
+                if (other != null) Steer(other); else { Steering = null; if (queue.Count > 0) Watch(); }
+            }
         }
 
-        /// <summary>La bandera va detrás, ondeando.</summary>
-        private void Drag(Vector2 p)
+        /// <summary>Las banderas van detrás, en fila y ondeando.</summary>
+        private void Drag(Vector2 p, int n)
         {
-            Vector2 tail = p + new Vector2(-dir * 1.65f, 0f); float step = TeamFlag.W / (float)cloth.Length / 7.5f, len = step * cloth.Length, gap = 0.9f;
-            rope.SetPosition(0, tail); rope.SetPosition(1, tail + new Vector2(-dir * gap, Wave(0)));
+            var (cloth, rope) = flags[n]; float step = TeamFlag.W / (float)cloth.Length / 10f, len = step * cloth.Length, gap = 0.55f;
+            Vector2 tail = p + new Vector2(-dir * (74f * Size / 32f + n * (len + gap)), 0.1f);
+            rope.SetPosition(0, tail + new Vector2(0f, n == 0 ? 0f : Wave(8, n - 1))); rope.SetPosition(1, tail + new Vector2(-dir * gap, Wave(0, n)));
             for (int i = 0; i < cloth.Length; i++)
             {
                 // La tela se lee siempre de izquierda a derecha, vuele hacia donde vuele
                 float left = dir > 0 ? tail.x - gap - len + i * step : tail.x + gap + i * step; int far = dir > 0 ? cloth.Length - 1 - i : i;
-                cloth[i].transform.position = new Vector3(left, p.y + Wave(far), 0f); cloth[i].transform.localScale = new Vector3(1.03f, 1f, 1f);
-                float s = 1f - 0.18f * Mathf.Clamp01(Mathf.Sin(Time.time * 9f - far * 0.8f + 1.2f)); cloth[i].color = new Color(s, s, s);
+                cloth[i].transform.position = new Vector3(left, tail.y + Wave(far, n), 0f); cloth[i].transform.localScale = new Vector3(1.03f, 1f, 1f);
+                float s = 1f - 0.18f * Mathf.Clamp01(Mathf.Sin(Time.time * 9f - (far + n * 9) * 0.8f + 1.2f)); cloth[i].color = new Color(s, s, s);
             }
-            float Wave(int i) => Mathf.Sin(Time.time * 9f - i * 0.8f) * 0.03f * (i + 1);
+            static float Wave(int i, int n) => Mathf.Sin(Time.time * 9f - (i + n * 9) * 0.8f) * 0.024f * (i + 1 + n * 3);
         }
 
-        private string cardText; private (string, int, bool, bool) cardKey;
+        private string cardText; private (string, int, int, bool) cardKey;
         private void OnGUI()
         {
             if (mine.Count == 0 || K < 0f || Event.current.type != EventType.Repaint) return;
-            bool guiding = Steering != null && mine.Contains(Steering) && Steering.Drop.Value == (byte)NetworkPlayerMovement.DropPhase.Falling;
-            if (queue.Count == 0 && !guiding) return;
-            string next = queue.Count > 0 && queue[0] != null ? queue[0].RatName.Value.ToString() : "";
-            var key = (next, queue.Count, guiding, Ratms.UI.Loc.English);
-            if (cardText == null || !key.Equals(cardKey)) { cardKey = key; cardText = queue.Count > 0 ? Ratms.UI.Loc.F("ESPACIO: suelta a {0}", next) : Ratms.UI.Loc.T("¡Todas abajo!"); }
-            Ratms.UI.TrenchGUI.Begin(1440f, 1080f); float vw = Ratms.UI.TrenchGUI.VW, w = 600f, h = 128f;
-            var r = new Rect((vw - w) * 0.5f, 172f, w, h);   // arriba: abajo taparía el sitio donde quieres caer
-            Ratms.UI.Flat.Fill(new Rect(r.x + 6f, r.y + 6f, w, h), new Color(0f, 0f, 0f, 0.35f)); Ratms.UI.Flat.Fill(r, Ratms.UI.Flat.Cream); Ratms.UI.Flat.Fill(new Rect(r.x, r.y, w, 8f), RatAppearance.ColorForTeam(team));
-            Ratms.UI.Flat.Txt(new Rect(r.x + 24f, r.y + 12f, w - 48f, 64f), cardText, Ratms.UI.Flat.Heavy, 42, Ratms.UI.Flat.Ink, TextAnchor.MiddleCenter);
-            Ratms.UI.Flat.Txt(new Rect(r.x + 24f, r.y + 76f, w - 48f, 42f), guiding ? "A y D la guían · S: más deprisa" : "Elige bien el sitio: luego la guías con A y D", Ratms.UI.Flat.Body, 29, guiding ? Ratms.UI.Flat.Red : Ratms.UI.Flat.Soft, TextAnchor.MiddleCenter);
+            int phase = Steering != null && mine.Contains(Steering) ? Steering.Drop.Value : 0;
+            if (queue.Count == 0 && phase == 0) return;
+            var who = queue.Count > 0 ? queue[0] : null; string next = who != null ? who.RatName.Value.ToString() : "";
+            var key = (next, queue.Count, phase, Ratms.UI.Loc.English);
+            if (cardText == null || !key.Equals(cardKey))
+            {
+                cardKey = key;
+                cardText = phase == (byte)NetworkPlayerMovement.DropPhase.Diving ? Ratms.UI.Loc.T("ESPACIO: abre la lona") : queue.Count > 0 ? Ratms.UI.Loc.F("ESPACIO: suelta a {0}", next) : Ratms.UI.Loc.T("¡Todas abajo!");
+                if (queue.Count > 1) cardText += $"  ({queue.Count})";
+            }
+            string help = phase == 0 ? "Elige bien el sitio: luego la guías con A y D" : "A y D la guían · S: más deprisa";
+            Ratms.UI.TrenchGUI.Begin(1440f, 1080f); float vw = Ratms.UI.TrenchGUI.VW, w = 520f, h = 104f;
+            var r = new Rect(28f, 1080f - h - 34f, w, h);   // en una esquina: arriba tapaba el avión y en el centro, el sitio donde quieres caer
+            int team = phase != 0 ? Steering.TeamIndex.Value : who != null ? who.TeamIndex.Value : 0;
+            Ratms.UI.Flat.Fill(new Rect(r.x + 6f, r.y + 6f, w, h), new Color(0f, 0f, 0f, 0.35f)); Ratms.UI.Flat.Fill(r, Ratms.UI.Flat.Cream); Ratms.UI.Flat.Fill(new Rect(r.x, r.y, w, 8f), RatAppearance.ColorForTeam(Mathf.Max(0, team)));
+            Ratms.UI.Flat.Txt(new Rect(r.x + 20f, r.y + 10f, w - 40f, 52f), cardText, Ratms.UI.Flat.Heavy, 36, Ratms.UI.Flat.Ink, TextAnchor.MiddleCenter);
+            Ratms.UI.Flat.Txt(new Rect(r.x + 20f, r.y + 62f, w - 40f, 34f), help, Ratms.UI.Flat.Body, 25, phase != 0 ? Ratms.UI.Flat.Red : Ratms.UI.Flat.Ink, TextAnchor.MiddleCenter);
             Ratms.UI.TrenchGUI.End();
         }
     }

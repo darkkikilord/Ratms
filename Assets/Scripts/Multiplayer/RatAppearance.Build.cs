@@ -26,6 +26,13 @@ namespace Ratms.Networking
         private static Color32 Hex(string h) => new((byte)Convert.ToInt32(h.Substring(1, 2), 16), (byte)Convert.ToInt32(h.Substring(3, 2), 16), (byte)Convert.ToInt32(h.Substring(5, 2), 16), 255);
         private static byte NewMat(string name, Color32 d, Color32 m, Color32 l)
         {
+            if (nextFree >= 236 && name[0] == '#')
+            {
+                // 0.99.20: quedan pocos huecos: vale el color más parecido de los que ya hay (los últimos se guardan para partes cosidas de otras ratas)
+                byte best = FreeBase; int near = int.MaxValue;
+                for (byte i = FreeBase; i < nextFree; i++) { int r = freeM[i].r - m.r, g = freeM[i].g - m.g, b = freeM[i].b - m.b, e = r * r * 3 + g * g * 4 + b * b * 2; if (e < near) { near = e; best = i; } }
+                return matNames[name] = best;
+            }
             if (nextFree == 255) { Debug.LogError("[RatAppearance] Demasiados colores sueltos: " + name); return Metal; }
             freeD[nextFree] = d; freeM[nextFree] = m; freeL[nextFree] = l;
             matNames[name] = nextFree;

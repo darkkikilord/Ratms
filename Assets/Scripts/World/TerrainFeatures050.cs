@@ -322,21 +322,32 @@ namespace Ratms.World
             for (int k = 0; k < n; k++)
             {
                 int len = rng.Next(56, 84);
-                int x0 = FlatSpot(top, w, len, rng, 6);
-                if (x0 < 0) { len = 44; x0 = FlatSpot(top, w, len, rng, 12); }   // mapa muy montañoso: una más corta en terreno menos llano
+                int depth = rng.Next(29, 38);   // más hondo que una rata: si te quedas, te hundes del todo
+                // 0.99.20: solo donde hay tierra de sobra debajo. En una isla fina el hoyo asomaba por abajo como un cucurucho
+                int Thick(int x) { int y = top[x], t = 0; while (y - t >= 0 && px[(y - t) * w + x].a > 200) t++; return t; }
+                bool Deep(int from) { for (int x = from; x < from + len; x += 4) if (Thick(x) < depth + 14) return false; return true; }
+                int x0 = -1;
+                for (int tries = 0; tries < 14 && x0 < 0; tries++)
+                {
+                    if (tries == 8) len = 44;   // mapa muy montañoso: una más corta en terreno menos llano
+                    x0 = FlatSpot(top, w, len, rng, tries < 8 ? 6 : 12);
+                    if (x0 >= 0 && !Deep(x0)) x0 = -1;
+                }
                 if (x0 < 0) continue;
-                int depth = rng.Next(34, 46);   // más hondo que una rata: si te quedas, te hundes del todo
                 for (int x = x0; x < x0 + len; x++)
                 {
                     float u = (x - x0) / (float)(len - 1) * 2f - 1f;
-                    int d = Mathf.RoundToInt(depth * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u)));
+                    // Fondo ancho y bordes empinados y mordidos: una poza, no media luna
+                    int d = Mathf.Max(1, Mathf.RoundToInt(depth * Mathf.Pow(Mathf.Max(0f, 1f - u * u * u * u), 0.6f) + Mathf.Sin(x * 0.55f) * 1.4f + Mathf.Sin(x * 0.21f + 2f) * 2f));
                     for (int dy = 0; dy <= d; dy++)
                     {
                         int y = top[x] - dy;
                         if (y < 0) continue;
                         int i = y * w + x;
                         if (px[i].a == DestructibleTerrain.HardAlpha) continue;
-                        Color32 c = dy == 0 ? sandL : ((x + dy * 3) % 13 == 0 ? sandD : sand);   // ondas
+                        // Ondas que se hunden hacia el centro y, abajo, arena mojada
+                        float ring = Mathf.Sqrt(u * u * 900f + dy * dy * 1.6f); bool wave = (int)(ring * 0.42f + Mathf.Sin(x * 0.3f) * 0.5f) % 3 == 0;
+                        Color32 c = dy == 0 ? sandL : d - dy < 2 ? new Color32(120, 92, 58, 255) : Color32.Lerp(wave ? sandD : sand, new Color32(132, 104, 66, 255), Mathf.Clamp01(dy / (float)depth - 0.25f) * 0.8f);
                         Set(px, i, c, DestructibleTerrain.QuicksandAlpha);
                     }
                 }

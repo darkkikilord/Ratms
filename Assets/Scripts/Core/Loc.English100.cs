@@ -46,6 +46,14 @@ namespace Ratms.UI
             ("Entrada en paracaídas", "Parachute entry"), ("ESPACIO: suelta a {0}", "SPACE: drop {0}"), ("¡Todas abajo!", "All out!"), ("A y D la guían · S: más deprisa", "A and D steer · S: faster"), ("Elige bien el sitio: luego la guías con A y D", "Pick your spot: then steer with A and D"), ("¡Ahí no!", "Not there!"), ("¡Paracaidistas al aire!", "Paratroopers away!"),
             ("CLASES de natación. Plazas libres, siempre.", "SWIMMING lessons. Places available, always."), ("COMPRO dientes. No pregunto.", "BUYING teeth. No questions asked."), ("SE REGALA cuñado. Entero, de momento.", "FREE brother-in-law. In one piece, for now."),
             ("SEGUROS DE VIDA. Cerrado por defunción.", "LIFE INSURANCE. Closed due to death."), ("CAMBIO medalla por queso.", "WILL SWAP medal for cheese."),
+            ("Calma", "Calm"), ("Le toca a {0}", "{0} up next"), ("¡Prepárate, te toca!", "Get ready, you're up!"),
+            ("ESPACIO: abre la lona", "SPACE: open the chute"),
+            ("Daño", "Damage"), ("Zona", "Area"), ("Empuje", "Push"), ("le afecta el viento", "affected by wind"),
+            ("¡BOLSAZO!", "HANDBAG!"), ("¡QUITA, NIÑA!", "OUT OF MY WAY!"), ("¡ÑAC!", "CHOMP!"),
+            ("ESPACIO la suelta: olfatea a la rata más cercana, le muerde y va a por la siguiente. Cuatro bocados y revienta (o ESPACIO).", "SPACE releases it: it sniffs out the nearest rat, bites it and goes for the next. Four bites and it pops (or SPACE)."),
+            ("ESPACIO la suelta: anda despacito, atraviesa la tierra y aparta a bolsazos a quien estorbe. A los 7 segundos, bombazo.", "SPACE releases her: she walks slowly, straight through the ground, swatting anyone in her way. After 7 seconds, a big blast."),
+            ("ESPACIO la suelta: no explota. Corre dejando un reguero de gas venenoso por todo el camino.", "SPACE releases it: it doesn't explode. It runs leaving a trail of poison gas all the way."),
+            ("ESPACIO suelta nueve ratas en tromba: pisan poco, pero se llevan a la gente por delante. Ideal cerca del agua.", "SPACE lets out nine rats at full speed: they barely hurt, but they sweep people away. Great near water."),
         };
     }
 }

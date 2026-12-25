@@ -17,6 +17,9 @@ namespace Ratms.Networking
     {
         public const byte Inks = 0, Page = 1, Bones = 2, Glass = 3, Thought = 4, BloodWord = 5, Obituary = 6, Butcher = 7, Soul = 8, Shadows = 9, Jury = 10, Count = 11;
         public const byte None = 255;
+        /// <summary>0.99.20: marca de «este ya lo has visto»: va casi el doble de rápido.</summary>
+        public const byte Again = 64; public const float AgainSpeed = 1.75f;
+        public static bool IsAgain(byte kind) => kind >= Again && kind < Again + Count;
         /// <summary>0.99.13: la muerte que decide la partida: sin cómic, a cámara lenta (<see cref="FinalCut"/>).</summary>
         public const byte Final = 254;
 

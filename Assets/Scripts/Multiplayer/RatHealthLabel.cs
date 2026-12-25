@@ -7,8 +7,8 @@ namespace Ratms.Networking
     /// <summary>
     ///  Etiqueta de VIDA encima de cada rata (estilo Worms).
     ///
-    ///  Crea un TextMeshPro de mundo (no UI, no Canvas) como hijo de la rata
-    ///  y muestra la vida actual. Cambia de color según porcentaje:
+    ///  Placa de mundo (no UI, no Canvas) con la vida actual, el color del equipo
+    ///  y el nombre. Cambia de color según porcentaje:
     ///    · verde   > 60%
     ///    · amarillo 30-60%
     ///    · rojo    < 30%
@@ -21,11 +21,11 @@ namespace Ratms.Networking
     {
         // Constantes de presentación (en unidades de mundo)
         private const float HeightAboveRat = 1.7f;   // a qué altura sale el número sobre la rata
-        private const float FontSize = 3.5f;
         private const float ZPosition = -4f;
 
         private NetworkHealth health;
-        private TextMeshPro tmp;
+        private TextMeshPro tmp, nameTmp;
+        private SpriteRenderer edge, plate, chip, thread;
         private GameObject labelGO;
 
         /// <summary>
@@ -37,62 +37,102 @@ namespace Ratms.Networking
         {
             health = nh;
 
-            // Construimos el hijo "HealthLabel" con TextMeshPro de mundo.
-            //
-            // CLAVE PARA NO PINTAR LA "T" FANTASMA:
-            // Lo creamos DESACTIVADO antes de añadir TMP. Si añadiésemos TMP
-            // en un GameObject activo, su Awake/OnEnable correría inmediatamente
-            // y generaría una malla con el placeholder por defecto (la "T" que
-            // estabas viendo). Con el GO desactivado, TMP no arranca hasta que
-            // termine la configuración y le pongamos el texto bueno.
+            // Todo cuelga de un objeto SUELTO (no hijo de la rata: al girarse se vería del revés) y se crea
+            // apagado, para que TMP no pinte su «T» de relleno antes de tener el texto bueno.
             labelGO = new GameObject("HealthLabel") { layer = DeathReplay.LabelLayer };
             labelGO.SetActive(false);
-            // OJO: NO lo hacemos hijo de la rata. Si lo fuésemos, cuando la
-            // rata se flipea (scale.x = -1 para mirar a la izquierda) el label
-            // se voltea también y sale al revés o descolocado. Lo dejamos
-            // suelto en la escena y en LateUpdate() lo pegamos a la rata.
-            labelGO.transform.position = new Vector3(
-                transform.position.x,
-                transform.position.y + HeightAboveRat,
-                ZPosition);
-
-            tmp = labelGO.AddComponent<TextMeshPro>();
-            // Lo apagamos como componente: defensa adicional contra el placeholder
-            // "T" que TMP a veces pinta antes de que terminemos de configurar.
-            tmp.enabled = false;
-
-            // Aseguramos fuente (igual que en WorldDamagePopup): TMP creado
-            // por código a veces queda con font = null en proyectos nuevos,
-            // y entonces no se renderiza nada o sale un glifo random.
-            if (tmp.font == null)
-            {
-                var defaultFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
-                if (defaultFont != null) tmp.font = defaultFont;
-            }
-
-            // Asignamos el texto inicial ANTES de activar para que TMP arranque
-            // ya con el nombre + número correctos y no con placeholder.
-            tmp.text = BuildLabelText(health.CurrentHealth.Value);
-            tmp.color = GetColorForHealth(health.CurrentHealth.Value, health.MaxHealth);
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.fontSize = FontSize;
-            tmp.fontStyle = FontStyles.Bold;
-            tmp.enableAutoSizing = false;
-            tmp.outlineWidth = 0.2f;
-            tmp.outlineColor = Color.black;
-            tmp.rectTransform.sizeDelta = new Vector2(6f, 2.5f);
-
-            var mr = labelGO.GetComponent<MeshRenderer>();
-            if (mr != null) mr.sortingOrder = 90; // por delante de la rata
+            edge = Plate("Borde", new Color(0.07f, 0.06f, 0.09f, 1f), 88);
+            plate = Plate("Placa", new Color(0.13f, 0.12f, 0.17f, 1f), 89);
+            chip = Plate("Equipo", Color.white, 90);
+            thread = Plate("Hilo", new Color(1f, 0.97f, 0.9f, 0.75f), 87);
+            tmp = Words("Vida", 3.3f, TextAlignmentOptions.Center);
+            nameTmp = Words("Nombre", 2.35f, TextAlignmentOptions.Bottom);
+            nameTmp.color = Cream;
+            Refresh(health.CurrentHealth.Value);
 
             // Suscripción al NetworkVariable de vida
             health.CurrentHealth.OnValueChanged += OnHealthChanged;
             health.IsDead.OnValueChanged += OnDeathChanged;
 
-            // Encendemos la etiqueta — TMP arranca con el texto bueno.
             labelGO.SetActive(true);
-            tmp.enabled = true;
-            tmp.ForceMeshUpdate(true, true);
+            all.Add(this);
+        }
+
+        private static readonly Color Cream = new(1f, 0.98f, 0.93f);
+        private static Sprite dot;
+        private SpriteRenderer Plate(string n, Color c, int order)
+        {
+            if (dot == null)
+            {
+                var tx = new Texture2D(1, 1, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.DontSave }; tx.SetPixel(0, 0, Color.white); tx.Apply(false);
+                dot = Sprite.Create(tx, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1f); dot.hideFlags = HideFlags.DontSave;
+            }
+            var s = new GameObject(n) { layer = labelGO.layer }.AddComponent<SpriteRenderer>();
+            s.transform.SetParent(labelGO.transform, false); s.sprite = dot; s.color = c; s.sortingOrder = order;
+            return s;
+        }
+
+        private TextMeshPro Words(string n, float size, TextAlignmentOptions align)
+        {
+            var go = new GameObject(n) { layer = labelGO.layer }; go.transform.SetParent(labelGO.transform, false);
+            var w = go.AddComponent<TextMeshPro>();
+            if (w.font == null) { var f = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF"); if (f != null) w.font = f; }
+            w.text = ""; w.alignment = align; w.fontSize = size; w.fontStyle = FontStyles.Bold; w.enableAutoSizing = false;
+            w.textWrappingMode = TextWrappingModes.NoWrap; w.outlineWidth = 0.26f; w.outlineColor = new Color32(18, 14, 20, 255);
+            w.rectTransform.sizeDelta = new Vector2(6f, 1f);
+            go.GetComponent<MeshRenderer>().sortingOrder = 91;
+            return w;
+        }
+
+        // ---------------------------------------------------------------- 0.99.20: QUE NO SE PISEN
+        private static readonly System.Collections.Generic.List<RatHealthLabel> all = new();
+        private static readonly System.Collections.Generic.List<RatHealthLabel> placed = new();
+        private static int laidFrame = -1;
+        private float halfW = 0.4f, tall = 0.9f, lift, wantLift, scale = 1f;
+        private Vector2 baseAt;
+        /// <summary>Lo más alto de lo que lleva escrito encima una rata: la flecha del turno y los bocadillos van por encima.</summary>
+        public float Top => labelGO != null && labelGO.activeInHierarchy ? labelGO.transform.position.y + (tall - 0.25f) * scale : transform.position.y + 1.5f;
+        public static float TopOf(Transform rat) { var l = rat != null ? rat.GetComponent<RatHealthLabel>() : null; return l != null ? l.Top : rat != null ? rat.position.y + 1.35f : 0f; }
+        /// <summary>SOLO PRUEBAS: cuántas parejas de etiquetas visibles se pisan ahora mismo.</summary>
+        public static int TestOverlaps()
+        {
+            int n = 0;
+            for (int i = 0; i < all.Count; i++) for (int j = i + 1; j < all.Count; j++)
+                if (all[i].Shown && all[j].Shown && all[i].Hits(all[j], all[i].labelGO.transform.position.y, all[j].labelGO.transform.position.y, -0.04f)) n++;
+            return n;
+        }
+        private bool Shown => labelGO != null && labelGO.activeSelf && gameObject.activeInHierarchy;
+        private bool Hits(RatHealthLabel o, float y, float oy, float gap)
+            => Mathf.Abs(baseAt.x - o.baseAt.x) < halfW * scale + o.halfW * o.scale + gap
+               && y - 0.25f * scale < oy + (o.tall - 0.25f) * o.scale + gap && oy - 0.25f * o.scale < y + (tall - 0.25f) * scale + gap;
+
+        /// <summary>Una vez por fotograma: la rata del turno se queda en su sitio y las demás suben lo justo para no taparse.</summary>
+        private static void LayOut()
+        {
+            if (laidFrame == Time.frameCount) return;
+            laidFrame = Time.frameCount;
+            var cam = Camera.main; float k = cam != null ? Mathf.Clamp(cam.orthographicSize / 7f, 1f, 1.55f) : 1f;   // de lejos, un poco más grandes
+            var tm = NetworkTurnManager.Instance; ulong now = tm != null && tm.IsSpawned ? tm.CurrentRatId.Value : ulong.MaxValue;
+            placed.Clear();
+            for (int i = all.Count - 1; i >= 0; i--)
+            {
+                var l = all[i]; if (l == null || l.labelGO == null) { all.RemoveAt(i); continue; }
+                l.scale = k; l.baseAt = new Vector2(l.transform.position.x, l.transform.position.y + HeightAboveRat - 0.16f + 0.16f * k);
+            }
+            for (int pass = 0; pass < 2; pass++)
+                foreach (var l in all)
+                {
+                    if (!l.Shown || l.FogMove != null && l.FogMove.NetworkObjectId == now != (pass == 0)) continue;
+                    float y = l.baseAt.y;
+                    for (int tries = 0; tries < 8; tries++)
+                    {
+                        RatHealthLabel bump = null;
+                        foreach (var o in placed) if (l.Hits(o, y, o.baseAt.y + o.wantLift, 0.05f)) { bump = o; break; }
+                        if (bump == null) break;
+                        y = bump.baseAt.y + bump.wantLift + (bump.tall - 0.25f) * bump.scale + 0.25f * l.scale + 0.08f;
+                    }
+                    l.wantLift = y - l.baseAt.y; placed.Add(l);
+                }
         }
 
         /// <summary>
@@ -120,12 +160,15 @@ namespace Ratms.Networking
                 return;
             }
             // 0.30: la NIEBLA esconde la vida de las enemigas lejanas
-            bool fog = FogMove != null && WeatherRules.FogHides(FogMove);
+            bool fog = FogMove != null && (FogMove.DropInside || WeatherRules.FogHides(FogMove));   // 0.99.20: ni dentro del avión
             if (fog == labelGO.activeSelf) labelGO.SetActive(!fog);
-            labelGO.transform.position = new Vector3(
-                transform.position.x,
-                transform.position.y + HeightAboveRat,
-                ZPosition);
+            LayOut();
+            lift = Mathf.Abs(wantLift - lift) < 0.01f ? wantLift : Mathf.Lerp(lift, wantLift, 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime));
+            labelGO.transform.position = new Vector3(baseAt.x, baseAt.y + lift, ZPosition);
+            labelGO.transform.localScale = new Vector3(scale, scale, 1f);
+            bool far = lift > 0.35f;   // si ha subido mucho, un hilo dice de quién es
+            if (thread.enabled != far) thread.enabled = far;
+            if (far) { float len = lift / scale - 0.1f; thread.transform.localPosition = new Vector3(0f, -0.25f - len * 0.5f, 0f); thread.transform.localScale = new Vector3(0.035f, len, 1f); }
 
             // Si el nombre del jugador cambia (por ejemplo llegó por red DESPUÉS
             // de crear el label), refrescamos el texto. Muy poco coste.
@@ -149,6 +192,7 @@ namespace Ratms.Networking
 
         private void OnDestroy()
         {
+            all.Remove(this);
             // Al destruir la rata (o desconectar el cliente), tenemos que
             // destruir también el label porque ya no es hijo suyo y se quedaría
             // huérfano en la escena.
@@ -172,33 +216,27 @@ namespace Ratms.Networking
             if (newValue && labelGO != null) labelGO.SetActive(false);
         }
 
+        /// <summary>
+        ///  0.99.20: la vida va en una placa oscura con el color del equipo debajo, y el nombre encima en crema
+        ///  con borde negro (antes iba en el color del equipo y sobre el campo no se leía). El mote, pequeño, arriba del todo.
+        /// </summary>
         private void Refresh(int hp)
         {
             if (tmp == null || health == null) return;
-
-            tmp.text = BuildLabelText(hp);
+            var move = FogMove; bool dummy = move == null || move.IsTestDummy;
+            tmp.text = hp.ToString();
             tmp.color = GetColorForHealth(hp, health.MaxHealth);
-        }
+            string mote = !dummy && move.MoteNet.Value > 0 && Veterans.Show ? Ratms.UI.Loc.T(Motes.Name(move.MoteNet.Value)) : null;
+            nameTmp.text = mote == null ? DisplayName() : $"<size=68%>{mote}</size>\n{DisplayName()}";
+            chip.color = dummy || move.TeamIndex.Value < 0 ? new Color(0.75f, 0.72f, 0.66f) : (Color)RatAppearance.ColorForTeam(move.TeamIndex.Value);
 
-        /// <summary>
-        ///  Construye el texto del label con NOMBRE del jugador arriba (más
-        ///  pequeño) y HP debajo (más grande). El nombre viene del
-        ///  PlayerNameRegistry, que se sincroniza automáticamente por el
-        ///  PlayerNameSync de cada rata.
-        /// </summary>
-        private string BuildLabelText(int hp)
-        {
-            // Nombre de la RATA en el color de su equipo (más pequeño) y la vida debajo.
-            var move = GetComponent<NetworkPlayerMovement>();
-            string name = DisplayName();
-            string hex = "FFFFFF";
-            if (move != null && !move.IsTestDummy && move.TeamIndex.Value >= 0)
-                hex = ColorUtility.ToHtmlStringRGB(RatAppearance.ColorForTeam(move.TeamIndex.Value));
-            // 1.0: el mote va debajo y pequeño: en la misma línea, dos ratas juntas se tapaban el nombre.
-            // La línea vacía del final es para que la vida no se mueva de su sitio (el texto va centrado).
-            string mote = move != null && !move.IsTestDummy && move.MoteNet.Value > 0 && Veterans.Show ? Ratms.UI.Loc.T(Motes.Name(move.MoteNet.Value)) : null;
-            return mote == null ? $"<size=65%><color=#{hex}>{name}</color></size>\n{hp}"
-                 : $"<size=65%><color=#{hex}>{name}</color></size>\n<size=42%><color=#{hex}>{mote}</color></size>\n{hp}\n<size=42%> </size>";
+            float w = Mathf.Max(0.62f, tmp.GetPreferredValues(tmp.text).x + 0.2f);
+            void Put(SpriteRenderer s, float x, float y, float ww, float hh) { s.transform.localPosition = new Vector3(x, y, 0f); s.transform.localScale = new Vector3(ww, hh, 1f); }
+            Put(edge, 0f, 0f, w + 0.1f, 0.5f); Put(plate, 0f, 0.05f, w, 0.31f); Put(chip, 0f, -0.155f, w, 0.1f);
+            tmp.transform.localPosition = new Vector3(0f, 0.055f, 0f);
+            nameTmp.rectTransform.sizeDelta = new Vector2(6f, 1f); nameTmp.transform.localPosition = new Vector3(0f, 0.25f + 0.5f, 0f);
+            var size = nameTmp.GetPreferredValues(nameTmp.text);
+            halfW = Mathf.Max(w + 0.1f, size.x) * 0.5f; tall = 0.5f + size.y;
         }
 
         /// <summary>Nombre que se muestra: el de la rata; si no tiene, el del jugador.</summary>

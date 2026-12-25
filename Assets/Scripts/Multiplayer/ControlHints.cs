@@ -56,15 +56,17 @@ namespace Ratms.Networking
             float scale = Mathf.Max(0.6f, Screen.height / 1080f) * Ratms.UI.Accessibility.HudScale;   // 0.96: modo tele
             Ensure(scale);
             float turns = PlayerPrefs.GetInt("hint_turns", 0);
-            float alpha = Mathf.Lerp(0.62f, 0.32f, Mathf.Clamp01(turns / 40f));
-            var r = new Rect(18f * scale, Screen.height - 40f * scale, Screen.width * 0.6f, 28f * scale);
-            style.normal.textColor = new Color(0f, 0f, 0f, alpha * 0.8f);
-            GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), text, style);
+            float alpha = Mathf.Lerp(1f, 0.78f, Mathf.Clamp01(turns / 40f));   // 0.99.20: se lee siempre (antes bajaba a 0,32)
+            if (text != wideFor || !Mathf.Approximately(wideScale, scale)) { wideFor = text; wideScale = scale; wide = style.CalcSize(new GUIContent(text)).x; }
+            var r = new Rect(24f * scale, Screen.height - 38f * scale, wide + 4f, 28f * scale);
+            var plate = new Rect(12f * scale, r.y - 1f * scale, wide + 26f * scale, 31f * scale);
+            Ratms.UI.Flat.Fill(plate, new Color(0.1f, 0.09f, 0.13f, 0.72f * alpha));
+            Ratms.UI.Flat.Fill(new Rect(plate.x, plate.y, 4f * scale, plate.height), new Color(0.85f, 0.2f, 0.17f, alpha));
             style.normal.textColor = new Color(1f, 0.96f, 0.86f, alpha);
             GUI.Label(r, text, style);
         }
 
-        private string hintText;
+        private string hintText, wideFor; private float wide, wideScale;
         private (bool, bool, bool, int, bool, int) hintKey;
 
         /// <summary>0.96: las mismas ayudas, pero con los botones del mando.</summary>
@@ -160,7 +162,7 @@ namespace Ratms.Networking
         {
             if (style != null && Mathf.Approximately(builtScale, scale)) return;
             builtScale = scale;
-            style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontSize = Mathf.RoundToInt(17 * scale), wordWrap = false, clipping = TextClipping.Overflow };
+            style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, fontSize = Mathf.RoundToInt(18 * scale), wordWrap = false, clipping = TextClipping.Overflow };
             style.font = Ratms.UI.Flat.Body.font;
         }
     }

@@ -24,6 +24,11 @@ namespace Ratms.UI
         public static float S = 1f;
 
         private static GUIStyle body, heavy, field;
+        // 0.99.20: las fuentes se guardan AQUÍ. Un GUIStyle no cuenta como dueño de su fuente: al cambiar de
+        // escena Unity la tiraba por «no usada» y la letra gorda pasaba a ser Arial fina sin avisar.
+        private static Font bodyFont, heavyFont;
+        /// <summary>SOLO PRUEBAS: ¿siguen puestas las letras buenas?</summary>
+        public static string TestFonts { get { Make(); return (body.font != null ? body.font.name : "PERDIDA") + " / " + (heavy.font != null ? heavy.font.name : "PERDIDA"); } }
         public static GUIStyle Body { get { Make(); return body; } }
         public static GUIStyle Heavy { get { Make(); return heavy; } }
         private const float Squeeze = 0.84f;   // letra estrecha
@@ -31,10 +36,11 @@ namespace Ratms.UI
 
         private static void Make()
         {
-            if (body != null) return;
+            if (body != null && bodyFont != null && heavyFont != null) return;
             // ⚠ Nada de Bahnschrift: es una fuente variable y Unity no la dibuja (repite el texto anterior)
-            var bodyFont = Font.CreateDynamicFontFromOSFont(new[] { "Franklin Gothic Medium", "Arial" }, 32);
-            var heavyFont = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 48);
+            bodyFont = Font.CreateDynamicFontFromOSFont(new[] { "Franklin Gothic Medium", "Arial" }, 32);
+            heavyFont = Font.CreateDynamicFontFromOSFont(new[] { "Impact", "Arial Black", "Arial" }, 48);
+            bodyFont.hideFlags = heavyFont.hideFlags = HideFlags.DontSave;
             body = new GUIStyle { font = bodyFont, wordWrap = false, clipping = TextClipping.Overflow };
             heavy = new GUIStyle { font = heavyFont, wordWrap = false, clipping = TextClipping.Overflow };
             field = new GUIStyle(GUI.skin.textField) { wordWrap = false, border = new RectOffset(), padding = new RectOffset(), margin = new RectOffset(), alignment = TextAnchor.MiddleLeft };

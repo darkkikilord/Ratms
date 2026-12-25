@@ -86,7 +86,7 @@ namespace Ratms.Networking
             PlaceHandle();
 
             Fx.Dust(boxAt, Vector2.up, 4);
-            Sfx.Play(Sfx.Id.Whack, 0.35f, 0.1f);
+            Sfx.Play(Sfx.Id.Wood, 0.35f, 0.1f);
 
             // Últimas palabras.
             if (PlayerPrefs.GetInt("opt_laughs", 1) == 1)

@@ -47,8 +47,12 @@ namespace Ratms.Networking
 
         private static Texture2D medalTex, stoneTex;
 
+        /// <summary>¿Está puesto el cartel de victoria?</summary>
+        public static bool Showing { get; private set; }
+        private void OnDisable() => Showing = false;
         private void OnEnable()
         {
+            Showing = true;
             shownAt = Time.unscaledTime;
             pops = 0;
             bursts = 0;
@@ -227,7 +231,8 @@ namespace Ratms.Networking
                 }
                 // Duración
                 int secs = Mathf.FloorToInt(stats.seconds);
-                TrenchGUI.Small(new Rect(x, y + 4f, tw, 28f), Loc.F("Duración: {0}:{1:00}", secs / 60, secs % 60));
+                string foot = Loc.F("Duración: {0}:{1:00}", secs / 60, secs % 60), picking = PunishPicker.Waiting();
+                TrenchGUI.Small(new Rect(x, y + 4f, tw, 28f), picking == null ? foot : foot + "   ·   " + picking);   // 0.99.20: aquí, que no tapa nada
             }
             TrenchGUI.LabelStyle.normal.textColor = old;
             TrenchGUI.LabelStyle.alignment = oldAlign;

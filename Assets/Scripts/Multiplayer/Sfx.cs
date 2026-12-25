@@ -27,7 +27,9 @@ namespace Ratms.Networking
                          // 0.50: macro actualización
                          Drumroll, Click, Crackle, Pop, Buzz, Whoosh, Rumble, SadTrombone, Ding,
                          // 0.51: sensación de juego
-                         Nope, Hover, Equip, HitMark, MaxCharge }
+                         Nope, Hover, Equip, HitMark, MaxCharge,
+                         // 0.99.20: cada golpe suena a lo que es (antes casi todo era Whack)
+                         Wood, Metal, Flesh, Thud, Tap }
 
         private const int Rate = 44100;
         private static Sfx instance;
@@ -165,6 +167,11 @@ namespace Ratms.Networking
                 Id.Equip => Mix(Noise(0.05f, 70f, 0.6f, lowpass: 0.8f), Delay(Mix(Noise(0.06f, 60f, 0.7f, lowpass: 0.6f), Sine(0.09f, 900f, 650f, 0.25f)), 0.07f)),
                 Id.HitMark => Mix(Sine(0.2f, 1900f, 1750f, 0.32f), Noise(0.04f, 90f, 0.5f, lowpass: 0.9f)),
                 Id.MaxCharge => Mix(Sine(0.25f, 1320f, 1320f, 0.25f), Delay(Sine(0.3f, 1760f, 1760f, 0.25f), 0.07f)),
+                Id.Wood => Mix(Mix(Sine(0.17f, 640f, 560f, 0.6f), Sine(0.09f, 1240f, 1080f, 0.35f)), Mix(Noise(0.03f, 90f, 0.8f, lowpass: 0.9f), Sine(0.12f, 210f, 150f, 0.45f))),
+                Id.Metal => Mix(Mix(Sine(0.95f, 523f, 519f, 0.32f), Sine(0.7f, 1444f, 1438f, 0.24f)), Mix(Sine(0.4f, 2825f, 2810f, 0.16f), Noise(0.03f, 100f, 0.8f, lowpass: 0.95f))),
+                Id.Flesh => Mix(Mix(Sine(0.17f, 160f, 52f, 0.95f), Noise(0.07f, 42f, 0.9f, lowpass: 0.4f)), Delay(Noise(0.05f, 60f, 0.35f, lowpass: 0.7f), 0.012f)),
+                Id.Thud => Mix(Sine(0.22f, 92f, 38f, 0.95f), Noise(0.17f, 24f, 0.7f, lowpass: 0.09f)),
+                Id.Tap => Mix(Noise(0.025f, 130f, 0.55f, lowpass: 0.6f), Sine(0.035f, 720f, 480f, 0.3f)),
                 _ => null,
             };
             if (d == null) return null;

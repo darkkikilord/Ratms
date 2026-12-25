@@ -7,7 +7,7 @@ namespace Ratms.Networking
     /// <summary>1.0 — la rata en la avioneta y colgando del paracaídas (ver NetworkTurnManager.Drop.cs).</summary>
     public partial class NetworkPlayerMovement
     {
-        public enum DropPhase : byte { None, Aboard, Falling }
+        public enum DropPhase : byte { None, Aboard, Falling, Diving }   // Falling = con la lona abierta; Diving = a plomo (0.99.20)
         /// <summary>La escribe su dueño, que es quien la mueve. Mientras no sea None, el mar no la mata.</summary>
         public readonly NetworkVariable<byte> Drop = new(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private DropPlane dropPlane; private Vector2 dropHome; private float dropAt, dropSafeX = float.NaN, dropLook; private Canopy canopyView;
@@ -23,9 +23,13 @@ namespace Ratms.Networking
         public void DropJump()
         {
             if (!IsOwner || Drop.Value != (byte)DropPhase.Aboard) return;
-            Drop.Value = (byte)DropPhase.Falling; dropAt = Time.time; stuckFor = restFor = 0f; dropSafeX = float.NaN; WormSolid(true);
+            Drop.Value = (byte)DropPhase.Diving; dropAt = Time.time; stuckFor = restFor = 0f; dropSafeX = float.NaN; WormSolid(true);
             rb.linearVelocity = new Vector2(dropPlane != null ? dropPlane.Speed * 0.6f : 0f, -1f);
         }
+
+        /// <summary>(Dueño) ¡Lona!</summary>
+        public void DropOpen() { if (IsOwner && Drop.Value == (byte)DropPhase.Diving) Drop.Value = (byte)DropPhase.Falling; }
+        private const float OpenHeight = 6.5f;
 
         /// <summary>(Dueño) Se acabó el tiempo y sigue por ahí: a su sitio de siempre.</summary>
         public void DropGiveUp()
@@ -49,7 +53,7 @@ namespace Ratms.Networking
             if (Drop.Value == (byte)DropPhase.Aboard)
             {
                 if (dropPlane == null) { DropGiveUp(); return false; }
-                rb.linearVelocity = Vector2.zero; rb.position = dropPlane.Seat; transform.position = new Vector3(rb.position.x, rb.position.y, transform.position.z); return true;
+                rb.linearVelocity = Vector2.zero; rb.position = dropPlane.Door; transform.position = new Vector3(rb.position.x, rb.position.y, transform.position.z); return true;
             }
 
             float age = Time.time - dropAt; if (age > MaxDrop) { DropGiveUp(); return false; }
@@ -65,8 +69,9 @@ namespace Ratms.Networking
             bool mine = DropPlane.Steering == this;
             float want = mine ? (TestInputX ?? Ratms.UI.Controls.Horizontal) : 0f; bool fast = mine && Ratms.UI.Controls.Held(Ratms.UI.Controls.Act.AimDown);
             float under = Under(x, y), high2 = y - (float.IsNaN(under) ? SeaY() : under);
-            // Arriba cae deprisa; cerca del suelo, despacio, para poder afinar
-            float vx = want * 4.6f + NetworkTurnManager.WindAcceleration * 0.25f, vy = -(3.3f + Mathf.Clamp((high2 - 7f) * 0.35f, 0f, 5f)) - (fast ? 3.7f : 0f);
+            // A plomo hasta que se abre la lona (ella, o sola cerca del suelo); con lona, despacio, para poder afinar
+            bool dive = Drop.Value == (byte)DropPhase.Diving; if (dive && high2 < OpenHeight + (fast ? 1f : 0f)) { DropOpen(); dive = false; }
+            float vx = want * (dive ? 7.2f : 4.6f) + NetworkTurnManager.WindAcceleration * (dive ? 0.12f : 0.25f), vy = dive ? -(10f + (fast ? 4.5f : 0f)) : -(3.3f + Mathf.Clamp((high2 - 7f) * 0.2f, 0f, 2.5f)) - (fast ? 3.7f : 0f);
             float left = land.transform.position.x + 2f, rightX = left + land.WorldSize.x - 4f;
             if (x < left) vx = Mathf.Max(vx, 4f); else if (x > rightX) vx = Mathf.Min(vx, -4f);
             // Si debajo solo hay mar, lava, arenas o una cuesta que acaba en el agua, una ráfaga la lleva a
@@ -86,7 +91,7 @@ namespace Ratms.Networking
             restFor = floor && (rb.position - lastDropPos).sqrMagnitude < 0.0001f ? restFor + Time.fixedDeltaTime : 0f; lastDropPos = rb.position;
             if (restFor > 0.25f || !bad && stuck) { rb.linearVelocity = Vector2.zero; DropDone(); LandedServerRpc(); return false; }
             if (floor) { rb.linearVelocity = new Vector2(want * 2f, Mathf.Clamp(v.y, -3f, 0f)); return true; }   // que decida el rozamiento
-            rb.linearVelocity = new Vector2(Mathf.MoveTowards(v.x, vx, 22f * Time.fixedDeltaTime), Mathf.MoveTowards(v.y, vy, 26f * Time.fixedDeltaTime));
+            rb.linearVelocity = new Vector2(Mathf.MoveTowards(v.x, vx, 22f * Time.fixedDeltaTime), Mathf.MoveTowards(v.y, vy, (dive ? 24f : 52f) * Time.fixedDeltaTime));
             if (Mathf.Abs(want) > 0.1f && want > 0f != FacingRight) facingRight.Value = want > 0f;
             return true;
         }
@@ -138,10 +143,21 @@ namespace Ratms.Networking
             Fx.LandDust(new Vector2(transform.position.x, feet), 0.7f); Sfx.Play(Sfx.Id.Squeak, 0.5f);
         }
 
+        private bool dropHidden, wasDiving; private float nextHide, nextStreak;
+        /// <summary>Va dentro del avión: ni rata ni nombre.</summary>
+        public bool DropInside => Drop.Value == (byte)DropPhase.Aboard;
+
         /// <summary>(Todos los PCs) La lona, con la bandera del equipo.</summary>
         private void DropVisualTick()
         {
-            bool on = Drop.Value == (byte)DropPhase.Falling && (health == null || !health.IsDead.Value);
+            // 0.99.20: dentro del avión no se la ve; al saltar, voltereta y rachas de aire
+            bool alive = health == null || !health.IsDead.Value, inside = alive && Drop.Value == (byte)DropPhase.Aboard, dive = alive && Drop.Value == (byte)DropPhase.Diving;
+            if (inside && Time.time >= nextHide) { nextHide = Time.time + 0.15f; dropHidden = true; foreach (var r in GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = true; }
+            else if (!inside && dropHidden) { dropHidden = false; nextHide = 0f; foreach (var r in GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false; }
+            if (dive && !wasDiving) { var look = GetComponent<RatAppearance>(); if (look != null) look.Backflip(); }
+            wasDiving = dive;
+            if (dive && Time.time >= nextStreak) { nextStreak = Time.time + 0.03f; Fx.AirStreak(health != null ? health.BodyCenter : (Vector2)transform.position); }
+            bool on = alive && Drop.Value == (byte)DropPhase.Falling;
             if (on && canopyView == null) { canopyView = Canopy.Open(TeamIndex.Value); Sfx.Play(Sfx.Id.Swish, 0.6f); }
             if (canopyView == null) return;
             if (on) canopyView.Hang(health != null ? health.BodyCenter : (Vector2)transform.position); else { canopyView.Fold(); canopyView = null; }

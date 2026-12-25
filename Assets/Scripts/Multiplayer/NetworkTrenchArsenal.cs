@@ -486,7 +486,7 @@ namespace Ratms.Networking
             return g;
         }
 
-        private NetworkGadget SpawnGadget(NetworkGadget.Kind kind, Vector2 at, Vector2 target = default, int dir = 1)
+        private NetworkGadget SpawnGadget(NetworkGadget.Kind kind, Vector2 at, Vector2 target = default, int dir = 1, bool quiet = false)
         {
             var prefab = GadgetPrefab();
             if (prefab == null) return null;
@@ -494,6 +494,7 @@ namespace Ratms.Networking
             var g = go.GetComponent<NetworkGadget>();
             var no = go.GetComponent<NetworkObject>();
             g.Prepare(kind, NetworkObject, prefab, target, dir);
+            if (quiet) g.quietSpawn = true;
             no.Spawn(destroyWithScene: true);
             return g;
         }
@@ -554,11 +555,11 @@ namespace Ratms.Networking
 
         private IEnumerator StampedeRoutine(Vector2 at, int d)
         {
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < NetworkGadget.Herd; i++)   // 0.99.20: una manada de verdad, sin dinamita
             {
-                var g = SpawnGadget(NetworkGadget.Kind.RatBomb, at + Vector2.up * 0.2f * i, default, d);
-                if (g != null) { g.ServerInit(new Vector2(d * (1.2f + i * 0.5f), 1.5f + i)); }
-                yield return new WaitForSeconds(0.45f);
+                var g = SpawnGadget(NetworkGadget.Kind.StampedeRat, at + Vector2.up * (0.1f + 0.12f * (i % 3)), default, d, quiet: i > 0);
+                if (g != null) g.ServerInit(new Vector2(d * Random.Range(2.5f, 4.5f), Random.Range(1f, 3.4f)));
+                yield return new WaitForSeconds(0.13f);
             }
         }
 
@@ -975,7 +976,7 @@ namespace Ratms.Networking
                 // 0.28
                 case 4: Sfx.Play(Sfx.Id.Plane, 0.6f); break;
                 case 5: Fx.MuzzleFlash(at, dir); Sfx.Play(Sfx.Id.Flame, 0.9f); break;
-                case 6: Sfx.Play(Sfx.Id.Whack, 1f); Fx.Sparks(at, 10, new Color(1f, 0.55f, 0.15f, 1f), 2f, 5f);
+                case 6: Sfx.Play(Sfx.Id.Flesh, 1f); Sfx.Play(Sfx.Id.Flame, 0.5f); Fx.Sparks(at, 10, new Color(1f, 0.55f, 0.15f, 1f), 2f, 5f);
                         WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.5f, "¡PUÑO DE FUEGO!", new Color(1f, 0.6f, 0.2f)); break;
                 case 7: Sfx.Play(Sfx.Id.TurnStart, 0.7f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.8f, "+30", new Color(0.5f, 1f, 0.5f)); break;
                 case 8: Sfx.Play(Sfx.Id.Twang, 1f, 0.05f); Fx.Dust(at + Vector2.down * 0.4f, Vector2.up, 8); break;
@@ -985,7 +986,7 @@ namespace Ratms.Networking
                 case 11: Sfx.Play(Sfx.Id.Flame, 0.5f, 0.15f); Fx.Sparks(at, 4, new Color(1f, 0.6f, 0.2f, 1f), 1f, 3f); break;
                 case 12: Fx.Explosion(at, 3f); Sfx.Play(Sfx.Id.BigExplosion, 1f); WorldDamagePopup.SpawnImpact(at + Vector2.up, "¡BANZAI!", new Color(1f, 0.4f, 0.2f));
                          if (CameraFollow.Instance != null) { CameraFollow.Instance.Shake(0.7f, 0.8f); CameraFollow.Instance.FocusOnImpact(at, 1.5f); } break;
-                default: Sfx.Play(Sfx.Id.Whack, 0.6f); Fx.Dust(at + Vector2.down * 0.3f, Vector2.up, 8); break;
+                default: Sfx.Play(Sfx.Id.Thud, 0.7f); Fx.Dust(at + Vector2.down * 0.3f, Vector2.up, 8); break;
             }
         }
     }

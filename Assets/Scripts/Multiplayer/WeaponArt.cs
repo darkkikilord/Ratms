@@ -367,51 +367,17 @@ namespace Ratms.Networking
             ".ommmmmmo.",
             "..oooooo..");
 
-        /// <summary>Bombeta (lo que suelta la bomba de racimo).</summary>
-        public static Sprite Bomblet() => Make("bomblet", new Vector2(2.5f, 2.5f), 32f,
-            ".ooo.",
-            "oMSmo",
-            "oRRro",
-            "ommmo",
-            ".ooo.");
-
-        /// <summary>Biplano de reconocimiento que cruza el cielo en el ataque aéreo (mira a la DERECHA).</summary>
-        public static Sprite Plane() => Make("plane", new Vector2(20f, 7f), 32f,
-            "..........oooooooooooooooooo..........",
-            ".........oHHHHHHHHHHHHHHHHHHo.........",
-            "oo........oooooooooooooooooo..........",
-            "oGo...........o......o...........ooo..",
-            "oGGo..........o......o.........ooMMo..",
-            "oGGGoooooooooooooooooooooooooooomMMo.o",
-            "oGGGGGGGGGGGGGGGGGGGGGGGGGGGRRGGoMMoMo",
-            "oggggggggggggggggggggggggggggggoomMmoM",
-            ".oooooggggggggggggggggggggggggo.omMo.o",
-            "......ooooooooooooooooooooooooo..ooo..",
-            ".........oHHHHHHHHHHHHHHHHHHo.........",
-            "..........oooooooooooooooooo..........",
-            "...................oo.oo..............",
-            "..................oMMoMMo.............",
-            "...................oo.oo..............");
-
-        /// <summary>Bomba de aviación (cae girada hacia donde va): cuerpo gris, aletas y punta.</summary>
-        public static Sprite AirBomb() => Make("airbomb", new Vector2(6f, 3f), 32f,
-            "oo..........",
-            "oSoooooooo..",
-            ".oSMMMMMMMoo",
-            ".oSmmmmmmmmMo",
-            ".oSmmmmmmmoo",
-            "oSoooooooo..",
-            "oo..........");
-
-        /// <summary>Bomba de NAPALM: igual pero con bidón rojo y un trapo ardiendo.</summary>
-        public static Sprite NapalmBomb() => Make("napalmbomb", new Vector2(6f, 3f), 32f,
-            "oo.......Q..",
-            "oSoooooooOo.",
-            ".oSKKKKKKKoo",
-            ".oSkkYYkkkkKo",
-            ".oSkkkkkkkoo",
-            "oSoooooooo..",
-            "oo..........");
+        // 0.99.20: el avión y las bombas salen de la forja, con detalle (WeaponIcons.Air0920.cs)
+        /// <summary>Biplano que cruza el cielo en los bombardeos (mira a la DERECHA). La hélice va aparte.</summary>
+        public static Sprite Plane() => Forged("plane", WeaponIcons.PlaneBody, 0.5f, 0.5f);
+        public static Sprite Prop(int frame) => Forged("helice" + frame % 3, () => WeaponIcons.PropBlur(frame % 3), 0.5f, 0.5f);
+        /// <summary>El carguero del que saltan las ratas.</summary>
+        public static Sprite Cargo() => Forged("carguero", WeaponIcons.CargoBody, 0.5f, 0.5f);
+        public static Sprite AirBomb() => Forged("airbomb", WeaponIcons.AirBombBig, 0.5f, 0.5f, 40f);
+        public static Sprite NapalmBomb() => Forged("napalmbomb", WeaponIcons.NapalmBig, 0.5f, 0.5f, 40f);
+        /// <summary>El racimo y sus bombitas, por el aire (en la mano sigue <see cref="ClusterBomb"/>).</summary>
+        public static Sprite ClusterFly() => Forged("racimo", WeaponIcons.ClusterBig, 0.5f, 0.5f, 46f);
+        public static Sprite Bomblet() => Forged("bombita", WeaponIcons.BombletBig, 0.5f, 0.5f, 40f);
 
         /// <summary>Icono del napalm: bidón con llamas encima.</summary>
         public static Sprite NapalmIcon() => Make("napalmicon", new Vector2(6f, 0.5f), 32f,

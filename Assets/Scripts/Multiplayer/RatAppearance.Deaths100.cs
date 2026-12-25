@@ -154,7 +154,7 @@ namespace Ratms.Networking
                 case NetworkHealth.DeathIce: Sfx.PlayPitched(Sfx.Id.Ding, 0.8f, 0.7f); break;
                 case NetworkHealth.DeathMelt: Sfx.PlayPitched(Sfx.Id.Burn, 0.8f, 0.6f); break;
                 case NetworkHealth.DeathFlat: Sfx.GoreDeath(); Say("¡CHOF!"); Fx.Dust(pos, Vector2.up, 10); break;
-                case NetworkHealth.DeathHomeRun: Sfx.Play(Sfx.Id.Whack, 1f); Sfx.PlayPitched(Sfx.Id.Whistle, 0.6f, 1.4f); Fx.Impact(Mid, 1.6f); Fx.Blood(Mid, new Vector2(-this.from, 0.6f), 50f); break;
+                case NetworkHealth.DeathHomeRun: Sfx.Play(Sfx.Id.Wood, 1f); Sfx.PlayPitched(Sfx.Id.Whistle, 0.6f, 1.4f); Fx.Impact(Mid, 1.6f); Fx.Blood(Mid, new Vector2(-this.from, 0.6f), 50f); break;
                 case NetworkHealth.DeathSlices: Sfx.PlayPitched(Sfx.Id.Swish, 1f, 1.5f); break;
                 case NetworkHealth.DeathCheese: Sfx.Play(Sfx.Id.Choir, 0.6f); break;
                 case NetworkHealth.DeathRocket: Sfx.Play(Sfx.Id.Launch, 0.9f); break;

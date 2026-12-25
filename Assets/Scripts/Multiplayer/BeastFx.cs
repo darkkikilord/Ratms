@@ -135,7 +135,7 @@ namespace Ratms.Networking
             if (!hit && t >= BeastFx.PawHit)
             {
                 hit = true;
-                Sfx.PlayPitched(Sfx.Id.BigExplosion, 0.75f, 0.7f); Sfx.Play(Sfx.Id.Whack, 1f); BeastArt.Say("gato", 0.9f);
+                Sfx.PlayPitched(Sfx.Id.BigExplosion, 0.75f, 0.7f); Sfx.Play(Sfx.Id.Thud, 1f); BeastArt.Say("gato", 0.9f);
                 CameraFollow.Instance?.Shake(0.7f, 0.5f);
                 for (int i = -2; i <= 2; i++) { Fx.Dust(at + new Vector2(i * 0.9f, 0.2f), new Vector2(i * 0.5f, 1f).normalized, 7); Fx.Pebbles(at + new Vector2(i * 0.8f, 0.3f), 4, 0.5f); }
                 WorldDamagePopup.SpawnImpact(at + Vector2.up * 3.6f, "¡ZARPAZO!", new Color(1f, 0.82f, 0.3f));

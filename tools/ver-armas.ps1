@@ -16,6 +16,6 @@ $enum = [regex]::Match($src, '(?s)public enum WeaponId\s*\{.*?\n        \}').Val
 $stub = Join-Path $env:TEMP "ratms_weaponid_stub.cs"
 Set-Content $stub -Encoding UTF8 -Value ("namespace Ratms.Networking { public static class WeaponsMenuUI { " + $enum + " } }")
 $exe = Join-Path $env:TEMP "ratms_visor_armas.exe"
-& $csc -nologo -langversion:latest -optimize+ "-out:$exe" -r:System.Drawing.dll (Join-Path $m "IconForge.cs") (Join-Path $m "WeaponIcons.cs") (Join-Path $m "WeaponIcons.Rest.cs") (Join-Path $m "WeaponIcons.Big0996.cs") (Join-Path $m "WeaponIcons.Hand.cs") (Join-Path $PSScriptRoot "armas\VisorArmas.cs") (Join-Path $PSScriptRoot "escenarios\Stubs.cs") $stub
+& $csc -nologo -langversion:latest -optimize+ "-out:$exe" -r:System.Drawing.dll (Join-Path $m "IconForge.cs") (Join-Path $m "WeaponIcons.cs") (Join-Path $m "WeaponIcons.Rest.cs") (Join-Path $m "WeaponIcons.Big0996.cs") (Join-Path $m "WeaponIcons.Air0920.cs") (Join-Path $m "WeaponIcons.Hand.cs") (Join-Path $PSScriptRoot "armas\VisorArmas.cs") (Join-Path $PSScriptRoot "escenarios\Stubs.cs") $stub
 if ($LASTEXITCODE -ne 0) { Write-Host "!!! No compila"; exit 1 }
 & $exe (Join-Path $out "iconos.png")

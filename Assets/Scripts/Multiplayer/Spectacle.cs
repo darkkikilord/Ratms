@@ -167,7 +167,7 @@ namespace Ratms.Networking
             {
                 var b = bubbles[i];
                 if (b.who == null || !b.who.gameObject.activeInHierarchy || Time.unscaledTime > b.until) { bubbles.RemoveAt(i); continue; }
-                Vector3 sp = cam.WorldToScreenPoint(b.who.position + Vector3.up * 1.35f);
+                Vector3 sp = cam.WorldToScreenPoint(new Vector3(b.who.position.x, Mathf.Max(b.who.position.y + 1.35f, RatHealthLabel.TopOf(b.who) + 0.05f), 0f));
                 if (sp.z < 0f) continue;
                 float pop = Mathf.Clamp01((Time.unscaledTime - b.born) * 8f);
                 float fade = Mathf.Clamp01((b.until - Time.unscaledTime) * 3f);

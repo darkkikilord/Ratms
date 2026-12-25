@@ -103,8 +103,7 @@ namespace Ratms.World.Scenery
         public static Color32[] Paint(bool[] solid, int w, int h, int seed, SceneryTheme theme, List<Placed> pieces)
         {
             var px = new Color32[w * h];
-            var ground = theme.Ground(new System.Random(seed ^ 0x6A0));
-            CloseSeams(ground.P);
+            var ground = SceneryPolish.Ground(theme, seed ^ 0x6A0, CloseSeams);   // 0.99.20: varias baldosas que encajan, para que no se repita
             var skin = theme.Skin(new System.Random(seed ^ 0x5C1));
             var edge = theme.Edge;
             var dist = TerrainSkin.DistanceToAir(solid, w, h, 6);
@@ -117,7 +116,7 @@ namespace Ratms.World.Scenery
                     int i = y * w + x;
                     if (!solid[i]) { depth = -1; continue; }
                     depth = depth < 0 ? 0 : depth + 1;
-                    var c = TerrainSkin.Shade(ground.P[(y & 255) * 256 + (x & 255)], skin, x, depth, dist[i], edge);
+                    var c = TerrainSkin.Shade(SceneryPolish.Pick(ground, x, y, seed), skin, x, depth, dist[i], edge);
                     c.a = 255;
                     px[i] = c;
                 }

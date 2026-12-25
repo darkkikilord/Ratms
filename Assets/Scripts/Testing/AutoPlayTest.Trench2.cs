@@ -122,6 +122,12 @@ namespace Ratms.Testing
             bool det = trench.TryDetonateRatBomb();
             yield return new WaitForSeconds(1f);
             Check($"Rata rabiosa → reventada con ESPACIO: {det} · la diana pierde {h0 - Hp()}", det, "Rata rabiosa: no se puede reventar");
+            yield return prepare("rata rabiosa que muerde", 3f); h0 = Hp();
+            yield return Press(WeaponsMenuUI.WeaponId.RabidRat);
+            yield return new WaitForSeconds(1.1f);
+            yield return Capture("A06b_rabiosa_muerde");
+            yield return WaitFor(() => Gadgets(NetworkGadget.Kind.RabidRat) == 0, 11f, "que se le acabe la mecha a la rabiosa", fatal: false);
+            Check($"Rata rabiosa → la diana pierde {h0 - Hp()} a bocados", h0 - Hp() >= 14, "Rata rabiosa: no muerde");
 
             yield return prepare("abuela rata", 2.5f); h0 = Hp();
             yield return Press(WeaponsMenuUI.WeaponId.GrannyRat);
@@ -148,10 +154,15 @@ namespace Ratms.Testing
             yield return prepare("estampida", 0f);
             yield return Press(WeaponsMenuUI.WeaponId.Stampede);
             yield return new WaitForSeconds(1.8f);
-            int herd = Gadgets(NetworkGadget.Kind.RatBomb);
+            int herd = Gadgets(NetworkGadget.Kind.StampedeRat);
             yield return Capture("A10_estampida");
-            for (int i = 0; i < 3; i++) { trench.TryDetonateRatBomb(); yield return new WaitForSeconds(0.3f); }
-            Check($"Estampida → ratas-bomba a la vez: {herd}", herd >= 3, "Estampida: no salen tres ratas-bomba");
+            Check($"Estampida → ratas a la vez: {herd}", herd >= 7, "Estampida: no sale la manada");
+            yield return prepare("estampida contra la diana", 4f); h0 = Hp(); float sx0 = diana().BodyCenter.x;
+            yield return Press(WeaponsMenuUI.WeaponId.Stampede);
+            yield return new WaitForSeconds(1.1f);
+            yield return Capture("A10b_estampida_pisa");
+            yield return new WaitForSeconds(3f);
+            Check($"Estampida → la diana pierde {h0 - Hp()} y acaba a {(diana() != null ? Mathf.Abs(diana().BodyCenter.x - sx0) : 0f):0.0} u", h0 - Hp() >= 4, "Estampida: no pisa a nadie");
 
             // ---- Disparo y cuerpo a cuerpo ----
             yield return prepare("pistola", 5f); h0 = Hp();

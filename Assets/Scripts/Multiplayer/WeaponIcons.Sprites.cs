@@ -23,7 +23,7 @@ namespace Ratms.Networking
             {
                 if (baking.ContainsKey(id)) continue;
                 var which = id;
-                baking[id] = Task.Run(() => Draw(which)?.Bake());
+                baking[id] = Task.Run(() => Chunky(Draw(which)?.Bake(), Size * IconForge.Q));
             }
         }
 
@@ -36,7 +36,7 @@ namespace Ratms.Networking
                 try { px = job.Result; } catch (System.Exception e) { Debug.LogException(e); }
                 baking.Remove(id);
             }
-            px ??= Draw(id)?.Bake();
+            px ??= Chunky(Draw(id)?.Bake(), Size * IconForge.Q);
             if (px == null) return null;
             s = ToSprite("icono_" + id, px, Size * IconForge.Q, new Vector2(0.5f, 0.5f), 32f * IconForge.Q);
             return sprites[id] = s;

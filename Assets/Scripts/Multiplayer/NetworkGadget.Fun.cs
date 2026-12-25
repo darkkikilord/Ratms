@@ -527,10 +527,10 @@ namespace Ratms.Networking
         {
             switch (kind)
             {
-                case 2: Sfx.Play(Sfx.Id.Whack, 0.6f, 0.1f); Fx.Dust(at, -dir, 6); WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.4f, "¡CLONC!", new Color(0.9f, 0.8f, 0.6f)); break;
+                case 2: Sfx.Play(Sfx.Id.Wood, 0.6f, 0.1f); Fx.Dust(at, -dir, 6); WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.4f, "¡CLONC!", new Color(0.9f, 0.8f, 0.6f)); break;
                 case 3: Sfx.Play(Sfx.Id.Ding, 0.7f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.9f, "¡CAZADO!", new Color(0.7f, 1f, 0.6f)); break;
-                case 4: Sfx.Play(Sfx.Id.Whack, 1f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 1f, "¡AY, MI BUMERÁN!", new Color(1f, 0.55f, 0.4f)); CameraFollow.Instance?.Shake(0.2f, 0.25f); break;
-                case 5: Sfx.Play(Sfx.Id.Whack, 0.9f, 0.08f); Fx.Sparks(at, 6, new Color(1f, 0.9f, 0.6f, 1f), 1.5f, 4f); CameraFollow.Instance?.Shake(0.15f, 0.2f); break;
+                case 4: Sfx.Play(Sfx.Id.Wood, 1f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 1f, "¡AY, MI BUMERÁN!", new Color(1f, 0.55f, 0.4f)); CameraFollow.Instance?.Shake(0.2f, 0.25f); break;
+                case 5: Sfx.Play(Sfx.Id.Wood, 0.9f, 0.08f); Fx.Sparks(at, 6, new Color(1f, 0.9f, 0.6f, 1f), 1.5f, 4f); CameraFollow.Instance?.Shake(0.15f, 0.2f); break;
                 case 6: Sfx.Play(Sfx.Id.Squelch, 0.7f); WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.6f, "¡FSSSSHH!", new Color(1f, 0.95f, 0.7f)); break;
                 case 7:
                     Sfx.Play(Sfx.Id.Squelch, 1f, 0.1f);
@@ -551,16 +551,17 @@ namespace Ratms.Networking
             }
         }
 
+        private static int pictures;
         [ClientRpc]
         private void FireworkFxClientRpc(Vector2 at)
         {
             Sfx.Play(Sfx.Id.Crackle, 1f, 0.1f);
             Sfx.Play(Sfx.Id.Pop, 0.8f);
             // 0.51: muchos más trocitos — corona grande, purpurina que cae despacio y destellos
-            for (int i = 0; i < StarColors.Length; i++) Fx.Sparks(at, 22, StarColors[i], 3f, 10f);
-            Fx.Sparks(at, 30, Color.white, 2f, 7f);
-            for (int i = 0; i < StarColors.Length; i++) Fx.Sparks(at, 14, StarColors[i], 0.5f, 2.5f);
-            Fx.Impact(at, 1.6f);
+            Fx.FireworkBloom(at, StarColors);   // 0.99.20: coronas, palmera y, de vez en cuando, un dibujo
+            Color ca = StarColors[Random.Range(0, StarColors.Length)], cb = StarColors[Random.Range(0, StarColors.Length)];
+            if (++pictures % 2 == 1) Fx.FireworkPicture(at + Vector2.up * 1.6f, pictures / 2, ca, cb);
+            Sfx.PlayPitched(Sfx.Id.Explosion, 0.35f, 1.5f);
             WorldDamagePopup.SpawnImpact(at + Vector2.up * 0.6f, Random.value < 0.5f ? "¡OOOOOH!" : "¡AAAAAH!", new Color(1f, 0.85f, 1f));
             if (CameraFollow.Instance != null) { CameraFollow.Instance.Shake(0.2f, 0.3f); CameraFollow.Instance.FocusOnImpact(at, 2f); }
         }
@@ -568,9 +569,7 @@ namespace Ratms.Networking
         [ClientRpc]
         private void StarFxClientRpc(Vector2 at, Color c)
         {
-            Fx.Sparks(at, 20, c, 1.5f, 5.5f);
-            Fx.Sparks(at, 8, Color.white, 1f, 3.5f);
-            Fx.Sparks(at, 6, c, 0.3f, 1.2f);   // purpurina
+            Fx.FireworkStarPop(at, c);
             Sfx.Play(Sfx.Id.Pop, 0.35f, 0.25f);
         }
 
@@ -605,11 +604,12 @@ namespace Ratms.Networking
                     if (Mathf.Repeat((Time.time - spawnTime) * (1.5f + (Time.time - spawnTime) * 2f), 1f) < 0.3f) Ratms.World.GameLights.Add(art.transform.position, 1.4f, new Color(1f, 0.25f, 0.15f), 1.3f);
                     break;
                 case Kind.Firework:
-                    if (Time.time >= nextSpark) { nextSpark = Time.time + 0.03f; Fx.Sparks(art.transform.position, 2, new Color(1f, 0.8f, 0.35f, 1f), 0.5f, 1.8f); }
+                    if (Time.time >= nextSpark) { nextSpark = Time.time + 0.025f; Fx.RocketEmbers(art.transform.position); }
                     break;
                 case Kind.FireworkStar:
                     art.color = StarColor;
-                    if (Time.time >= nextSpark) { nextSpark = Time.time + 0.06f; Fx.Sparks(art.transform.position, 1, StarColor, 0.2f, 0.8f); }
+                    if (Time.time >= nextSpark) { nextSpark = Time.time + 0.035f; Fx.Sparks(art.transform.position, 1, StarColor, 0.2f, 0.8f); }
+                    Ratms.World.GameLights.Add(art.transform.position, 1.5f, StarColor, 0.8f);
                     break;
                 case Kind.Magnet:
                     if (Time.time - spawnTime > 0.7f && Time.time >= nextSpark)
@@ -629,7 +629,7 @@ namespace Ratms.Networking
         }
 
         // ---- Enjambre: unas cuantas avispas zumbando alrededor del punto ----
-        private SpriteRenderer[] bees;
+        private SpriteRenderer[] bees; private Vector2[] beeAt, beeVel;
         private float nextBuzz;
 
         private void DrawSwarm()
@@ -637,23 +637,28 @@ namespace Ratms.Networking
             if (bees == null)
             {
                 art.enabled = false;
-                bees = new SpriteRenderer[11];
+                bees = new SpriteRenderer[24]; beeAt = new Vector2[bees.Length]; beeVel = new Vector2[bees.Length];
                 for (int i = 0; i < bees.Length; i++)
                 {
                     var go = new GameObject("Avispa");
                     go.transform.SetParent(transform, false);
                     bees[i] = go.AddComponent<SpriteRenderer>();
-                    bees[i].sortingOrder = 70;
+                    bool front = i % 3 != 0;   // un tercio, detrás de las ratas y más oscuras: se ve el bulto del enjambre
+                    bees[i].sortingOrder = front ? 70 : 4; bees[i].color = front ? Color.white : new Color(0.55f, 0.5f, 0.5f);
+                    bees[i].transform.localScale = Vector3.one * (front ? Random.Range(0.85f, 1.15f) : 0.8f);
+                    beeAt[i] = (Vector2)transform.position + Random.insideUnitCircle * 0.3f;
                 }
             }
-            Vector3 c = transform.position;
+            // 0.99.20: cada una vuela por su cuenta: persigue su sitio en la nube, con tirones; de vez en cuando una se lanza en picado al centro
+            Vector2 c = transform.position; float dt = Mathf.Min(0.04f, Time.deltaTime);
             for (int i = 0; i < bees.Length; i++)
             {
-                float t = Time.time * (2.2f + i * 0.37f) + i * 1.7f;
-                var p = c + new Vector3(Mathf.Sin(t) * (0.35f + 0.05f * i), Mathf.Cos(t * 1.3f) * (0.25f + 0.03f * i), 0f);
-                bees[i].transform.position = p;
-                bees[i].sprite = WeaponArt.Bee((int)(Time.time * 24f + i));
-                bees[i].flipX = Mathf.Cos(t) < 0f;
+                float t = Time.time * (1.1f + i % 5 * 0.21f) + i * 2.4f; bool dive = Mathf.Repeat(Time.time * 0.8f + i * 0.37f, 3f) < 0.45f;
+                Vector2 seat = dive ? c : c + new Vector2(Mathf.Sin(t) * (0.45f + 0.035f * i), Mathf.Cos(t * 1.37f) * (0.32f + 0.022f * i) + 0.12f);
+                beeVel[i] += ((seat - beeAt[i]) * (dive ? 90f : 42f) + Random.insideUnitCircle * 26f) * dt; beeVel[i] *= Mathf.Exp(-6f * dt); beeAt[i] += beeVel[i] * dt;
+                if ((beeAt[i] - c).sqrMagnitude > 9f) beeAt[i] = c;
+                bees[i].transform.SetPositionAndRotation(beeAt[i], Quaternion.Euler(0f, 0f, Mathf.Clamp(beeVel[i].y * 9f, -40f, 40f) * (beeVel[i].x < 0f ? -1f : 1f)));
+                bees[i].sprite = WeaponArt.Bee((int)(Time.time * 26f + i * 3)); bees[i].flipX = beeVel[i].x < 0f;
             }
             if (Time.time >= nextBuzz)
             {

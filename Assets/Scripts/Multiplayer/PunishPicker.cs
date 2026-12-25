@@ -27,6 +27,18 @@ namespace Ratms.Networking
         /// <summary>Para las pruebas: ¿le está saliendo la ventana a este PC?</summary>
         public static bool Showing { get; private set; }
 
+        private static float opened0;
+        /// <summary>0.99.20: «X está eligiendo el castigo… 8», para quien lo quiera escribir en su sitio (null si nadie elige).</summary>
+        public static string Waiting()
+        {
+            var tm = NetworkTurnManager.Instance;
+            if (tm == null || !tm.IsSpawned || !tm.PunishPending) return null;
+            return Loc.F("{0} está eligiendo el castigo…  {1}", tm.TeamDisplayName(tm.PunishTeam.Value).ToUpperInvariant(), Mathf.CeilToInt(Mathf.Max(0f, 14f - (Time.unscaledTime - opened0))));
+        }
+        /// <summary>¿Me toca a mí elegir el castigo? (el cartel de victoria espera a que acabe)</summary>
+        public static bool Mine { get { var tm = NetworkTurnManager.Instance; return tm != null && tm.IsSpawned && tm.PunishPending && !sentNow && IChoose(tm); } }
+        private static bool sentNow;
+
         private static bool IChoose(NetworkTurnManager tm)
         {
             var nm = NetworkManager.Singleton;
@@ -40,9 +52,9 @@ namespace Ratms.Networking
         {
             Showing = false;
             var tm = NetworkTurnManager.Instance;
-            if (tm == null || !tm.IsSpawned || !tm.PunishPending) { sent = false; lastTeam = -1; return; }
+            if (tm == null || !tm.IsSpawned || !tm.PunishPending) { sent = sentNow = false; lastTeam = -1; return; }
             if (FinalCut.Active || DeathReplay.OwnsCamera) return;   // 0.99.13: primero, que se vea la muerte
-            if (tm.PunishTeam.Value != lastTeam) { lastTeam = tm.PunishTeam.Value; openedAt = Time.unscaledTime; sent = false; }
+            if (tm.PunishTeam.Value != lastTeam) { lastTeam = tm.PunishTeam.Value; openedAt = opened0 = Time.unscaledTime; sent = sentNow = false; }
             GUI.depth = -40;   // por encima de la pantalla de victoria
             TrenchGUI.Begin(1140f, 510f);
             string team = tm.TeamDisplayName(tm.PunishTeam.Value).ToUpperInvariant();
@@ -50,6 +62,7 @@ namespace Ratms.Networking
 
             if (!IChoose(tm) || sent)
             {
+                if (VictoryOverlay.Showing) { TrenchGUI.End(); return; }   // lo dice el propio cartel de victoria
                 // Los demás: un cartelito abajo del todo (arriba tapaba quién ha ganado)
                 var r0 = new Rect((TrenchGUI.VW - 760f) * 0.5f, TrenchGUI.VH - 72f, 760f, 60f);
                 TrenchGUI.Panel(r0);
@@ -82,8 +95,8 @@ namespace Ratms.Networking
                 if (TrenchGUI.Button(new Rect(cr.x, cr.y, cw, 56f), Chaos.NameEs(card), big: true))
                 {
                     tm.ChoosePunishServerRpc((byte)card);
-                    sent = true;
-                    Sfx.Play(Sfx.Id.Whack, 0.4f, 0.1f);
+                    sent = sentNow = true;
+                    Sfx.Play(Sfx.Id.Tap, 0.64f, 0.1f);
                 }
                 TrenchGUI.Small(new Rect(cr.x + 6f, cr.y + 170f, cw - 12f, 100f), Chaos.DescEs(card));
             }

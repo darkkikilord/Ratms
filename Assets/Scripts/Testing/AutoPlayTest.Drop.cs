@@ -23,18 +23,18 @@ namespace Ratms.Testing
         private IEnumerator WatchDrop(string who)
         {
             DropPlane.TestJumps = new[] { 0.35f }; float t0 = Time.realtimeSinceStartup;
-            while (DropPlane.All.Count < 2 && Time.realtimeSinceStartup - t0 < 40f) yield return null;
+            while (DropPlane.All.Count < 1 && Time.realtimeSinceStartup - t0 < 40f) yield return null;
             Log($"MAPA ({who}) {TerrainGenerator.MatchShape} {LandHash()}"); int planes = DropPlane.All.Count, falling = 0; bool shot = false; t0 = Time.realtimeSinceStartup;
             var tm = NetworkTurnManager.Instance;
             while (tm != null && tm.CurrentRatId.Value == ulong.MaxValue && Time.realtimeSinceStartup - t0 < 40f)
             {
-                int n = NetworkPlayerMovement.All.Count(m => m != null && m.Drop.Value == 2); falling = Mathf.Max(falling, n);
+                int n = NetworkPlayerMovement.All.Count(m => m != null && m.Drop.Value >= 2); falling = Mathf.Max(falling, n);
                 if (n > 0 && !shot) { shot = true; StartCoroutine(CaptureLater($"R05_{who}_paracaidas", 0.7f)); }
                 yield return null;
             }
             int bad = NetworkPlayerMovement.All.Count(m => m != null && (m.Drop.Value != 0 || m.Health.IsDead.Value));
             Check($"Paracaídas online ({who}) → avionetas {planes} · a la vez en el aire {falling} · mal: {bad} · en {string.Join(" / ", NetworkPlayerMovement.All.Where(m => m != null).OrderBy(m => m.NetworkObjectId).Select(m => m.transform.position.x.ToString("0.0")))}",
-                  TerrainGenerator.MatchShape == MapShape.Dibujado && planes >= 2 && falling >= 1 && bad == 0, $"Paracaídas online: falla en el {who}");
+                  TerrainGenerator.MatchShape == MapShape.Dibujado && planes == 1 && falling >= 1 && bad == 0, $"Paracaídas online: falla en el {who}");
         }
 
         private IEnumerator RunDrop()
@@ -69,23 +69,42 @@ namespace Ratms.Testing
 
             // ---- la partida ----
             MatchRules.OverrideMapShape = MapShape.Dibujado; MatchRules.OverrideParachute = true;
-            DropPlane.TestJumps = new[] { 0.3f, 0.5f, 0.68f };
+            DropPlane.TestJumps = new[] { 0.22f, 0.235f, 0.25f, 0.42f, 0.44f, 0.46f, 0.6f, 0.68f, 0.72f };   // de tres en tres: una de cada equipo
             mm.StartLocalMatch(); NetworkTurnManager tm = null;
             yield return WaitFor(() => SceneManager.GetActiveScene().name == gameScene && (tm = NetworkTurnManager.Instance) != null, 30f, "entrar en la partida");
             yield return WaitFor(() => tm != null && tm.DropOn.Value && DropPlane.All.Count > 0, 20f, "la avioneta"); if (finished) yield break;
             Log($"Mapa {LandHash()} · sin apoyo recién hecho: {DestructibleTerrain.First.TestLoose()}");
-            float steered = 0f; int shot = 0;
-            for (int team = 0; team < 3; team++)
+            float steered = 0f; int together = 0; float t1 = Time.time;
+            yield return WaitFor(() => DropPlane.All.Any(p => p.K > 0.12f), 20f, "que el carguero entre"); if (finished) yield break;
+            int shown = NetworkPlayerMovement.All.Count(m => m != null && m.DropInside && m.GetComponentsInChildren<SpriteRenderer>().Any(q => q.enabled && !q.forceRenderingOff));
+            Check($"Un avión para todos: {DropPlane.All.Count} · dentro {DropPlane.All[0].Waiting} · se ven desde fuera {shown}", DropPlane.All.Count == 1 && DropPlane.All[0].Waiting == 9 && shown == 0, "Paracaídas: más de un avión o ratas a la vista");
+            yield return Capture("P10_carguero");
+            yield return WaitFor(() => DropPlane.Steering != null && DropPlane.Steering.Drop.Value == 3, 10f, "el primer salto", fatal: false);
+            var r0 = DropPlane.Steering;
+            if (r0 == null) Problem("Paracaídas: nadie salta");
+            else
             {
-                yield return WaitFor(() => DropPlane.All.Any(p => p.Team == team && p.K > 0.15f), 40f, $"la avioneta del equipo {team + 1}"); if (finished) yield break;
-                yield return Capture($"P1{shot++}_avioneta_{team + 1}");
-                yield return WaitFor(() => DropPlane.Steering != null && DropPlane.Steering.TeamIndex.Value == team && DropPlane.Steering.Drop.Value == 2, 10f, "el primer salto", fatal: false);
-                var r = DropPlane.Steering; if (r == null) { Problem($"Paracaídas: nadie salta en el equipo {team + 1}"); continue; }
-                float x0 = r.transform.position.x; yield return new WaitForSeconds(0.7f); r.TestInputX = team == 1 ? 1f : -1f; yield return new WaitForSeconds(0.8f);
-                yield return Capture($"P1{shot++}_cayendo_{team + 1}"); steered = Mathf.Max(steered, Mathf.Abs(r.transform.position.x - x0)); r.TestInputX = null;
+                float x0 = r0.transform.position.x; yield return new WaitForSeconds(0.35f); yield return Capture("P11_a_plomo");
+                // El mando pasa a la que acaba de saltar: se mide a quien lo tenga en cada momento
+                for (float left = 0.6f; left > 0f; left -= Time.deltaTime)
+                {
+                    var now = DropPlane.Steering; if (now != null) { if (now != r0) { if (r0 != null) r0.TestInputX = null; r0 = now; x0 = now.transform.position.x; } now.TestInputX = 1f; }
+                    yield return null; if (r0 != null) { float d = r0.transform.position.x - x0; x0 = r0.transform.position.x; steered += Mathf.Abs(d); }
+                }
+                if (r0 != null) r0.TestInputX = null;
+                var teamsUp = new System.Collections.Generic.HashSet<int>(); bool lona = false; float t2 = Time.time;
+                while (Time.time - t2 < 14f && tm.CurrentRatId.Value == ulong.MaxValue)
+                {
+                    int air = 0; foreach (var q in NetworkPlayerMovement.All) if (q != null && q.Drop.Value >= 2) { air++; teamsUp.Add(q.TeamIndex.Value); }
+                    together = Mathf.Max(together, air);
+                    if (!lona && NetworkPlayerMovement.All.Count(q => q != null && q.Drop.Value == 2) >= 2) { lona = true; yield return new WaitForSeconds(0.4f); yield return Capture("P12_lonas"); }
+                    yield return null;
+                }
+                Check($"Saltan a la vez: {together} en el aire · equipos {teamsUp.Count}", together >= 3 && teamsUp.Count == 3, "Paracaídas: siguen haciendo cola");
             }
             yield return WaitFor(() => tm.CurrentRatId.Value != ulong.MaxValue, 40f, "el primer turno tras caer"); if (finished) yield break;
-            DropPlane.TestJumps = null; yield return new WaitForSeconds(1.2f); yield return Capture("P20_primer_turno");
+            Log($"Entrada entera: {Time.time - t1:0.0} s"); DropPlane.TestJumps = null; yield return new WaitForSeconds(1.2f); yield return Capture("P20_primer_turno");
+            int ghosts = NetworkPlayerMovement.All.Count(m => m != null && m.GetComponentsInChildren<Renderer>().Any(q => q.forceRenderingOff)); if (ghosts > 0) Problem($"Paracaídas: {ghosts} ratas se quedan invisibles");
             var rats = NetworkPlayerMovement.All.Where(r => r != null && r.IsSpawned && !r.IsTestDummy).ToList(); int dead = rats.Count(r => r.Health.IsDead.Value), hurt = rats.Count(r => r.Health.CurrentHealth.Value < r.Health.MaxHealth), hanging = rats.Count(r => r.Drop.Value != 0), buried = rats.Count(r => DestructibleTerrain.IsSolidAtWorld(r.Health.BodyCenter)), wet = rats.Count(r => r.Health.FeetY < WaterDeathZone.Current.SurfaceY);
             Check($"Caídas → {rats.Count} ratas · muertas {dead} · heridas {hurt} · colgando {hanging} · enterradas {buried} · en el agua {wet} · guiada {steered:0.0} u · ráfagas {rats.Sum(r => r.TestGusts)} · banderas {FlagPoles.Count}", rats.Count == 9 && dead + hurt + hanging + buried + wet == 0 && steered > 1f && FlagPoles.Count == 3, "Paracaídas: alguna rata no aterriza bien");
             var turn = tm.CurrentRat; float tx = turn.transform.position.x; turn.TestInputX = 1f; yield return new WaitForSeconds(0.8f); turn.TestInputX = -1f; float far = Mathf.Abs(turn.transform.position.x - tx); yield return new WaitForSeconds(0.8f); turn.TestInputX = null;

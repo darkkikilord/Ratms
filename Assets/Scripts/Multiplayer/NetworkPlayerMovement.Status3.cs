@@ -112,7 +112,7 @@ namespace Ratms.Networking
         [ClientRpc]
         private void HitFxClientRpc(Vector2 at, byte kind)
         {
-            Sfx.Play(Sfx.Id.Whack, 1f, 0.05f);
+            Sfx.Play(kind == 0 ? Sfx.Id.Flesh : Sfx.Id.Metal, 1f, 0.05f); if (kind == 2) Sfx.Play(Sfx.Id.Flesh, 0.8f);
             Fx.Sparks(at, 10, new Color(1f, 0.85f, 0.5f, 1f), 2f, 5f);
             CameraFollow.Instance?.Shake(0.3f, 0.3f);
             string t = kind == 0 ? "¡CAÑONAZO!" : kind == 1 ? "¡CATAPLOF!" : "¡ATROPELLO!";

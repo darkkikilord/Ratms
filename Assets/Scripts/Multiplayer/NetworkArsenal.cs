@@ -507,6 +507,7 @@ namespace Ratms.Networking
     {
         private Vector2 pos;
         private int dir;
+        private SpriteRenderer prop;
         private float speed, dieAt, nextPuff, nextDrone;
 
         public void Init(Vector2 start, int direction, float spd, float lifetime)
@@ -517,9 +518,10 @@ namespace Ratms.Networking
             dieAt = Time.time + lifetime;
             var sr = gameObject.AddComponent<SpriteRenderer>();
             sr.sprite = WeaponArt.Plane();
-            sr.flipX = dir < 0;
             sr.sortingOrder = 80;
-            transform.localScale = new Vector3(1.5f, 1.5f, 1f);
+            transform.localScale = new Vector3(dir * 1.35f, 1.35f, 1f);   // girado entero: la hélice va con él
+            prop = new GameObject("Helice").AddComponent<SpriteRenderer>();
+            prop.transform.SetParent(transform, false); prop.transform.localPosition = new Vector3(34f, 0f, 0f) / 32f; prop.sortingOrder = 81;
             transform.position = pos;
         }
 
@@ -530,10 +532,11 @@ namespace Ratms.Networking
             // Cabeceo suave: así parece que vuela y no que se desliza.
             transform.position = new Vector3(pos.x, pos.y + Mathf.Sin(Time.time * 3f) * 0.08f, 0f);
             transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 2.3f) * 2.5f);
+            prop.sprite = WeaponArt.Prop((int)(Time.time * 32f) % 3);
             if (Time.time >= nextPuff)
             {
                 nextPuff = Time.time + 0.06f;
-                Fx.TrailPuff((Vector2)transform.position - new Vector2(dir * 0.9f, 0f));
+                Fx.TrailPuff((Vector2)transform.position + new Vector2(dir * 0.35f, 0.5f));   // por el escape
             }
             if (Time.time >= nextDrone)
             {

@@ -82,7 +82,7 @@ namespace Ratms.Networking
         private void StompClientRpc(Vector2 feet, float size)
         {
             Fx.Dust(feet, Vector2.up, Mathf.RoundToInt(3 + size * 2));
-            Sfx.Play(Sfx.Id.Whack, Mathf.Clamp01(0.3f + size * 0.1f), 0.1f);
+            Sfx.Play(Sfx.Id.Thud, Mathf.Clamp01(0.3f + size * 0.1f), 0.1f);
             CameraFollow.Instance?.Shake(Mathf.Min(0.5f, 0.06f * size), 0.25f);
         }
 

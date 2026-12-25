@@ -45,6 +45,8 @@ namespace Ratms.Testing
             weapons.SetVisible(true);
             yield return new WaitForSeconds(0.5f);
             yield return Capture("F00_arsenal_050");
+            foreach (var (which, photo) in new[] { (WeaponsMenuUI.WeaponId.Bazooka, "F00b_ficha_bazuca"), (WeaponsMenuUI.WeaponId.GrannyRat, "F00c_ficha_abuela") })
+            { weapons.TestOpenAt(which); yield return new WaitForSeconds(0.6f); yield return Capture(photo); }
             weapons.SetVisible(false);
 
             // ---- Cambiazo ----

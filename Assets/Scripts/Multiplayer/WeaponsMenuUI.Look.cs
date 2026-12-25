@@ -189,7 +189,9 @@ namespace Ratms.Networking
             else if (ammo == 0) how = Loc.T(NotYet(id) ? "Aún no os ha llegado: cada turno trae un arma nueva. También sale en las cajas." : "Sin munición. Las cajas que caen del cielo traen más.") + "\n" + how;
 
             const float pic = 230f;
-            float tx = x + pic + 40f, tw = w - pic - 70f, th = Flat.ParaHeight(how, tw, 28), h = Mathf.Max(pic + 40f, 150f + th);
+            bool stats = WeaponStats.Of(id, out var data);   // 0.99.20: daño, zona y empuje, a la vista
+            float extra = stats ? 62f : 0f;
+            float tx = x + pic + 40f, tw = w - pic - 70f, th = Flat.ParaHeight(how, tw, 28), h = Mathf.Max(pic + 40f, 150f + extra + th);
             var r = new Rect(x, bottom - h, w, h);
             G.Panel(r);
             float t = Time.unscaledTime - cardAt, pop = t < 0.18f ? 0.82f + 0.18f * Mathf.Sin(t / 0.18f * Mathf.PI * 0.5f) : 1f;
@@ -203,9 +205,26 @@ namespace Ratms.Networking
             string key = KeyLabel(id);
             if (key.Length > 0) line += " · " + Loc.F("tecla {0}", key);
             if (ClickTargeted(id)) line += " · " + Loc.T("se apunta con clic");
+            if (stats && data.wind) line += " · " + Loc.T("le afecta el viento");
             if (noHands) line += " · " + Loc.T("necesita brazos");
             Flat.Txt(new Rect(tx, r.y + 84f, tw, 36f), line, Flat.Body, 27, Flat.Red, TextAnchor.MiddleLeft);
-            Flat.Para(new Rect(tx, r.y + 124f, tw, th + 6f), how, 28, Flat.Ink);
+            if (stats)
+            {
+                float bw = (tw - 40f) / 3f;
+                Bar(new Rect(tx, r.y + 126f, bw, 48f), "Daño", data.damage, data.power / 100f);
+                Bar(new Rect(tx + bw + 20f, r.y + 126f, bw, 48f), "Zona", data.zone <= 0f ? "—" : null, data.zone / 6f);
+                Bar(new Rect(tx + (bw + 20f) * 2f, r.y + 126f, bw, 48f), "Empuje", null, data.push / Push.Cap);
+            }
+            Flat.Para(new Rect(tx, r.y + 124f + extra, tw, th + 6f), how, 28, Flat.Ink);
+        }
+
+        /// <summary>Barra de diez cuadros: nombre a la izquierda, número (si lo hay) a la derecha.</summary>
+        private static void Bar(Rect r, string name, string value, float k)
+        {
+            Flat.Txt(new Rect(r.x, r.y, r.width, 26f), Loc.T(name), Flat.Body, 22, Flat.Ink, TextAnchor.MiddleLeft);
+            if (value != null) Flat.Txt(new Rect(r.x, r.y, r.width, 26f), value, Flat.Heavy, 22, Flat.Red, TextAnchor.MiddleRight);
+            int on = k <= 0f ? 0 : Mathf.Clamp(Mathf.RoundToInt(k * 10f), 1, 10); float step = r.width / 10f;
+            for (int i = 0; i < 10; i++) Flat.Fill(new Rect(r.x + i * step, r.y + 29f, step - 3f, 13f), i < on ? Flat.Red : new Color(Flat.Ink.r, Flat.Ink.g, Flat.Ink.b, 0.18f));
         }
     }
 }

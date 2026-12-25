@@ -21,7 +21,13 @@ public static class Preview
             if (only != null && !t.Type.ToString().Equals(only, StringComparison.OrdinalIgnoreCase)) continue;
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var layers = t.Layers(new System.Random(7));
-            var sky = t.Sky();
+            var sky = t.Sky(); var air = SceneryPolish.Air(sky); Pix soil = null; Color32 deep = default;
+            for (int li = 0; li < layers.Count; li++)
+            {
+                var l = layers[li]; SceneryPolish.Amounts(l.depth, t.Indoor, out float gray, out float haze); SceneryPolish.Calm(l.tex, air, gray, haze); l.fill = SceneryPolish.Calm(l.fill, air, gray, haze); l.fillTop = SceneryPolish.Calm(l.fillTop, air, gray, haze);
+                foreach (var pa in l.props) if (pa.motion != Motion.Pulse && pa.motion != Motion.Flicker) foreach (var f in pa.frames) SceneryPolish.Calm(f, air, gray, haze);
+                if (li == layers.Count - 1 && !t.Indoor && l.fill.a > 0) soil = SceneryPolish.Subsoil(SceneryPolish.Foot(l.tex, l.fill), (int)t.Type * 31 + 5, out deep);
+            }
             long tl = sw.ElapsedMilliseconds;
             var g = t.Ground(new System.Random(3)); var skin = t.Skin(new System.Random(4)); var cave = t.Cave(new System.Random(5));
             var pieces = t.SetPieces(new System.Random(6)); var decor = t.Decor(new System.Random(8)); var buried = t.Buried(new System.Random(9));
@@ -31,11 +37,12 @@ public static class Preview
             {
                 var bmp = new Bitmap(W, H, PixelFormat.Format32bppArgb);
                 var px = new Color32[W * H];
-                float camX = view * 14f, camY = 0f;
+                float camX = view * 14f, camY = view * -9f;   // la segunda, mirando hacia abajo
                 // cielo
                 for (int y = 0; y < H; y++) { var c = sky.P[Math.Min(sky.H - 1, (int)((y / (float)H) * sky.H)) * sky.W]; for (int x = 0; x < W; x++) px[(H - 1 - y) * W + x] = c; }
                 foreach (var l in layers)
                 {
+                    bool last = l == layers[layers.Count - 1] && soil != null;
                     float s = Unit / l.ppu;   // píxeles de pantalla por píxel de la capa
                     float ox = -camX * (1f - l.depth) * Unit;   // desplazamiento de la capa en pantalla
                     float baseScreenY = H * 0.36f + (l.baseY - camY * (1f - l.depth)) * Unit;
@@ -45,7 +52,8 @@ public static class Preview
                         for (int x = 0; x < W; x++)
                         {
                             Color32 c;
-                            if (ly < 0) c = l.fill;
+                            if (ly < 0 && last) { int sy = soil.H - 1 + (int)Math.Floor(ly); int sxx = (int)Math.Floor((x - W / 2f - ox) / s); sxx = ((sxx % soil.W) + soil.W) % soil.W; c = sy < 0 ? deep : soil.P[sy * soil.W + sxx]; }
+                            else if (ly < 0) c = l.fill;
                             else if (ly >= l.tex.H) c = l.fillTop;
                             else
                             {

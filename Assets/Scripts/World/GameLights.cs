@@ -223,7 +223,7 @@ namespace Ratms.World
 
             // Lava: los puntos van cada 12 px; con uno de cada tres sobra
             var lava = TerrainFeatures050.LavaGlow;
-            for (int i = 1; i < lava.Count; i += 3) Add(lava[i], 2.4f, Lava, 0.8f + 0.15f * Mathf.Sin(now * 1.7f + i));
+            for (int i = 1; i < lava.Count; i += 3) Add(lava[i], 2.4f, Lava, 0.55f + 0.12f * Mathf.Sin(now * 1.7f + i));
 
             // Ratas: la del turno se distingue un poco, y el casco de minero alumbra
             var tm = NetworkTurnManager.Instance;

@@ -799,10 +799,13 @@ namespace Ratms.Networking
             Sprite s; float size = 0.8f; bool face = false; float spin = 0f;
             switch (Type)
             {
-                case Kind.RatBomb: case Kind.StampedeRat:
+                case Kind.RatBomb: walkFrames = WeaponArt.Steps(WeaponArt.BombRat); s = walkFrames[0]; size = 1f; break;   // 0.99.29: ratas de verdad
+                case Kind.RabidRat: walkFrames = WeaponArt.Steps(WeaponArt.RabidRat); s = walkFrames[0]; size = 1f; break;
+                case Kind.GrannyRat: walkFrames = WeaponArt.Steps(WeaponArt.GrannyRat); s = walkFrames[0]; size = 1f; break;
+                case Kind.StampedeRat:
                     var look = RatLook.Random(new System.Random((int)(NetworkObjectId * 7919)));
                     walkFrames = RatAppearance.WalkFrames(look.Pack(), RatAppearance.ColorForTeam(TeamNet.Value));
-                    s = walkFrames[0]; size = Type == Kind.StampedeRat ? HerdSize() : 1f;
+                    s = walkFrames[0]; size = HerdSize();
                     break;
                 case Kind.Mine: s = GadgetArt.Mine(false, false); size = 0.8f; break;
                 case Kind.Pigeon: s = GadgetArt.FatPigeon(0); size = 0.85f; break;
@@ -814,9 +817,9 @@ namespace Ratms.Networking
                 case Kind.Cheese: s = WeaponArt.Cheese(); spin = 140f; break;
                 case Kind.HolyCheese: s = GadgetArt.BigCheese(); size = 0.8f; spin = 90f; break;
                 // 0.28
-                case Kind.RabidRat: case Kind.GrannyRat: case Kind.StinkRat:
+                case Kind.StinkRat:
                     walkFrames = RatAppearance.WalkFrames(WalkerLook(Type).Pack(), RatAppearance.ColorForTeam(TeamNet.Value));
-                    s = walkFrames[0]; size = Type == Kind.GrannyRat ? 0.95f : 1f;
+                    s = walkFrames[0]; size = 1f;
                     break;
                 case Kind.Mole: s = WeaponArt.MoleDigger(0); size = 0.72f; break;   // 0.99.28: con su taladro
                 case Kind.Banana: s = WeaponArt.Banana(); size = 0.9f; spin = 300f; break;

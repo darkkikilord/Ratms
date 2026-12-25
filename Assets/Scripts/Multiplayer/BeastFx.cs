@@ -215,7 +215,7 @@ namespace Ratms.Networking
             var v = new GameObject("Gaviota").AddComponent<GullView>();
             v.a = a; v.b = b; v.rat = rat; v.dir = Mathf.Sign(b.x - a.x); v.arc = BeastFx.GullArc(a, b);
             v.body = BeastFx.Part(v.transform, "gaviota", BeastArt.Gull(0), 57);
-            if (extra > 0) { v.crate = BeastFx.Part(v.transform, "caja", extra == 2 ? WeaponArt.HealthCrate() : WeaponArt.WeaponCrate(), 56); v.crate.enabled = false; }
+            if (extra > 0) { v.crate = BeastFx.Part(v.transform, "caja", ItemArt.Crate(extra == 2), 56); v.crate.enabled = false; }
             v.transform.position = v.last = v.Where(0f);
             BeastArt.Say("gaviota", 1f);
             CameraFollow.Instance?.FollowTransform(v.transform, BeastFx.GullPick + BeastFx.GullFlight + 0.6f, 3f);

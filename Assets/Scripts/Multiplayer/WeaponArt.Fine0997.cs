@@ -44,7 +44,7 @@ namespace Ratms.Networking
                     if (ps.Length > 1) continue;
                     if (ps.Length == 0) Order(m, null);
                     else if (ps[0].ParameterType == typeof(bool)) { Order(m, false); Order(m, true); }
-                    else if (ps[0].ParameterType == typeof(int)) for (int i = 0; i < 3; i++) Order(m, i);
+                    else if (ps[0].ParameterType == typeof(int)) for (int i = 0; i < 4; i++) Order(m, i);
                 }
             }
             finally { ordering = false; }
@@ -79,7 +79,7 @@ namespace Ratms.Networking
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             T r;
-            if (from != null && from.TryGetValue(key, out var job)) { r = job.Result; from.Remove(key); }
+            if (from != null && from.TryGetValue(key, out var job)) { r = job.Status < TaskStatus.Running ? now() : job.Result; from.Remove(key); }   // 0.99.29: si aún está en la cola, se hace ya; esperar su turno costaba más de un segundo
             else r = now();
             if (sw.ElapsedMilliseconds > 15) Debug.Log($"[Armas] «{key}» ha hecho esperar {sw.ElapsedMilliseconds} ms");
             return r;

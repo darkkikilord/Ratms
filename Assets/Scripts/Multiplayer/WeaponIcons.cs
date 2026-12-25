@@ -55,7 +55,7 @@ namespace Ratms.Networking
         private static readonly M GlowR = new M(M.C(130, 10, 16), M.C(200, 20, 24), M.C(255, 60, 44), M.C(255, 130, 96), M.C(255, 224, 200), true);
 
         /// <summary>Dibuja el icono de un arma (null = no tiene).</summary>
-        public static F Draw(W id) => DrawOn(new F(Size), id);
+        public static F Draw(W id) => Gore.TryGetValue(id, out var gore) ? gore(new F(GoreSize)) : DrawOn(new F(Size), id);
 
         private static F DrawOn(F f, W id)
         {

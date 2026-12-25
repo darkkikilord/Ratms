@@ -170,9 +170,10 @@ namespace Ratms.Networking
             float side = movement.FacingRight ? 1f : -1f, speed = Mathf.Abs(vx), k = Mathf.InverseLerp(2.5f, 9f, speed); Vector2 feet = sr.transform.position;
             float? gl = Ground(feet + Vector2.left * 0.42f), gr = Ground(feet + Vector2.right * 0.42f); float want = gl.HasValue && gr.HasValue ? Mathf.Atan2(gr.Value - gl.Value, 0.84f) * Mathf.Rad2Deg : side * Mathf.Clamp(vy * 4f, -35f, 25f); cartAng = Mathf.LerpAngle(cartAng, want, 1f - Mathf.Exp(-14f * dt));
             var rot = Quaternion.Euler(0f, 0f, cartAng); Vector2 at = feet + Random.insideUnitCircle * (0.018f * k) + Vector2.up * 0.02f;
+            cartBack.sortingOrder = sr.sortingOrder - 4;   // la carga, siempre detrás de la rata
             foreach (var c in new[] { cartBack, cartFront }) { c.transform.SetPositionAndRotation(at, rot); c.flipX = side < 0f; }
             cartRoll -= vx * dt / 0.17f * Mathf.Rad2Deg; for (int i = 0; i < 2; i++) cartWheels[i].transform.SetPositionAndRotation(at + (Vector2)(rot * new Vector3(i == 0 ? -0.46f : 0.46f, 0.15f, 0f)), Quaternion.Euler(0f, 0f, cartRoll));
-            var tr = sr.transform; tr.rotation = rot * Quaternion.Euler(0f, 0f, -side * 5f * k) * tr.rotation; tr.position = at + (Vector2)(rot * new Vector3(-side * 0.02f, 0.52f + 0.03f * Mathf.Abs(Mathf.Sin(Time.time * 17f)) * k, 0f));
+            var tr = sr.transform; tr.rotation = rot * Quaternion.Euler(0f, 0f, -side * 5f * k) * tr.rotation; tr.position = at + (Vector2)(rot * new Vector3(-side * 0.02f, 0.66f + 0.03f * Mathf.Abs(Mathf.Sin(Time.time * 17f)) * k, 0f));
             if (k <= 0f) return;
             float now = Time.time;
             if (now >= nextSpark && gl.HasValue && speed > 3.5f) { nextSpark = now + Mathf.Lerp(0.06f, 0.016f, k); TestSparks++; Fx.WheelSpark(at + (Vector2)(rot * new Vector3(-side * (Random.value < 0.5f ? 0.5f : -0.45f), 0.03f, 0f)), -side, k); }

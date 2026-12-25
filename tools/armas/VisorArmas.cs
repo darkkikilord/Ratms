@@ -18,11 +18,11 @@ public static class VisorArmas
                 g.DrawString(ids[i].ToString(), font, Brushes.Wheat, X + 3, Y);
                 var f = WeaponIcons.Draw(ids[i]);
                 if (f == null) { missing++; Console.WriteLine("Sin icono: " + ids[i]); continue; }
-                var px = f.Bake(); int n = f.Px;
+                int n = f.Px; var px = WeaponIcons.Repainted(ids[i]) ? WeaponIcons.Framed(ids[i], out n) : f.Bake();
                 using (var b = new Bitmap(n, n))
                 {
                     for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { var c = px[y * n + x]; b.SetPixel(x, n - 1 - y, Color.FromArgb(c.a, c.r, c.g, c.b)); }
-                    g.DrawImage(b, new Rectangle(X + 7, Y + 14, n, n));
+                    g.InterpolationMode = n > 160 ? System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic : System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor; g.DrawImage(b, new Rectangle(X + 7, Y + 14, 160, 160));
                 }
             }
             bmp.Save(a[0], ImageFormat.Png);
@@ -45,7 +45,7 @@ public static class VisorArmas
             bmp.Save(a[0].Replace(".png", "_partida.png"), ImageFormat.Png);
         }
         // 0.99.7: tercera lámina, las armas en la mano
-        using (var bmp = new Bitmap(8 * 236, 6 * 190))
+        using (var bmp = new Bitmap(8 * 236, 7 * 190))
         using (var g = Graphics.FromImage(bmp))
         using (var font = new Font("Consolas", 9))
         {
@@ -57,7 +57,7 @@ public static class VisorArmas
                 using (var b = new Bitmap(pic.w, pic.h))
                 {
                     for (int y = 0; y < pic.h; y++) for (int x = 0; x < pic.w; x++) { var c = pic.px[y * pic.w + x]; b.SetPixel(x, pic.h - 1 - y, Color.FromArgb(c.a, c.r, c.g, c.b)); }
-                    g.DrawImage(b, new Rectangle(X + 6, Y + 14, pic.w, pic.h));
+                    float z = Math.Min(1f, Math.Min(224f / pic.w, 172f / pic.h)); g.InterpolationMode = z < 1f ? System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic : System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor; g.DrawImage(b, new Rectangle(X + 6, Y + 14, (int)(pic.w * z), (int)(pic.h * z)));
                 }
             }
             bmp.Save(a[0].Replace(".png", "_mano.png"), ImageFormat.Png);

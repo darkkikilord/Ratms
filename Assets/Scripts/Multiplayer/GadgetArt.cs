@@ -59,15 +59,7 @@ namespace Ratms.Networking
         }
 
         /// <summary>La mina, para medio enterrarla. Con los cuernos y el piloto.</summary>
-        public static Sprite Mine(bool lit, bool pressed) => Get(10 + (lit ? 1 : 0) + (pressed ? 2 : 0), () =>
-        {
-            var p = new Pix(28, 17); int d = pressed ? -2 : 0;
-            foreach (int x in new[] { 8, 13, 18 }) { p.VLine(x, 8, 12 + d, IronHi); p.VLine(x + 1, 8, 12 + d, IronLo); p.Rect(x - 1, 12 + d, 4, 2, IronHi); }
-            p.Ellipse(13.5f, 5f, 12.5f, 5.4f, OliveLo); p.Ellipse(13.5f, 6f, 11.5f, 4.4f, Olive); p.Ellipse(10f, 8f, 5f, 1.5f, OliveHi);
-            for (int x = 3; x < 25; x += 4) p.Set(x, 3, OliveHi);
-            p.Rect(21, 6, 3, 3, Ink); p.Rect(21, 7, 2, 2, lit ? Pix.Hex(0xff5a3c) : RedLo);
-            p.Outline(Ink); return p;
-        }, 0.5f, 0.1f);
+        public static Sprite Mine(bool lit, bool pressed) => WeaponArt.MineBody((lit ? 1 : 0) + (pressed ? 2 : 0));   // 0.99.29: de hierro, con sus letras
         /// <summary>La tierra que la tapa (blanco: se tiñe del color del suelo).</summary>
         public static Sprite Mound() => Get(15, () =>
         {
@@ -95,22 +87,18 @@ namespace Ratms.Networking
         /// <summary>El bolso de la abuela (el pivote, en el asa).</summary>
         public static Sprite Bag() => Get(30, () =>
         {
-            var p = new Pix(18, 22); Color32 a = Pix.Hex(0xa03a78), hi = Pix.Hex(0xd86aa8), lo = Pix.Hex(0x5f1f49);
+            var p = new Pix(18, 22); Color32 a = Pix.Hex(0x3a3036), hi = Pix.Hex(0x5c4e54), lo = Pix.Hex(0x1f191d);   // cuero de luto
             p.Line(5f, 11f, 6f, 19f, lo, 2); p.Line(12f, 11f, 11f, 19f, lo, 2); p.HLine(6, 12, 20, lo);
             for (int y = 1; y < 13; y++) { int w = y < 3 ? 7 : 8; for (int x = 9 - w; x < 9 + w; x++) p.Set(x, y, x < 4 ? hi : x > 13 || y < 3 ? lo : a); }
-            p.HLine(2, 15, 11, hi); p.Rect(7, 9, 4, 3, Pix.Hex(0xf2c53a)); p.Set(8, 10, White); p.Outline(Ink); return p;
+            p.HLine(2, 15, 11, hi); p.Rect(7, 9, 4, 3, Pix.Hex(0xd8ceb0)); p.Set(7, 10, Ink); p.Set(10, 10, Ink); p.Rect(8, 7, 2, 2, Pix.Hex(0xd8ceb0)); p.Rect(4, 2, 4, 3, Pix.Hex(0x6a1a18)); p.Outline(Ink); return p;
         }, 0.5f, 0.92f);
-        public static Sprite Cane() => Get(31, () =>
-        {
-            var p = new Pix(12, 26); p.VLine(4, 0, 21, WoodLo); p.VLine(5, 0, 21, WoodHi); p.HLine(4, 8, 23, WoodHi); p.HLine(5, 8, 22, Wood); p.VLine(9, 19, 22, Wood); p.VLine(8, 19, 22, WoodHi); p.Rect(4, 0, 2, 2, Ink); p.Outline(Ink); return p;
-        }, 0.42f, 0f);
         /// <summary>Babas de rabia, colgando del hocico.</summary>
         public static Sprite Foam(int k) => Get(34 + (k & 1), () =>
         {
             string[] a = (k & 1) == 0 ? new[] { ".wwww.w.", "wwwgwwww", "wgwwwwg.", ".wwg.w..", "..w..w..", "..w....." } : new[] { ".w.wwww.", "wwwwgwww", ".wgwwwgw", ".w.gww..", ".w..w...", "....w..." };
             var p = new Pix(8, 6); for (int y = 0; y < 6; y++) for (int x = 0; x < 8; x++) if (a[y][x] != '.') p.Set(x, 5 - y, a[y][x] == 'w' ? White : Pix.Hex(0xb9cfd0)); return p;
         }, 0.5f, 0.85f);
-        /// <summary>Tres cartuchos atados: la rata-bomba.</summary>
+        /// <summary>Tres cartuchos atados: el chaleco de la kamikaze.</summary>
         public static Sprite Vest() => Get(32, () =>
         {
             var p = new Pix(22, 17);

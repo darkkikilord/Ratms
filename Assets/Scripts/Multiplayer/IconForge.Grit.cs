@@ -10,7 +10,7 @@ namespace Ratms.Networking
         /// <summary>Pieza de torno tumbada: a cada x, su radio. La luz cae como en un cilindro de verdad.</summary>
         public IconForge Lathe(float x0, float x1, float y0, Func<float, float> radius, ForgeMat m, bool line = true)
         {
-            float half = N * 0.5f;
+            if (muted) return this; float half = N * 0.5f;
             for (int y = 0; y < S; y++) for (int x = 0; x < S; x++)
             {
                 float wx = ((x + 0.5f) / K - half - tx) / sc, wy = ((y + 0.5f) / K - half - ty) / sc, px = wx * cos + wy * sin, py = -wx * sin + wy * cos - y0;

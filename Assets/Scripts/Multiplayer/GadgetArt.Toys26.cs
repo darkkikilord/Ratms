@@ -58,22 +58,8 @@ namespace Ratms.Networking
         }, 30f / 34f, 13f / 18f);
 
         // ---- carro del súper ----
-        private static Pix Trolley(bool front)
-        {
-            var p = new Pix(56, 40); Color32 wire = front ? IronHi : Iron, dim = front ? Iron : IronLo;
-            float L(float y) => 10f - (y - 12f) * 0.16f; float R(float y) => 43f + (y - 12f) * 0.3f; int off = front ? 0 : 2;
-            for (int i = 0; i <= 8; i++) { float f = i / 8f; p.Line(Mathf.Lerp(L(12), R(12), f) + off, 12 + off, Mathf.Lerp(L(31), R(31), f) + off, 31 + off, i % 8 == 0 ? wire : dim, front && i % 8 == 0 ? 2 : 1); }
-            foreach (int y in new[] { 12, 18, 24, 31 }) p.Line(L(y) + off, y + off, R(y) + off, y + off, wire, y is 31 or 12 ? 2 : 1);
-            if (front)
-            {
-                p.Line(L(31), 31, 2f, 36f, Iron, 2); p.Rect(0, 35, 7, 3, Red); p.Rect(0, 37, 7, 1, RedHi);   // el manillar
-                p.Rect(18, 12, 20, 9, Red); p.Rect(18, 20, 20, 1, RedHi); p.Text("-50", 20, 13, White);     // la oferta
-                p.Line(13f, 12f, 10f, 6f, Iron, 2); p.Line(41f, 12f, 43f, 6f, Iron, 2); p.Line(10f, 7f, 43f, 7f, IronLo, 2);
-            }
-            p.Outline(Ink); return p;
-        }
-        public static Sprite Cart(bool front) => Get(front ? 2620 : 2621, () => Trolley(front), 0.48f, 0f);
-        public static Sprite CartWheel() => Get(2622, () => { var p = new Pix(12, 12); p.Ellipse(5.5f, 5.5f, 5f, 5f, Ink); p.Ellipse(5.5f, 5.5f, 3f, 3f, Iron); p.Rect(5, 2, 1, 7, IronHi); p.Set(5, 5, Ink); return p; }, 0.5f, 0.5f);
+        public static Sprite Cart(bool front) => WeaponArt.CartBody(front);   // 0.99.29
+        public static Sprite CartWheel() => WeaponArt.CartTyre();
 
         /// <summary>Collar de perro con su chapa.</summary>
         public static Sprite Collar() => Get(2630, () =>

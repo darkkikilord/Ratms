@@ -21,7 +21,7 @@ namespace Ratms.Networking
         /// <summary>Turnos que le quedan a la lapa del suelo (0 = todavía por el aire).</summary>
         private readonly NetworkVariable<byte> turnsNet = new(0);
         private float clickedAt = -9f, bagAt = -9f, nextFroth, firstDist = -1f; private Vector2 trailLast; private bool trailHas, resting;
-        private SpriteRenderer mound, bag, cane, vest, foam; private readonly SpriteRenderer[] rope = new SpriteRenderer[4]; private readonly SpriteRenderer[] corners = new SpriteRenderer[4];
+        private SpriteRenderer mound, bag, foam; private readonly SpriteRenderer[] rope = new SpriteRenderer[4]; private readonly SpriteRenderer[] corners = new SpriteRenderer[4];
         private ProjectileSkin skinNow;
 
         // ================================================================= la mina
@@ -47,9 +47,9 @@ namespace Ratms.Networking
             switch (Type)
             {
                 case Kind.Mine: mound = GadgetArt.New("Tierra", GadgetArt.Mound(), art.sortingOrder + 1, transform); mound.enabled = false; break;
-                case Kind.GrannyRat: cane = Part("Baston", GadgetArt.Cane(), 1); bag = Part("Bolso", GadgetArt.Bag(), 2); break;
+                case Kind.GrannyRat: bag = Part("Bolso", GadgetArt.Bag(), 2); break;
                 case Kind.RabidRat: foam = Part("Babas", GadgetArt.Foam(0), 1); break;
-                case Kind.RatBomb: vest = Part("Chaleco", GadgetArt.Vest(), 1); for (int i = 0; i < 4; i++) { rope[i] = Part("Mecha", GadgetArt.Rope(), 1); rope[i].drawMode = SpriteDrawMode.Tiled; } break;
+                case Kind.RatBomb: for (int i = 0; i < 4; i++) { rope[i] = Part("Mecha", GadgetArt.Rope(), 1); rope[i].drawMode = SpriteDrawMode.Tiled; } break;
                 case Kind.Homing:
                     for (int i = 0; i < 4; i++) { corners[i] = GadgetArt.New("Mira", GadgetArt.Corner(), 901, lit: false); corners[i].enabled = false; }
                     break;
@@ -59,7 +59,7 @@ namespace Ratms.Networking
         private void UndressArms()
         {
             Undress27(); Undress28();
-            foreach (var p in new[] { mound, bag, cane, vest, foam, rope[0], rope[1], rope[2], rope[3] }) if (p != null) Destroy(p.gameObject);
+            foreach (var p in new[] { mound, bag, foam, rope[0], rope[1], rope[2], rope[3] }) if (p != null) Destroy(p.gameObject);
             foreach (var c in corners) if (c != null) Destroy(c.gameObject);
         }
         public override void OnDestroy() { UndressArms(); base.OnDestroy(); }
@@ -91,29 +91,34 @@ namespace Ratms.Networking
                 case Kind.Mine: DrawMine(p, d, dt); break;
                 case Kind.GrannyRat:
                 {
-                    float step = Mathf.Sin(animT * 7f); if (skinNow != null) skinNow.lean = -side * (13f + 4f * step);
+                    Ground29(p); float step = Mathf.Sin(animT * 7f); if (skinNow != null) skinNow.lean = side * 2.5f * step;
                     float hit = (t - bagAt) / 0.42f, a = hit < 1f ? -side * 400f * Mathf.SmoothStep(0f, 1f, hit) : Mathf.Sin(animT * 7f + 0.8f) * 24f;
-                    bag.transform.localPosition = new Vector3(side * (hit < 1f ? 0.3f : -0.2f), hit < 1f ? 0.42f : 0.4f, 0f); bag.transform.localRotation = Quaternion.Euler(0f, 0f, a); bag.transform.localScale = Vector3.one * (hit < 1f ? 1f : 0.62f);
-                    cane.flipX = side < 0f; cane.transform.localPosition = new Vector3(side * (0.4f + 0.05f * step), -0.02f, 0f); cane.transform.localRotation = Quaternion.Euler(0f, 0f, side * (12f + 12f * step)); cane.transform.localScale = Vector3.one * 0.85f;
+                    bag.transform.localPosition = new Vector3(side * (hit < 1f ? 0.42f : 0.36f), hit < 1f ? 0.34f : 0.2f, 0f); bag.transform.localRotation = Quaternion.Euler(0f, 0f, a); bag.transform.localScale = Vector3.one * (hit < 1f ? 1f : 0.62f);
                     if (step > 0.9f && t >= nextSpark) { nextSpark = t + 0.5f; Sfx.PlayPitched(Sfx.Id.Tap, 0.3f, 0.8f); }
                     break;
                 }
                 case Kind.RabidRat:
-                    if (skinNow != null) skinNow.lean = -side * 9f + Mathf.Sin(t * 47f) * 5f;
-                    foam.sprite = GadgetArt.Foam((int)(t * 7f)); foam.flipX = side < 0f; foam.transform.localPosition = new Vector3(side * 0.33f, 0.6f + 0.015f * Mathf.Sin(t * 31f), 0f);
-                    if (t >= nextFroth) { nextFroth = t + 0.035f; Fx.Froth((Vector2)art.transform.position + new Vector2(side * 0.33f, 0.6f), side); }
+                    Ground29(p); if (skinNow != null) skinNow.lean = Mathf.Sin(t * 47f) * 3f;
+                    foam.sprite = GadgetArt.Foam((int)(t * 7f)); foam.flipX = side < 0f; foam.transform.localScale = Vector3.one * 0.6f; foam.transform.localPosition = new Vector3(side * 0.47f, 0.07f + 0.012f * Mathf.Sin(t * 31f), 0f);
+                    if (t >= nextFroth) { nextFroth = t + 0.035f; Fx.Froth((Vector2)art.transform.position + new Vector2(side * 0.47f, 0.1f), side); }
                     if (t >= nextSpark) { nextSpark = t + 0.11f; Fx.RunDust(p + Vector2.down * 0.2f, side); }
                     break;
                 case Kind.RatBomb:
                 {
-                    float left = fuseNet.Value > 0f ? Mathf.Clamp01(1f - (t - spawnTime) / fuseNet.Value) : 1f, len = (0.06f + 0.5f * left) * 0.25f, sway = Mathf.Sin(animT * 12f) * 5f; Vector3 at = new(-side * 0.1f, 0.5f, 0f); float bend = -side * 8f;
-                    vest.transform.localPosition = new Vector3(-side * 0.02f, 0.2f, 0f); vest.transform.localScale = Vector3.one * 0.72f;
+                    Ground29(p); float left = fuseNet.Value > 0f ? Mathf.Clamp01(1f - (t - spawnTime) / fuseNet.Value) : 1f, len = (0.06f + 0.5f * left) * 0.25f, sway = Mathf.Sin(animT * 12f) * 5f; Vector3 at = new(-side * 0.13f, 0.54f, 0f); float bend = -side * 8f;
                     for (int i = 0; i < 4; i++, bend += side * 30f + sway) { var rot = Quaternion.Euler(0f, 0f, bend); rope[i].size = new Vector2(2f / 32f, len + 0.02f); rope[i].transform.localPosition = at; rope[i].transform.localRotation = rot; at += rot * new Vector3(0f, len, 0f); }   // se arquea y se acorta
                     Vector2 tip = art.transform.TransformPoint(at); GameLights.Add(tip, 1.3f + 0.4f * Mathf.Sin(t * 41f), new Color(1f, 0.75f, 0.3f), 0.9f);
                     if (t >= nextSpark) { nextSpark = t + 0.05f; Fx.Sparks(tip, 2, new Color(1f, 0.85f, 0.35f, 1f), 0.8f, 2.4f); Fx.FuseSmoke(tip); }
                     break;
                 }
             }
+        }
+
+        /// <summary>0.99.29: las que van a cuatro patas, con las patas en el suelo.</summary>
+        private void Ground29(Vector2 p)
+        {
+            if (herdBox == null) herdBox = GetComponent<Collider2D>(); float down = herdBox != null && herdBox.enabled ? herdBox.bounds.min.y - p.y : -0.25f;
+            art.transform.localPosition = new Vector3(0f, down / Mathf.Max(0.0001f, Mathf.Abs(transform.lossyScale.y)), 0f);
         }
 
         private void DrawMine(Vector2 p, Vector3 d, float dt)

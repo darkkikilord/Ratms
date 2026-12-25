@@ -21,36 +21,37 @@ namespace Ratms.Networking
 
         public static readonly Dictionary<string, HandPose> Hands = new()
         {
-            ["bazooka"] = new(W.Bazooka, -32, true), ["stickgrenade"] = new(W.Grenade, -38, true), ["shotgun"] = new(W.Shotgun, -32, true),
-            ["bat"] = new(W.Bat, -40, true), ["missile"] = new(W.Homing, -38, true), ["mgun"] = new(W.MachineGun, -32, true),
+            ["bazooka"] = new(W.Bazooka, -32, true), ["stickgrenade"] = new(W.Grenade, -40, true), ["shotgun"] = new(W.Shotgun, -32, true),
+            ["bat"] = new(W.Bat, -45, true), ["missile"] = new(W.Homing, -38, true), ["mgun"] = new(W.MachineGun, -30, true), ["flamer"] = new(W.Flamethrower, -38, true), ["health"] = new(W.Medkit, 0),
             ["sniper"] = new(W.Sniper, -32, true), ["bayonet"] = new(W.Bayonet, -36, true), ["shovel"] = new(W.Shovel, 48, true),
-            ["pistol"] = new(W.Pistol, -8, true), ["revolver"] = new(W.Roulette, -10, true), ["prod"] = new(W.Prod, -38, true),
+            ["pistol"] = new(W.Pistol, -8, true), ["revolver"] = new(W.Roulette, -14, true), ["prod"] = new(W.Prod, -38, true),
             ["watergun"] = new(W.WaterGun, -10, true), ["gluegun"] = new(W.Glue, -12, true), ["megaphone"] = new(W.Promise, -12, true),
             ["raygrow"] = new(W.GrowRay, -12, true), ["rayshrink"] = new(W.ShrinkRay, -12, true), ["plunger"] = new(W.Plunger, -42, true),
             ["rocket"] = new(W.Fireworks, -48, true), ["ratcannon"] = new(W.RatCannon, 0), ["bow"] = new(W.Bow, -45, false, 1.6f), ["fist"] = new(W.FirePunch, -90),
             ["mortar"] = new(W.Mortar, -16, false, 1.2f), ["mine"] = new(W.Mine, 0), ["gascan"] = new(W.GasCan, 0), ["cheese"] = new(W.Cheese, 0),
             ["holycheese"] = new(W.HolyCheese, 0), ["sandbags"] = new(W.Sandbags, 0), ["cluster"] = new(W.ClusterBomb, 0), ["banana"] = new(W.Banana, 0),
-            ["molotov"] = new(W.Molotov, 14), ["fireball"] = new(W.Fireball, 0), ["anvil"] = new(W.Anvil, 0), ["meteor"] = new(W.Meteors, 0),
+            ["molotov"] = new(W.Molotov, 18), ["fireball"] = new(W.Fireball, 0), ["anvil"] = new(W.Anvil, 0), ["meteor"] = new(W.Meteors, 0),
             ["kamikaze"] = new(W.Kamikaze, 0), ["spring"] = new(W.SuperJump, 0), ["scales"] = new(W.Scales, 0), ["drill"] = new(W.Drill, 0),
             ["waterballoon"] = new(W.WaterBalloon, 10), ["boomerang"] = new(W.Boomerang, 0), ["fan"] = new(W.Fan, 0), ["magnet"] = new(W.Magnet, 20),
             ["foamcan"] = new(W.Foam, 8), ["nest"] = new(W.Hornets, 0), ["cart"] = new(W.Cart, 0), ["mystery"] = new(W.MysteryBox, 0),
-            ["jetpack"] = new(W.Jetpack, 0), ["dynamite"] = new(W.Dynamite, 12),
+            ["jetpack"] = new(W.Jetpack, 0), ["dynamite"] = new(W.Dynamite, 8),
             ["vacuum"] = new(W.Vacuum, -24, true, 1.05f), ["fishrod"] = new(W.Rod, -36, true, 1.05f),
         };
 
         public static F DrawHand(string key)
         {
             var h = Hands[key];
-            var f = new F(58) { Hand = true };
+            bool gore = Gore.TryGetValue(h.Id, out var draw);
+            var f = new F(gore ? 96 : 58) { Hand = true };
             f.Base(0f, 0f, h.Turn, 1f);
-            return DrawOn(f, h.Id);
+            return gore ? draw(f) : DrawOn(f, h.Id);
         }
 
         /// <summary>El dibujo recortado: píxeles (fila 0 = abajo) y su tamaño.</summary>
         public static (F.Pic pic, float w, float h) BakeHand(string key)
         {
             var f = DrawHand(key);
-            var pic = f.Crop(f.Bake(1.25f));
+            var pic = f.Crop(f.Bake(f.N > 58 ? 1.5f : 1.25f));   // las repintadas van al doble de fino: el contorno, también
             return (pic, (float)pic.w / F.Q, (float)pic.h / F.Q);
         }
 

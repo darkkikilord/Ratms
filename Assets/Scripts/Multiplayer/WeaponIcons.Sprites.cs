@@ -23,9 +23,12 @@ namespace Ratms.Networking
             {
                 if (baking.ContainsKey(id)) continue;
                 var which = id;
-                baking[id] = Task.Run(() => Chunky(Draw(which)?.Bake(), Size * IconForge.Q));
+                baking[id] = Task.Run(() => Pixels(which));
             }
         }
+
+        /// <summary>Las repintadas (0.99.29) van tal cual, con todo su detalle; las demás, en píxel gordo.</summary>
+        private static Color32[] Pixels(WeaponsMenuUI.WeaponId id) => Gore.ContainsKey(id) ? Framed(id, out _) : Chunky(Draw(id)?.Bake(), Size * IconForge.Q);
 
         public static Sprite Get(WeaponsMenuUI.WeaponId id)
         {
@@ -36,9 +39,9 @@ namespace Ratms.Networking
                 try { px = job.Result; } catch (System.Exception e) { Debug.LogException(e); }
                 baking.Remove(id);
             }
-            px ??= Chunky(Draw(id)?.Bake(), Size * IconForge.Q);
+            px ??= Pixels(id);
             if (px == null) return null;
-            s = ToSprite("icono_" + id, px, Size * IconForge.Q, new Vector2(0.5f, 0.5f), 32f * IconForge.Q);
+            int side = Mathf.RoundToInt(Mathf.Sqrt(px.Length)); s = ToSprite("icono_" + id, px, side, new Vector2(0.5f, 0.5f), 32f * side / Size);
             return sprites[id] = s;
         }
 

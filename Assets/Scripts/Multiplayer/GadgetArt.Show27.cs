@@ -55,12 +55,7 @@ namespace Ratms.Networking
         public static Sprite Shade() => Get(2712, () => { var p = new Pix(48, 10); for (int y = 0; y < 10; y++) for (int x = 0; x < 48; x++) { float u = (x - 23.5f) / 24f, v = (y - 4.5f) / 5f, d = u * u + v * v; if (d < 1f) p.P[y * 48 + x] = new Color32(8, 6, 12, (byte)(255f * Mathf.Min(1f, (1f - d) * 1.8f))); } return p; }, 0.5f, 0.5f);
 
         /// <summary>El queso santo, bien grande.</summary>
-        public static Sprite BigCheese() => Get(2720, () =>
-        {
-            var p = new Pix(40, 32); p.Poly(CheddarLo, 2f, 2f, 37f, 2f, 37f, 14f, 2f, 14f); p.Poly(Cheddar, 2f, 4f, 37f, 4f, 37f, 15f, 2f, 15f); p.Poly(CheddarHi, 2f, 15f, 37f, 15f, 30f, 29f); p.Poly(Pix.Hex(0xfff3c0), 6f, 16f, 30f, 28f, 29f, 24f, 11f, 16f);
-            foreach (var (x, y, r) in new[] { (9f, 8f, 3f), (20f, 10f, 2.2f), (29f, 7f, 3.4f), (15f, 5f, 1.6f), (27f, 20f, 2.2f) }) { p.Ellipse(x, y, r, r, CheddarLo); p.Ellipse(x + 0.5f, y - 0.6f, r * 0.7f, r * 0.7f, Pix.Hex(0x9c6418)); }
-            p.Outline(Ink); return p;
-        }, 0.5f, 0.45f);
+        public static Sprite BigCheese() => WeaponArt.HolyWheel();   // 0.99.29
         public static Sprite Halo() => Get(2721, () =>
         {
             var p = new Pix(40, 15); for (int y = 0; y < 15; y++) for (int x = 0; x < 40; x++) { float u = (x - 19.5f) / 19f, v = (y - 7f) / 6.6f, d = u * u + v * v, w = (x - 19.5f) / 14.5f, z = (y - 7f) / 3.6f; if (d <= 1f && w * w + z * z > 1f) p.Set(x, y, y > 7 ? GoldHi : Gold); }

@@ -340,7 +340,7 @@ namespace Ratms.Networking
                 case W.Bazooka:   // el cohete no entra: dos patadas
                 {
                     float inn = e < 0.3f ? Mathf.Lerp(0.55f, 0.34f, e / 0.3f) : e < 0.5f ? 0.34f : e < 0.82f ? 0.2f : 0f;
-                    if (inn > 0f) Prop(s, WeaponArt.Missile(), (Vector2)t.position - fwd * (0.42f + inn), fwd, 0.6f, -1);
+                    if (inn > 0f) Prop(s, WeaponArt.RocketBody(), (Vector2)t.position - fwd * (0.42f + inn), fwd, 0.6f, -1);
                     else if (s.prop != null) s.prop.enabled = false;
                     Move(fwd * (0.05f * (Bump(e, 0.5f, 0.1f) + Bump(e, 0.82f, 0.1f))));
                     if (Step(s, e, 0, 0.5f) || Step(s, e, 1, 0.82f)) { Sfx.Play(Sfx.Id.Metal, vol * 0.35f, 0.1f); Fx.Sparks((Vector2)t.position - fwd * 0.45f, 3, new Color(1f, 0.85f, 0.5f), 1f, 2f); }

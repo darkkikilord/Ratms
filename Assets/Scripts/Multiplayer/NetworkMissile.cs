@@ -102,7 +102,7 @@ namespace Ratms.Networking
 
         private void ApplySkin()
         {
-            var sprite = Variant.Value == 1 ? WeaponArt.AirBomb() : Variant.Value == 2 ? WeaponArt.NapalmBomb() : WeaponArt.Missile();
+            var sprite = Variant.Value == 1 ? WeaponArt.AirBomb() : Variant.Value == 2 ? WeaponArt.NapalmBomb() : Variant.Value == 0 ? WeaponArt.RocketBody() : WeaponArt.Missile();
             ProjectileSkin.Apply(gameObject, sprite, 0.85f, faceVelocity: true);
         }
 
